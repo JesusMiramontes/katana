@@ -1,0 +1,12 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# Katana — local-only config pointing at the private data repo (D-10)
+.katana.local.json
+
+# Katana — never commit a pasted third-party statement or a raw mvn log (D-12, PRES-03)
+state/scratch/**
+state/.lock
+practice/target/

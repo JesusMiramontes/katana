@@ -1,0 +1,4 @@
+{
+  "data_repo": "/absolute/path/to/katana-practice",
+  "java_target": "25"
+}

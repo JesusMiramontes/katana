@@ -367,3 +367,30 @@ Do not make direct repo edits outside a GSD workflow unless the user explicitly 
 > Profile not yet configured. Run `/gsd-profile-user` to generate your developer profile.
 > This section is managed by `generate-claude-profile` -- do not edit manually.
 <!-- GSD:profile-end -->
+
+## Katana House Rules
+
+These three rules are load-bearing. Violating any of them corrupts the user's history or
+breaks the teaching contract.
+
+1. **Never hand-edit the durable state files.** `state/events.jsonl`, `state/mastery.json`,
+   `state/backups/**` and anything under `state/session/` (including `current.json` and
+   `CONTINUE-HERE.md`) are written only by `node bin/katana-tools.cjs`. The script owns
+   atomicity, the lock, backup rotation and schema validation; an `Edit` or a `Write` on
+   those files bypasses all four.
+   **`state/scratch/` is the one exception: it is write-through scratch.** Pasted third-party
+   statements and raw build logs are written there directly with the `Write` tool, because
+   their integrity guarantee is "never committed" (gitignored plus the pre-commit hook), not
+   "never hand-edited". Nothing reads `state/scratch/` as state; only paths into it are
+   passed around.
+2. **Never run `mvn` directly.** Always run `katana-tools test <slug>` (i.e.
+   `node bin/katana-tools.cjs test <slug>`). That one function is where the exit code plus
+   `target/surefire-reports/<FQCN>.txt` become the verdict (never stdout), and where a
+   zero-test run is mapped to `NOT-VERIFIED`.
+3. **If you are unsure where a session stands, do not infer it from the conversation.**
+   Run `node bin/katana-tools.cjs session resume` and trust it. Compaction destroys
+   conversational memory but not disk.
+
+The private data repo (`practice/`, `knowledge/`, `state/`) lives outside this repository.
+Its path comes from the gitignored `.katana.local.json`. Never write that path into a
+committed file.
