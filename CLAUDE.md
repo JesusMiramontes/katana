@@ -370,7 +370,7 @@ Do not make direct repo edits outside a GSD workflow unless the user explicitly 
 
 ## Katana House Rules
 
-These three rules are load-bearing. Violating any of them corrupts the user's history or
+These four rules are load-bearing. Violating any of them corrupts the user's history or
 breaks the teaching contract.
 
 1. **Never hand-edit the durable state files.** `state/events.jsonl`, `state/mastery.json`,
@@ -390,6 +390,10 @@ breaks the teaching contract.
 3. **If you are unsure where a session stands, do not infer it from the conversation.**
    Run `node bin/katana-tools.cjs session resume` and trust it. Compaction destroys
    conversational memory but not disk.
+4. **One problem per session invocation.** After the problem is recorded and committed, run
+   `/clear` and invoke `/katana-session` again rather than continuing into a second problem.
+   Instruction decay is measurable from turn 16 and pronounced by turn 40, and the on-disk
+   checkpoint makes the restart free.
 
 The private data repo (`practice/`, `knowledge/`, `state/`) lives outside this repository.
 Its path comes from the gitignored `.katana.local.json`. Never write that path into a
