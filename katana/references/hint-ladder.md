@@ -42,18 +42,25 @@ Katana's ladder is written entirely in the second, measured-stable form.
 2. **Declare the rung before you emit it.** Say the `declaration` line first, then the hint.
    That ordering means a misinterpreted plain-English escalation costs one turn and never leaks
    a higher rung (D-17).
-3. **Interpret escalation in plain English, then ask the gate.** The user says "more", "I'm
+3. **Ground the hint in the user's actual solution file before composing it.** Read the file at
+   `current.json.files.solution` (the path `session checkpoint --files` recorded at `S4_SCAFFOLD`)
+   and tailor the hint's wording to what the user has actually written — what they have right,
+   where their attempt diverges, what is missing — while staying strictly at or below the declared
+   rung's content ceiling. This changes what informs the wording of the hint, never which rung may
+   be emitted; the gate, the declare-before-emit order, and the jump mechanics are unchanged
+   (D-16/D-17/D-18).
+4. **Interpret escalation in plain English, then ask the gate.** The user says "more", "I'm
    stuck", "give me something", "what pattern is this". Run
    `node bin/katana-tools.cjs hint can-raise --problem <slug>`. When `allowed` is true, run
    `node bin/katana-tools.cjs hint raise --problem <slug>`. When it is false, relay the returned
    `reason` as coaching — it already names the missing evidence — and stay at the current rung.
    The gate belongs to the script; honour its answer (D-16).
-4. **Re-read this file at every rung change** (HINT-05). Immediately after a successful
+5. **Re-read this file at every rung change** (HINT-05). Immediately after a successful
    `hint raise`, read `katana/references/hint-ladder.md` again before composing the hint. This
    re-injection is the countermeasure to instruction decay across a 30-to-80-turn session —
    research's own recommended mitigation is "re-injecting constraints before the per-model Safe
    Turn Depth," and rung-advance is the cheapest possible ritual to hang that on.
-5. **Get one confirmation before a rung-5 jump** (D-18). When the user asks to skip to the
+6. **Get one confirmation before a rung-5 jump** (D-18). When the user asks to skip to the
    answer, name the rungs being skipped and that it will be recorded as a rung-5 reveal, get
    one confirmation, then run `node bin/katana-tools.cjs hint raise --to 5 --jump --problem <slug>`.
 
@@ -79,6 +86,8 @@ unaided performance, so it never starts with a pre-granted handicap.
   modified solution file) since the rung was last raised, so the ceiling cannot be talked past.
 - The rung is declared before it is emitted, every single time, with no exception for "obviously"
   low rungs.
+- Hint content is grounded in the user's current solution file, read fresh before every hint,
+  never in generic rung boilerplate.
 - Two consecutive content-free questions is the signal to advance a rung and say so.
 - Re-reading this file at every rung change is the one ritual standing between a 60-turn session
   and the measured decay curve.
