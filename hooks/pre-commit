@@ -1,0 +1,140 @@
+#!/bin/sh
+# katana pre-commit — PRES-03 enforcement (D-12)
+#
+# Two independent mechanisms protect against a third-party problem statement
+# or the private data-repo path ever landing in git history: the .gitignore
+# from plan 01-01, and this hook. Gitignore alone is insufficient because a
+# statement could be pasted into a note as easily as into the catalog, and
+# once something is committed it lives in git history forever.
+#
+# Installed by katana-setup into .git/hooks/pre-commit in BOTH the public
+# repo and the private data repo — a leaked path or a pasted statement could
+# land in either.
+#
+# Exit 0 allows the commit. Exit 1 rejects it, naming the file, the line
+# number, and the trigger that fired.
+#
+# Single documented bypass, for a genuine false positive only:
+#   KATANA_ALLOW_STATEMENT=1 git commit ...
+# No other environment variable is honoured. A hook with no escape hatch
+# gets uninstalled the first time it false-positives, which is strictly
+# worse than a hook with one.
+
+if [ "$KATANA_ALLOW_STATEMENT" = "1" ]; then
+  exit 0
+fi
+
+REJECTED=0
+
+reject() {
+  _file="$1"
+  _line="$2"
+  _why="$3"
+  echo "katana pre-commit: REJECTED"
+  echo "  file:   $_file"
+  echo "  line:   $_line"
+  echo "  why:    $_why"
+  echo "  fix:    move the pasted statement to state/scratch/ (gitignored) and reference the"
+  echo "          canonical URL instead (PRES-03). Restate the problem in your own words."
+  echo "  bypass: KATANA_ALLOW_STATEMENT=1 git commit ...   (only for a genuine false positive)"
+  REJECTED=1
+}
+
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
+
+# ─── 1. Path rejections ─────────────────────────────────────────────────────
+# Paths that are deliberately gitignored; staged anyway means the ignore
+# rule was bypassed (e.g. git add -f).
+
+for f in $STAGED_FILES; do
+  case "$f" in
+    state/scratch/*|state/.lock|.katana.local.json|practice/target/*)
+      reject "$f" "-" "path is deliberately gitignored; if it is staged, the ignore rule was bypassed"
+      ;;
+  esac
+done
+
+# ─── Fixture allowlist ───────────────────────────────────────────────────────
+# hooks/fixtures/pasted-statement.sample.md intentionally contains the exact
+# detection shapes checked below so the hook can be proven to fire by test.
+# Its content is entirely invented (no real third-party text), so it alone
+# is exempt from the content scan in section 2.
+FIXTURE_PATH="hooks/fixtures/pasted-statement.sample.md"
+
+# ─── Private data-repo path, read without a jq dependency (T-04-02) ─────────
+
+DATA_REPO=""
+if [ -f .katana.local.json ]; then
+  DATA_REPO=$(sed -n 's/.*"data_repo"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .katana.local.json | head -1)
+fi
+
+# ─── 2 & 3. Pasted-statement signals and private-path leak — added lines only
+
+for f in $STAGED_FILES; do
+  if [ "$f" = "$FIXTURE_PATH" ]; then
+    continue
+  fi
+
+  violations=$(git diff --cached -U0 -- "$f" | awk -v file="$f" -v data_repo="$DATA_REPO" '
+    BEGIN { cur = 0; has_input = 0; has_output = 0; input_line = 0; output_line = 0; constraints_line = 0 }
+    /^@@/ {
+      # Hunk header: "@@ -a,b +c,d @@" — extract the new-file start line c.
+      line_spec = $0
+      sub(/^@@ -[0-9,]+ \+/, "", line_spec)
+      sub(/[, ].*$/, "", line_spec)
+      cur = line_spec + 0
+      cur = cur - 1
+      next
+    }
+    /^\+\+\+/ { next }
+    /^\+/ {
+      cur++
+      content = substr($0, 2)
+
+      if (content ~ /^[ \t]*Example [0-9]+:/) {
+        print cur ":a line matches ^Example N: (pasted-statement example marker)"
+      }
+      if (content ~ /^[ \t]*Explanation:/) {
+        print cur ":a line matches ^Explanation: (pasted-statement explanation marker)"
+      }
+      if (content ~ /^[ \t]*Input:/) { has_input = 1; input_line = cur }
+      if (content ~ /^[ \t]*Output:/) { has_output = 1; output_line = cur }
+      if (content ~ /^[ \t]*Constraints:/) { constraints_line = cur }
+      if (constraints_line > 0 && cur > constraints_line && cur <= constraints_line + 5 && content ~ /[0-9][ ]*<=/) {
+        print cur ":Constraints: block followed by an N <= line (LeetCode constraint-block shape)"
+      }
+      if (length(content) > 400 && (file ~ /^knowledge\// || file ~ /^catalog\//)) {
+        print cur ":added line longer than 400 characters under knowledge/ or catalog/"
+      }
+      if (data_repo != "" && index(content, data_repo) > 0) {
+        print cur ":added line contains the configured private data-repo path"
+      }
+      if (content ~ /katana-practice/ && (content ~ /\/Users\// || content ~ /\/home\//)) {
+        print cur ":added line pairs \"katana-practice\" with an absolute path prefix"
+      }
+    }
+    END {
+      if (has_input && has_output) {
+        print input_line ":Input:/Output: pair present in added lines (pasted-statement example shape)"
+      }
+    }
+  ')
+
+  if [ -n "$violations" ]; then
+    OLDIFS=$IFS
+    IFS='
+'
+    for v in $violations; do
+      vline=$(echo "$v" | sed 's/:.*$//')
+      vwhy=$(echo "$v" | sed 's/^[0-9-]*://')
+      reject "$f" "$vline" "$vwhy"
+    done
+    IFS=$OLDIFS
+  fi
+done
+
+if [ "$REJECTED" = "1" ]; then
+  exit 1
+fi
+
+exit 0
