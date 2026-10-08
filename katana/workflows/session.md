@@ -1,0 +1,515 @@
+<purpose>
+Run one DSA problem, end to end, through Katana's adaptive teaching loop: resolve it from the
+catalog, restate it with no hints and no pattern label, propose and confirm a session mode,
+scaffold a Maven solution and an adversarial test, hint under an on-disk rung ceiling, run the
+test, grade it in a structurally blind subagent, write the session note, and commit the problem
+in one commit in the private data repo.
+</purpose>
+
+<core_principle>
+The orchestrator holds the entire conversation, because subagents cannot talk to the user. It
+calls the script for every fact and every file, reads a reference at the step that needs it, and
+delegates only the two non-interactive jobs — code review and lecture-writing — to subagents. It
+computes nothing itself and writes no state file by hand; `node bin/katana-tools.cjs` is the only
+writer of anything under `state/`, and `mvn` is invoked only through `katana-tools test`.
+
+**The canonical invocation shape, fixed by plan 01-01 and mandatory in every bash block in this
+file:**
+
+```bash
+node bin/katana-tools.cjs <noun> <verb> [flags]
+```
+
+Bare `node`, repo-relative path, one command per Bash call, **no assignment and no `$( )` command
+substitution**. `permissions.allow` holds command-PREFIX patterns, so wrapping the canonical
+invocation in a variable assignment plus command substitution matches nothing and re-prompts on
+every single turn of a 30-plus-turn session — precisely the failure DUR-05 exists to prevent. Read
+the JSON from the tool result directly. **When the result begins with `@file:`, make a second,
+separate Bash call** — `cat <the path after the prefix>` — which `Bash(cat:*)` covers:
+
+```bash
+cat /path/returned/after/the/@file:/prefix
+```
+
+This rule is stated once here and followed at every step below without restatement.
+</core_principle>
+
+<required_reading>
+@${CLAUDE_PROJECT_DIR}/katana/references/context-budget.md
+</required_reading>
+
+<available_agent_types>
+These are the valid Katana subagent types registered in `.claude/agents/`:
+
+- katana-code-reviewer — judges one solution against its parsed test result and catalog record
+- katana-lecturer — writes the per-problem session note under the five-section contract
+- katana-catalog-builder — drafts a catalog record for a problem not yet in the catalog
+
+Always use the exact name from this list. Do not fall back to `general-purpose` or any other
+built-in type.
+</available_agent_types>
+
+<process>
+
+<step name="parse_args" priority="first">
+Before any context load, classify the raw `$ARGUMENTS` string. It arrives in every shape — a
+problem reference never arrives typed, so it is classified here, once, before anything else runs:
+
+- **empty** — resume if one is in progress, otherwise ask what to work on
+- **list and number** — `blind75 #1`, `blind75 1`, `grind75#12`
+- **slug** — `two-sum`, `valid-anagram`
+- **problem name** — `Two Sum`, `Longest Substring Without Repeating Characters`
+- **pattern** — `sliding window`, `arrays-hashing`
+- **LeetCode URL** — `https://leetcode.com/problems/two-sum/`
+- **a pasted statement** — more than about 200 characters of prose, usually with an `Example` or
+  `Constraints:` block recognisable on sight
+
+**Echo the interpretation back in one line before doing anything else** — "Reading that as
+blind75 #1" or "Reading that as a pasted problem statement" — so a misparse costs one turn
+instead of ten.
+</step>
+
+<step name="S0_INIT" priority="first">
+Unconditional, no prompt (D-28, DUR-02):
+
+```bash
+node bin/katana-tools.cjs init session --ref "$ARGUMENTS"
+```
+
+If the result begins with `@file:`, read it with a second Bash call: `cat <path>`.
+
+Note the `paths.data_repo` value from the result — **this is the single declared source of the
+data-repo path for the whole session**, and `S12_RECORD`'s commit depends on it. Keep it in your
+own working context; do **not** assign it to a shell variable, because shell state does not
+survive between Bash tool calls. `S12_RECORD` substitutes the concrete value into its `git -C`
+argument when it composes that call. Do not re-derive it, do not write it into any file in this
+repo, and do not read it from `.katana.local.json`.
+
+If `resume.resume` is `true`, **say the pre-rendered `announce` sentence verbatim** and jump
+directly to the reported `state`, skipping every step whose token is already in `completed_steps`.
+Do not ask whether to resume.
+
+If it is `false`, append `session_started` and then **checkpoint immediately** — the append and
+the checkpoint have to be adjacent, because a crash between them leaves no `current.json`, so the
+next invocation reports `resume: false` and appends a second `session_started` into a log whose
+entire value is replayability (`resume-protocol.md` carries the same row in its checkpoint table):
+
+```bash
+node bin/katana-tools.cjs state append --type session_started
+```
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S0_INIT --completed session_started
+```
+
+Then continue to `S1_SELECT`.
+
+**A known gap worth naming here, so it is not mistaken for a new bug every session:** `init
+session`'s `catalog` field is currently always `null` (a plan-02/03 integration gap tracked in
+`deferred-items.md`, not something this workflow can fix). `S1_SELECT` below resolves the catalog
+record itself with an explicit `catalog query` call rather than trusting `init`'s `catalog` field
+to already be populated.
+</step>
+
+<step name="S1_SELECT">
+SESS-01/02/03, CAT-01. Resolve `$ARGUMENTS` to exactly one catalog record:
+
+```bash
+node bin/katana-tools.cjs catalog query --ref "$ARGUMENTS"
+```
+
+State which `matched_by` rule fired (`list`, `url`, `slug`, `pattern`, or `title`) in one line.
+
+- **If `matched_by` is `pattern`,** the result carries a `problems` drill set, not one record.
+  Present the problem list as plain text and let the user pick one, then re-run `catalog query`
+  with the chosen slug.
+- **If `found` is `false` and `suggest_author` is `true`** (D-23), spawn `katana-catalog-builder`
+  (see `<available_agent_types>`). Show the returned fenced JSON block and its `Uncertain:` list to
+  the user as text, take an approval or an edit, then the orchestrator — never the agent — runs:
+
+  ```bash
+  node bin/katana-tools.cjs catalog upsert --slug <slug> --json '<the approved record>'
+  ```
+
+  (D-24). The agent never writes; only the orchestrator calls `upsert`, and only after approval.
+
+Append `problem_selected` with `{"ref":"...","source":"<matched_by>"}`:
+
+```bash
+node bin/katana-tools.cjs state append --type problem_selected --json '{"ref":"<ref>","source":"<matched_by>"}'
+```
+
+Checkpoint:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S1_SELECT --completed problem_selected
+```
+</step>
+
+<step name="S2_PRESENT">
+PRES-01, PRES-02, SESS-05. Read `katana/templates/problem-presentation.md` and render it from the
+catalog record's structured fields only (`title`, `difficulty`, `restatement`, `signature`,
+`constraints`, `url`). **Check the rendered message for the pattern name and for any of
+`optimal_time`, `optimal_space`, `required_edge_cases`, or `common_wrong_approaches` before
+sending it** — those four fields are the grader's anchors, and none of them may appear in the
+presentation. Offer the URL for exact wording; do not reproduce the original statement from
+memory.
+
+**If the user pasted a statement instead** (`SESS-05`), write it to
+`state/scratch/pasted-<slug>-<timestamp>.md` with the `Write` tool — which is compliant, because
+`state/scratch/` is the write-through exception CLAUDE.md house rule 1 names explicitly: its
+guarantee is "never committed" rather than "never hand-edited." Point at house rule 1 for the
+authoritative protected-path list; do not restate it here. Append `statement_fetched` with
+`{"source":"user-pasted","scratch_path":"..."}`:
+
+```bash
+node bin/katana-tools.cjs state append --type statement_fetched --json '{"source":"user-pasted","scratch_path":"<path>"}'
+```
+
+and run from that text instead of the catalog restatement.
+
+Checkpoint:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S2_PRESENT --completed presented
+```
+</step>
+
+<step name="S3_MODE">
+MODE-02, MODE-03. Follow `katana/references/mode-selection.md` (already loaded). Gather raw
+event-log evidence, not bands — bands do not exist until Phase 3 (D-21):
+
+```bash
+node bin/katana-tools.cjs state read --patterns
+```
+
+```bash
+node bin/katana-tools.cjs state read --problem <slug>
+```
+
+Use `init`'s `pattern_history` plus these two projections as the evidence. State the decision with
+the evidence inline, in one sentence a teacher would say — "nothing logged against
+sliding-window, so: teach, then you code" — then one `AskUserQuestion`, `header: "Mode"` (4
+characters), 2 to 4 options drawn from the four mode words. **Open with no menu**: the sentence
+states a decision first; the question confirms it, it does not ask "what would you like to do?"
+
+On confirmation, append `mode_selected`:
+
+```bash
+node bin/katana-tools.cjs state append --type mode_selected --json '{"mode":"<m>","evidence":"<the sentence you said>"}'
+```
+
+On a change, append `mode_overridden` instead:
+
+```bash
+node bin/katana-tools.cjs state append --type mode_overridden --json '{"mode":"<new>","from":"<old>"}'
+```
+
+Checkpoint:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S3_MODE --mode <m> --completed mode_selected
+```
+
+State here, once, that a mode word (`teach`/`quiz`/`attempt`/`reveal`) appearing in any later
+message — at any step, not only here — is an override and is handled wherever it appears, with the
+same `mode_overridden` append.
+</step>
+
+<step name="S4_SCAFFOLD">
+CODE-01/02/03. **Skip entirely if `completed_steps` contains `scaffolded`** — re-running this step
+would overwrite the user's in-progress solution (`resume-protocol.md`'s idempotence table).
+
+```bash
+node bin/katana-tools.cjs scaffold problem --slug <slug>
+```
+
+On `compile_error`, show the `detail` field and stop — do not hand the user broken generated code.
+
+Then **fill the test placeholders**: the scaffold writes one `fail("TODO: assert - <case>")` per
+`required_edge_case`. Replace each with a real assertion derived from the catalog record's
+`signature` and `constraints` using the `Edit` tool. Re-running `scaffold problem --slug <slug>`
+is **not** how you verify the placeholders are real — it will not overwrite the existing files.
+Instead, run `test <slug>` once and expect `FAIL`, which proves the tests actually execute and are
+adversarial:
+
+```bash
+node bin/katana-tools.cjs test <slug>
+```
+
+Tell the user the two file paths (solution, test) and that they code in their own IDE from here.
+
+Append `scaffolded`:
+
+```bash
+node bin/katana-tools.cjs state append --type scaffolded --json '{"solution":"<path>","test":"<path>","fqcn":"<fqcn>"}'
+```
+
+Checkpoint **with `--files`** — this is not optional:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S4_SCAFFOLD --completed scaffolded --files '{"solution":"<the returned solution path>","test":"<the returned test path>"}'
+```
+
+`scaffold problem` returns those two paths but never writes state, and `session checkpoint
+--files` is the only writer of `current.json.files`. Omitting it leaves the hint gate's
+`solution_mtime` evidence kind permanently unreachable — a recorded test run would become the only
+way to earn a rung, which is materially stricter than D-16 states — and leaves the resume brief's
+`files` field empty, degrading the resume criterion.
+</step>
+
+<step name="S5_ATTEMPT">
+CODE-04. The user codes outside Claude entirely — this step is a wait state. Recognise three
+signals in whatever the user says next:
+
+- "run it" / "test it" / any request to verify → go to `S7_VERIFY`
+- a plain-English ask for help ("I'm stuck", "give me something", "what pattern is this") →
+  go to `S6_HINT`
+- a mode word → an override, handled inline as described at `S3_MODE`, then return here
+
+Checkpoint `--next "<what the user is working on>"` whenever the conversation turns, so a
+compaction mid-think lands correctly:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S5_ATTEMPT --next "<short description>"
+```
+</step>
+
+<step name="S6_HINT">
+HINT-01/03/04/05. **Read `katana/references/hint-ladder.md` with the `Read` tool at the top of
+this step, every single time you enter it.** It is not `@`-loaded in this skill or this
+workflow's `<required_reading>`, deliberately — this is the structural hint-blindness guarantee a
+future `katana-interview` entry point depends on (`ARCHITECTURE.md` Pattern 5), and re-reading it
+here is also the countermeasure against instruction decay across a 30-to-80-turn session (HINT-05).
+
+Then follow its five rules exactly:
+
+1. `hint show` to get the ceiling and the `declaration` string:
+
+   ```bash
+   node bin/katana-tools.cjs hint show --problem <slug>
+   ```
+
+2. Say the `declaration` **before** the hint, every time, with no exception for "obviously" low
+   rungs.
+3. On an escalation ask, run the gate:
+
+   ```bash
+   node bin/katana-tools.cjs hint can-raise --problem <slug>
+   ```
+
+   On `allowed: false`, relay the returned `reason` as coaching and stay at the current rung — do
+   not argue with the gate. On `allowed: true`, run:
+
+   ```bash
+   node bin/katana-tools.cjs hint raise --problem <slug>
+   ```
+
+   `hint raise` appends the `hint_used` event itself — **do not append a second one.**
+4. **Re-read `katana/references/hint-ladder.md` again before composing the hint** (HINT-05), every
+   time a raise succeeds.
+5. A rung-5 jump ("just show me") needs one confirmation — name the rungs being skipped and that
+   it will be recorded as a rung-5 reveal — then:
+
+   ```bash
+   node bin/katana-tools.cjs hint raise --to 5 --jump --problem <slug>
+   ```
+
+   (D-18).
+
+Advance a rung after at most two consecutive content-free questions, and name the budget out loud
+— the interrogation cap from `hint-ladder.md`.
+
+Checkpoint after each hint:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S6_HINT
+```
+
+Return to `S5_ATTEMPT`.
+</step>
+
+<step name="S7_VERIFY">
+CODE-04/05/06. Run the one relevant test class:
+
+```bash
+node bin/katana-tools.cjs test <slug>
+```
+
+Report the four counts (`tests`, `failures`, `errors`, `skipped`) and `first_failure` plainly,
+**before any assessment** — mechanical results first, assessment second (PITFALLS.md line 373).
+If `java_warning` is present, relay it once and point at `/katana-setup`; do not let it block the
+rest of this step.
+
+Append `test_run`:
+
+```bash
+node bin/katana-tools.cjs state append --type test_run --json '{"verdict":"<verdict>","tests":<n>,"failures":<n>,"errors":<n>,"skipped":<n>}'
+```
+
+Checkpoint, recording the parsed verdict as `--last-test`:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S7_VERIFY --completed test_run --last-test '<json>'
+```
+
+On `FAIL` go back to `S5_ATTEMPT`. On `NOT-VERIFIED`, say which `reason` it was (`compile-error`,
+`no-report`, or `zero-tests`) and what to do about it, then go back to `S5_ATTEMPT`. On `PASS` go
+to `S8_REVIEW`.
+</step>
+
+<step name="S8_REVIEW">
+GRADE-01/03/04, D-31/D-32. **Skip entirely if `completed_steps` contains `review_recorded`** —
+re-running this step would append a second review event and double-count the signal.
+
+Write the `test <slug>` output to a scratch path first, with the `Write` tool (compliant — see
+`state/scratch/` exception, house rule 1):
+
+```
+state/scratch/test-<slug>-<timestamp>.json
+```
+
+Spawn `katana-code-reviewer` with a prompt containing **only** a `<required_reading>` block of
+**exactly three input paths plus the rubric path** — the solution file, the just-written
+test-result JSON path, and the catalog record shard path, plus `katana/references/review-rubric.md`
+as the fourth and final path. Use that exact phrasing in the spawn prompt — "three input paths
+plus the rubric path" — because the agent definition states the three-input rule as a hard
+invariant and must not treat its own rubric as a forbidden fourth input.
+
+Add a literal line to the spawn prompt: "You are receiving paths only. Do not request conversation
+context." **Pass no hint depth, no transcript, no conversation excerpt, and no statement of how
+much help was given.** The blindness is structural, not instructed — it comes from what the agent
+was handed, not from being told not to look.
+
+Relay the returned verdict, which already states the inputs traced and the failing input before
+the verdict. Append `review_recorded`:
+
+```bash
+node bin/katana-tools.cjs state append --type review_recorded --json '{"verdict":"<verdict>"}'
+```
+
+Checkpoint:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S8_REVIEW --completed review_recorded
+```
+</step>
+
+<step name="S9_LECTURE">
+LECT-01/02/06. **Skip entirely if `completed_steps` contains `lecture_written`** — re-running this
+step is how a note gets written twice, and in Phase 2 how the pattern textbook gets
+double-merged.
+
+Spawn `katana-lecturer` with paths to: the solution file, the test-result JSON (the same scratch
+path written at `S8_REVIEW`), the catalog record, `katana/templates/problem-note.md`, and
+`katana/references/md-section-contract.md`. In the prompt text — not on disk anywhere else —
+supply the attempt number, the outcome, the max hint depth reached, and the specific mistake(s)
+observed this attempt. State explicitly in the spawn prompt that Phase 1 writes the per-problem
+note only and that `knowledge/patterns/` is out of scope — do not let the agent create or touch
+anything under that path.
+
+Append `lecture_written`:
+
+```bash
+node bin/katana-tools.cjs state append --type lecture_written --json '{"note_path":"<path>"}'
+```
+
+Checkpoint:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S9_LECTURE --completed lecture_written
+```
+</step>
+
+<step name="S12_RECORD">
+MAST-01/02, D-11. **Skip entirely if `completed_steps` contains `attempt_finished`** — re-running
+this step would double-count the attempt in every later mastery computation.
+
+Append `attempt_finished`, deriving `outcome` from the final verdict and the final hint ceiling
+(`solved_unaided`, `solved_with_hints`, `revealed`, or `abandoned`):
+
+```bash
+node bin/katana-tools.cjs state append --type attempt_finished --json '{"outcome":"<outcome>","max_hint_depth":<n>,"duration_sec":<n>}'
+```
+
+Then recompute the derived mastery snapshot:
+
+```bash
+node bin/katana-tools.cjs state recompute
+```
+
+Then **one commit in the data repo** containing the solution, the test, the note, and the state.
+The data-repo path is the `paths.data_repo` value `init session` returned at `S0_INIT` — say that
+here explicitly, so it has exactly one named source and nothing guesses. **Substitute that
+concrete absolute path into the `git -C` argument when you compose the call**, the same idiom
+plan 01-04 uses for `git -C <path> init`:
+
+```bash
+git -C /abs/path/to/data-repo add practice knowledge state
+```
+
+```bash
+git -C /abs/path/to/data-repo commit -m "practice(<slug>): <outcome>, hint depth <n>, <verdict>"
+```
+
+The `/abs/path/to/data-repo` placeholder above stands for the concrete `paths.data_repo` value
+from `S0_INIT`. Two reasons it must be a composed literal and never a shell variable, stated here
+so a later editor does not "fix" it back: shell state does not survive between Bash tool calls, so
+a `DATA_REPO` assigned at `S0_INIT` is empty by `S12_RECORD` and `git -C "" add …` fails; and a
+`DATA_REPO=<path> git -C …` assignment prefix stops matching the `Bash(git -C:*)` grant, which
+re-breaks DUR-05. Substituting a concrete path as a command argument leaks nothing — D-10 forbids
+the path appearing in a **file committed to the public repo**, and a composed command is not a
+file. If the value was lost to a compaction, recover it with
+`node bin/katana-tools.cjs paths show` and read `data_repo`; never write a literal data-repo path
+into this workflow file and never read `.katana.local.json` from the workflow.
+
+If the pre-commit hook rejects the commit, show the hook's message and fix the content rather than
+bypassing it — the hook is PRES-03's enforcement, and a pasted statement that leaked into the note
+or the solution is exactly what it exists to catch.
+
+Append nothing after the commit; add `committed` to `completed_steps` and checkpoint:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S12_RECORD --completed attempt_finished,committed
+```
+</step>
+
+<step name="S13_NEXT">
+End-of-session summary that **states what was actually written, with paths and counts**
+(PITFALLS.md line 377): the two Java paths (solution, test), the note path and its line count, the
+number of events appended this session, and the commit hash from `S12_RECORD`. Verify each by
+reading it back rather than assuming it happened — a confident summary of an action that silently
+failed is a worse outcome than a terse one that is accurate.
+
+Then archive the session:
+
+```bash
+node bin/katana-tools.cjs session archive
+```
+
+This removes `current.json` and `CONTINUE-HERE.md` and persists the session to `state/sessions/`.
+
+Then suggest `/clear` followed by `/katana-session` for the next problem (house rule 4) — a fresh
+problem deserves a fresh context, not the tail end of a decayed one.
+</step>
+
+</process>
+
+<anti_patterns>
+Each line names its source.
+
+- Open with no menu at `S3_MODE`; state a decision and its basis, then confirm
+  (ARCHITECTURE.md Anti-Pattern 7, PITFALLS.md line 371).
+- Put no dialogue in a subagent — the hint ladder, the presentation, and the mode prompt all stay
+  in the orchestrator, because a subagent cannot talk to the user (Anti-Pattern 4).
+- Pass **paths**, not file contents, into a subagent prompt (context-budget rule 2) — tell the
+  agent to read from disk, never inline the file.
+- Read no agent definition file directly — `subagent_type` auto-loads it when the agent is spawned
+  (context-budget rule 1).
+- Let no raw `mvn` output into this context; `katana-tools test` returns a parsed result and a
+  scratch-path log, never raw stdout (Anti-Pattern 5).
+- Hand-edit nothing under `state/`; route every write through `katana-tools` (house rule 1).
+- Run `mvn` nowhere directly — only through `katana-tools test` (house rule 2).
+- Infer the session position from no conversation; run `session resume` and trust it, even after a
+  compaction (house rule 3).
+</anti_patterns>
