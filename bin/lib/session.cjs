@@ -401,4 +401,10 @@ module.exports = {
   STATES,
   COMPLETED_STEP_TOKENS,
   PER_ATTEMPT_STEPS,
+  // Exported so hints.cjs can re-render CONTINUE-HERE.md from inside its own
+  // withStateLock region without nesting a second lock acquisition through
+  // cmdSessionCheckpoint (which takes paths.stateDir()'s lock itself).
+  renderContinueHere,
+  currentJsonPath,
+  continueHerePath,
 };

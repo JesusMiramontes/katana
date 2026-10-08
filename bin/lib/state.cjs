@@ -91,8 +91,13 @@ function sha256(content) {
 
 // ─── state append ──────────────────────────────────────────────────────────────
 
-function cmdStateAppend(args, raw) {
-  const { type, problem, patterns, json } = parseNamedArgs(args, ['type', 'problem', 'patterns', 'json']);
+/**
+ * The pure append logic, with no call to core.output(). Exported separately so
+ * other modules (hints.cjs) can append an event as an internal side effect
+ * without writing a second JSON blob onto the current process's stdout — every
+ * cmd* function in this codebase calls output() exactly once per CLI invocation.
+ */
+function appendEvent({ type, problem, patterns, json }) {
 
   core.assertEnum(type, EVENT_TYPES, 'event type');
 
@@ -162,7 +167,13 @@ function cmdStateAppend(args, raw) {
 
   fs.appendFileSync(paths.eventsPath(), JSON.stringify(record) + '\n');
 
-  core.output({ appended: true, event: type, seq, session }, raw);
+  return { appended: true, event: type, seq, session };
+}
+
+function cmdStateAppend(args, raw) {
+  const { type, problem, patterns, json } = parseNamedArgs(args, ['type', 'problem', 'patterns', 'json']);
+  const result = appendEvent({ type, problem, patterns, json });
+  core.output(result, raw);
 }
 
 // ─── state read ────────────────────────────────────────────────────────────────
@@ -410,4 +421,5 @@ module.exports = {
   cmdStateRecompute,
   EVENT_TYPES,
   readEvents,
+  appendEvent,
 };
