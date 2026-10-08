@@ -332,7 +332,7 @@ workflow's `<required_reading>`, deliberately — this is the structural hint-bl
 future `katana-interview` entry point depends on (`ARCHITECTURE.md` Pattern 5), and re-reading it
 here is also the countermeasure against instruction decay across a 30-to-80-turn session (HINT-05).
 
-Then follow its five rules exactly:
+Then follow its six rules exactly:
 
 1. `hint show` to get the ceiling and the `declaration` string:
 
@@ -342,7 +342,14 @@ Then follow its five rules exactly:
 
 2. Say the `declaration` **before** the hint, every time, with no exception for "obviously" low
    rungs.
-3. On an escalation ask, run the gate:
+3. Read the user's current solution file before composing the hint content — its path is
+   `current.json.files.solution`, written by `session checkpoint --files` at `S4_SCAFFOLD`. Use
+   what is actually in the file (what the user has already got right, where a partial attempt
+   diverges from a working approach, what is missing) to tailor the hint's wording, staying
+   strictly at or below the rung declared in step 2. This is the only thing that changes about the
+   hint between two users at the same rung — the rung ceiling, the gate, and the jump mechanics
+   below are untouched.
+4. On an escalation ask, run the gate:
 
    ```bash
    node bin/katana-tools.cjs hint can-raise --problem <slug>
@@ -356,9 +363,9 @@ Then follow its five rules exactly:
    ```
 
    `hint raise` appends the `hint_used` event itself — **do not append a second one.**
-4. **Re-read `katana/references/hint-ladder.md` again before composing the hint** (HINT-05), every
+5. **Re-read `katana/references/hint-ladder.md` again before composing the hint** (HINT-05), every
    time a raise succeeds.
-5. A rung-5 jump ("just show me") needs one confirmation — name the rungs being skipped and that
+6. A rung-5 jump ("just show me") needs one confirmation — name the rungs being skipped and that
    it will be recorded as a rung-5 reveal — then:
 
    ```bash
