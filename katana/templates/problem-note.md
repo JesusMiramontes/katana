@@ -49,6 +49,12 @@ solution: {{SOLUTION_PATH}}
   Budget 40 lines, per `md-section-contract.md`.
 - `{{KEY_TAKEAWAYS}}` is 3 to 6 bullets of **transferable triggers** — "when you see a
   contiguous-subarray constraint, reach for a window" — not a summary of this problem.
+- **No body section narrates the session.** Hint rungs taken, how many hints were used, whether a
+  hint was accepted but not yet implemented — none of that belongs in `{{INFO}}`,
+  `{{KEY_TAKEAWAYS}}`, `{{TLDR}}`, or `{{ELI5}}`. That is exactly what `attempt`/`outcome`/
+  `max_hint_depth` in the frontmatter exist for. This file is restudy material, read later with no
+  memory of the session that produced it — every body section should read as pattern-reference
+  content, true regardless of which attempt wrote it.
 - `{{TLDR}}` and `{{ELI5}}` are the load-bearing recall sections. Write them last and keep them
   to 4 lines each.
 - **Write no third-party statement text into this file.** Reference `{{SLUG}}` and the canonical

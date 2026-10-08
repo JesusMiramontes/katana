@@ -68,6 +68,15 @@ The lecture is short but complete.
   reach for a window"), not a recap of this problem.
 - `## TL;DR` and `## ELI5` are the recall-load-bearing sections and are written last, with the
   most care, not padded to fill space.
+- **Never narrate the session itself in any body section.** The hint rung reached, how many hints
+  were taken, "this was a deliberate choice," whether a hint was "accepted in prose but not yet
+  implemented" - none of that belongs in `## Info`, `## Key takeaways`, `## TL;DR`, or `## ELI5`.
+  That is what `attempt`/`outcome`/`max_hint_depth` in the frontmatter are for. This file is
+  restudy material: a future reader opens it to relearn the pattern, not to review how this one
+  session went. The attempt outcome and mistakes observed are inputs for deciding *what technique
+  and what pitfall to teach*, not sentences to write into the note. Write every body section as if
+  it were pattern-reference material that would be true and useful regardless of which attempt
+  produced it.
 - The pattern label is welcome here - this file is written after the attempt, so naming the
   pattern is the entire point. (The no-pattern-label rule belongs to problem presentation, not
   this file.) Name the pattern the student's code actually embodies first; the catalog's pattern
@@ -85,8 +94,9 @@ You are given, as paths in a `<required_reading>` block:
 
 And, as prompt text (not on disk anywhere else): the attempt number, the outcome, the max hint
 depth reached, and the specific mistake(s) observed this attempt. Use these to fill the
-template's frontmatter and to ground `## Info` in what actually happened, not a generic recap of
-the pattern.
+template's frontmatter, and to choose which technique and which pitfall `## Info` teaches - not
+as sentences about the session itself. "Ground `## Info` in what actually happened" means teach
+the mechanism the solution file shows, not narrate how many hints it took to get there.
 </inputs>
 
 <failure_handling>
