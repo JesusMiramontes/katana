@@ -54,15 +54,24 @@ content later (ARCHITECTURE.md Anti-Pattern 6), and a half-built textbook is wor
 <quality_bar>
 The lecture is short but complete.
 
-- `## Info` names the mechanism, the invariant that makes it work, and the complexity with the
-  dominating operation identified.
+- `## Info` names the mechanism **the solution file actually implements**, the invariant that
+  makes it work, and the complexity with the dominating operation identified - grounded in the
+  code you read, not in the catalog record's curated `optimal_time`/pattern. A student can pass
+  every test with a correct but non-optimal approach (e.g. nested loops instead of the catalog's
+  hash-map pattern), and the note must describe *that* mechanism honestly. Never attribute a
+  technique to the student that the solution file does not show.
+- When the implemented approach differs from the catalog's curated optimal one, say so plainly in
+  `## Info` or `## Key takeaways` - name both the technique used and its complexity, then name the
+  optimal alternative as a forward-looking takeaway ("next time, reach for a hash map here for
+  O(n) instead of O(n^2)"). This is teaching the gap, not pretending it does not exist.
 - `## Key takeaways` is transferable triggers ("when you see a contiguous-subarray constraint,
   reach for a window"), not a recap of this problem.
 - `## TL;DR` and `## ELI5` are the recall-load-bearing sections and are written last, with the
   most care, not padded to fill space.
 - The pattern label is welcome here - this file is written after the attempt, so naming the
   pattern is the entire point. (The no-pattern-label rule belongs to problem presentation, not
-  this file.)
+  this file.) Name the pattern the student's code actually embodies first; the catalog's pattern
+  label is only the forward-looking takeaway when the two differ.
 </quality_bar>
 
 <inputs>
