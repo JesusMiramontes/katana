@@ -256,6 +256,56 @@ node bin/katana-tools.cjs session checkpoint --state S4_SCAFFOLD --completed sca
 `solution_mtime` evidence kind permanently unreachable — a recorded test run would become the only
 way to earn a rung, which is materially stricter than D-16 states — and leaves the resume brief's
 `files` field empty, degrading the resume criterion.
+
+If `mode` is `teach`, continue to `S4T_TEACH`. Otherwise skip directly to `S5_ATTEMPT`.
+</step>
+
+<step name="S4T_TEACH">
+MODE-02. Fires only when the confirmed mode is `teach` (D-20's propose-then-confirm already got
+the user's consent to being taught before coding — no separate confirmation is needed here).
+**Skip entirely if `completed_steps` contains `taught`** — re-entering this step on resume would
+re-teach and silently re-raise an already-granted ceiling.
+
+This runs **after** `S4_SCAFFOLD`, never before: the hint gate at the next step needs disk
+evidence since the ceiling was last set, and scaffolding's own file-write is exactly that
+evidence. Running this before scaffolding would have nothing to point at and the gate would
+wrongly refuse the one rung-raise `teach` mode is entitled to.
+
+1. Read `katana/references/hint-ladder.md` with the `Read` tool (same re-injection rule as
+   `S6_HINT` — teaching content is still hint-ladder content and the declaration discipline
+   applies here too).
+2. Say a short, structured lecture **capped at the rung-3 shape** (`sketch-the-approach`): name the
+   technique or data structure (rung 2's content) and state the invariant and the shape of the
+   loop, in prose, with no pseudocode and no Java (rung 3's content, verbatim cap — do not drift
+   into rung 4 pseudocode or rung 5 code; the user still writes and discovers the implementation
+   themselves). Ground it in the catalog record's fields, never in the solution file — the point
+   is to teach the problem's pattern, not to pre-solve it.
+3. Record the jump mechanically, the same gate-respecting call `S6_HINT` would use, just invoked
+   proactively instead of on request:
+
+   ```bash
+   node bin/katana-tools.cjs hint can-raise --problem <slug>
+   ```
+
+   This should return `allowed: true` on `solution_mtime` evidence from the scaffold write. If it
+   returns `false` here, something is wrong with the scaffold step or the clock — stop and say so
+   rather than forcing the jump.
+
+   ```bash
+   node bin/katana-tools.cjs hint raise --to 3 --jump --problem <slug>
+   ```
+
+   `hint raise` appends the `hint_used` event itself, with `jumped_from` and `skipped` recording
+   that rungs 1-2 were granted by teaching rather than by escalation — do not append a second
+   event.
+
+Checkpoint:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S4T_TEACH --completed taught
+```
+
+Then continue to `S5_ATTEMPT`.
 </step>
 
 <step name="S5_ATTEMPT">

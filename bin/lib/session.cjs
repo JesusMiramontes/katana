@@ -18,21 +18,21 @@ const paths = require('./paths.cjs');
 // ─── Enums ──────────────────────────────────────────────────────────────────────
 
 const STATES = Object.freeze([
-  'S0_INIT', 'S1_SELECT', 'S2_PRESENT', 'S3_MODE', 'S4_SCAFFOLD', 'S5_ATTEMPT',
+  'S0_INIT', 'S1_SELECT', 'S2_PRESENT', 'S3_MODE', 'S4_SCAFFOLD', 'S4T_TEACH', 'S5_ATTEMPT',
   'S6_HINT', 'S7_VERIFY', 'S8_REVIEW', 'S9_LECTURE',
   'S10_RECALL', 'S11_ANKI', // accepted now (schema stability), not written until Phase 2/4
   'S12_RECORD', 'S13_NEXT',
 ]);
 
 const COMPLETED_STEP_TOKENS = Object.freeze([
-  'session_started', 'problem_selected', 'presented', 'mode_selected', 'scaffolded',
+  'session_started', 'problem_selected', 'presented', 'mode_selected', 'scaffolded', 'taught',
   'test_run', 'review_recorded', 'lecture_written', 'attempt_finished', 'committed',
 ]);
 
 // The per-attempt tokens cleared by hint reset (D-19) — kept here since
 // session.cjs owns completed_steps and hints.cjs calls back into it.
 const PER_ATTEMPT_STEPS = Object.freeze([
-  'scaffolded', 'test_run', 'review_recorded', 'lecture_written', 'attempt_finished',
+  'scaffolded', 'taught', 'test_run', 'review_recorded', 'lecture_written', 'attempt_finished',
 ]);
 
 // ─── Arg parsing ───────────────────────────────────────────────────────────────

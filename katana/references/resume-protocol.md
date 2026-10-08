@@ -24,6 +24,7 @@ Enums quoted from `bin/lib/session.cjs`.
 | `S2_PRESENT` | (none) | `presented` |
 | `S3_MODE` | `mode_selected` or `mode_overridden` | `mode_selected` |
 | `S4_SCAFFOLD` | `scaffolded` | `scaffolded` |
+| `S4T_TEACH` | `hint_used` (a rung-3 jump, mode `teach` only) | `taught` |
 | `S6_HINT` | `hint_used` | (none — the rung lives in `hint_ceiling`) |
 | `S7_VERIFY` | `test_run` | `test_run` |
 | `S8_REVIEW` | `review_recorded` | `review_recorded` |
@@ -38,6 +39,7 @@ causing a silent replay:
 | state | skip when completed_steps contains | why re-running is harmful |
 |---|---|---|
 | `S4_SCAFFOLD` | `scaffolded` | would overwrite the user's in-progress solution |
+| `S4T_TEACH` | `taught` | would re-teach and silently re-raise an already-granted ceiling |
 | `S8_REVIEW` | `review_recorded` | would append a second review event and double-count the signal |
 | `S9_LECTURE` | `lecture_written` | would write the note twice; in Phase 2 it would double-merge the pattern textbook, which is how accumulated understanding gets destroyed |
 | `S12_RECORD` | `attempt_finished` | would double-count the attempt in every later mastery computation |
