@@ -1,0 +1,404 @@
+/**
+ * Session — checkpoint/resume state machine over state/session/current.json,
+ * plus the init-session context bootstrap.
+ *
+ * DUR-04 is satisfied by omission: Katana never persists session state from a
+ * SessionEnd hook. SessionEnd hooks share a 1.5 second total budget across all
+ * hooks, cannot block, and have their output discarded — using one here would be
+ * silent data loss by design. Every write in this module happens at an explicit
+ * transition inside the workflow (checkpoint / complete-step / archive), which is
+ * durable even if the session (or the whole process) is killed immediately after.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const core = require('./core.cjs');
+const paths = require('./paths.cjs');
+
+// ─── Enums ──────────────────────────────────────────────────────────────────────
+
+const STATES = Object.freeze([
+  'S0_INIT', 'S1_SELECT', 'S2_PRESENT', 'S3_MODE', 'S4_SCAFFOLD', 'S5_ATTEMPT',
+  'S6_HINT', 'S7_VERIFY', 'S8_REVIEW', 'S9_LECTURE',
+  'S10_RECALL', 'S11_ANKI', // accepted now (schema stability), not written until Phase 2/4
+  'S12_RECORD', 'S13_NEXT',
+]);
+
+const COMPLETED_STEP_TOKENS = Object.freeze([
+  'session_started', 'problem_selected', 'presented', 'mode_selected', 'scaffolded',
+  'test_run', 'review_recorded', 'lecture_written', 'attempt_finished', 'committed',
+]);
+
+// The per-attempt tokens cleared by hint reset (D-19) — kept here since
+// session.cjs owns completed_steps and hints.cjs calls back into it.
+const PER_ATTEMPT_STEPS = Object.freeze([
+  'scaffolded', 'test_run', 'review_recorded', 'lecture_written', 'attempt_finished',
+]);
+
+// ─── Arg parsing ───────────────────────────────────────────────────────────────
+
+function parseNamedArgs(args, valueFlags) {
+  const result = {};
+  for (const flag of valueFlags) {
+    const idx = args.indexOf(`--${flag}`);
+    result[flag] = idx !== -1 && args[idx + 1] !== undefined && !args[idx + 1].startsWith('--')
+      ? args[idx + 1]
+      : null;
+  }
+  return result;
+}
+
+function parseMultiwordArg(args, flag) {
+  const idx = args.indexOf(`--${flag}`);
+  if (idx === -1) return null;
+  const tokens = [];
+  for (let i = idx + 1; i < args.length; i++) {
+    if (args[i].startsWith('--')) break;
+    tokens.push(args[i]);
+  }
+  return tokens.length > 0 ? tokens.join(' ') : null;
+}
+
+function currentJsonPath() {
+  return path.join(paths.sessionDir(), 'current.json');
+}
+
+function continueHerePath() {
+  return path.join(paths.sessionDir(), 'CONTINUE-HERE.md');
+}
+
+// ─── Rendering CONTINUE-HERE.md ────────────────────────────────────────────────
+
+function renderContinueHere(cur) {
+  const fm = [
+    '---',
+    `problem: ${cur.problem || ''}`,
+    `state: ${cur.state || ''}`,
+    `mode: ${cur.mode || ''}`,
+    `hint_ceiling: ${cur.hint_ceiling}`,
+    `completed_steps: [${(cur.completed_steps || []).join(', ')}]`,
+    `session: ${cur.session}`,
+    `last_updated: ${cur.updated}`,
+    '---',
+  ].join('\n');
+
+  const lastTestStr = cur.last_test
+    ? `verdict ${cur.last_test.verdict || ''}, ${cur.last_test.tests ?? '?'} tests, ${cur.last_test.failures ?? '?'} failures`
+    : 'no test run recorded yet';
+
+  const body = [
+    '<current_state>',
+    `Problem ${cur.problem} is at ${cur.state}, mode ${cur.mode || '(unset)'}, hint ceiling rung ${cur.hint_ceiling}.`,
+    '</current_state>',
+    '',
+    '<completed_work>',
+    (cur.completed_steps || []).length > 0
+      ? (cur.completed_steps || []).map((s) => `- ${s}`).join('\n')
+      : '- (nothing completed yet)',
+    '</completed_work>',
+    '',
+    '<remaining_work>',
+    `Continue from ${cur.state}. Last test run: ${lastTestStr}.`,
+    '</remaining_work>',
+    '',
+    '<decisions_made>',
+    cur.mode_reason ? `- Mode ${cur.mode} chosen because: ${cur.mode_reason}` : '- (none recorded)',
+    '</decisions_made>',
+    '',
+    '<blockers>',
+    '- (none recorded)',
+    '</blockers>',
+    '',
+    '<context>',
+    `Session ${cur.session}, attempt ${cur.attempt_no}, started ${cur.started}.`,
+    '</context>',
+    '',
+    '<next_action>',
+    cur.next_action || `Run \`katana-tools session resume\` and continue from ${cur.state}.`,
+    '</next_action>',
+  ].join('\n');
+
+  return fm + '\n\n' + body + '\n';
+}
+
+// ─── session checkpoint ─────────────────────────────────────────────────────────
+
+function cmdSessionCheckpoint(args, raw) {
+  const { state, problem, mode, completed, next, patterns, 'last-test': lastTest, files } =
+    parseNamedArgs(args, ['state', 'problem', 'mode', 'completed', 'patterns', 'last-test', 'files']);
+  const nextMultiword = parseMultiwordArg(args, 'next');
+
+  if (state !== null) {
+    core.assertEnum(state, STATES, 'state');
+  }
+  if (problem !== null) {
+    core.assertSlug(problem, 'problem slug');
+  }
+
+  let completedTokens = [];
+  if (completed !== null) {
+    completedTokens = completed.split(',').map((s) => s.trim()).filter((s) => s.length > 0);
+    for (const t of completedTokens) {
+      core.assertEnum(t, COMPLETED_STEP_TOKENS, 'completed step');
+    }
+  }
+
+  let patternList = null;
+  if (patterns !== null) {
+    patternList = patterns.split(',').map((p) => p.trim()).filter((p) => p.length > 0);
+    for (const p of patternList) core.assertSlug(p, 'pattern');
+  }
+
+  let lastTestObj = null;
+  if (lastTest !== null) {
+    try {
+      lastTestObj = JSON.parse(lastTest);
+    } catch (err) {
+      core.error('--last-test must be valid JSON: ' + err.message);
+    }
+  }
+
+  let filesObj = null;
+  if (files !== null) {
+    try {
+      filesObj = JSON.parse(files);
+    } catch (err) {
+      core.error('--files must be valid JSON: ' + err.message);
+    }
+    if (filesObj === null || typeof filesObj !== 'object' || Array.isArray(filesObj)) {
+      core.error('--files must parse to a plain object');
+    }
+    for (const k of Object.keys(filesObj)) {
+      if (k !== 'solution' && k !== 'test') {
+        core.error('--files may only contain keys "solution" and "test" (got: ' + k + ')');
+      }
+    }
+  }
+
+  paths.ensureStateTree();
+
+  let result = {};
+  core.withStateLock(paths.stateDir(), () => {
+    const existing = core.readJson(currentJsonPath(), null);
+    const now = new Date().toISOString();
+
+    let cur;
+    if (existing) {
+      cur = { ...existing };
+    } else {
+      // New-session branch: initialise exactly these fields.
+      const yyyy = new Date().getUTCFullYear();
+      const mm = String(new Date().getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(new Date().getUTCDate()).padStart(2, '0');
+      const hh = String(new Date().getUTCHours()).padStart(2, '0');
+      const min = String(new Date().getUTCMinutes()).padStart(2, '0');
+      cur = {
+        session: `s-${yyyy}${mm}${dd}-${hh}${min}`,
+        started: now,
+        attempt_no: 1,
+        hint_ceiling: 1,
+        rung_raised_at: now, // the left edge of the hint gate's disk-evidence window
+        completed_steps: [],
+        files: {},
+      };
+    }
+
+    if (state !== null) {
+      // State transitions are monotonic forward only: a checkpoint naming an
+      // earlier state than the one already recorded is not a regression (the
+      // teaching loop's S-machine only moves forward within an attempt; a real
+      // backward move — e.g. a failed verify sending the flow back to
+      // S5_ATTEMPT — happens via hint/attempt-loop events, not via session
+      // checkpoint re-stating an earlier S-token). Ignoring a stale/earlier
+      // --state keeps resume honest about the furthest point actually reached.
+      const existingIdx = cur.state ? STATES.indexOf(cur.state) : -1;
+      const incomingIdx = STATES.indexOf(state);
+      if (incomingIdx >= existingIdx) {
+        cur.state = state;
+      }
+    }
+    if (problem !== null) cur.problem = problem;
+    if (mode !== null) cur.mode = mode;
+    if (patternList !== null) cur.patterns = patternList;
+    if (lastTestObj !== null) cur.last_test = lastTestObj;
+    if (nextMultiword !== null) cur.next_action = nextMultiword;
+    if (filesObj !== null) {
+      // --files is the only writer of current.json.files; merge, never replace.
+      cur.files = { ...(cur.files || {}), ...filesObj };
+    }
+    if (!cur.files) cur.files = {};
+
+    if (completedTokens.length > 0) {
+      const union = new Set([...(cur.completed_steps || []), ...completedTokens]);
+      cur.completed_steps = Array.from(union);
+    } else if (!cur.completed_steps) {
+      cur.completed_steps = [];
+    }
+
+    cur.updated = now;
+
+    core.atomicWriteFileSync(currentJsonPath(), JSON.stringify(cur, null, 2));
+    core.atomicWriteFileSync(continueHerePath(), renderContinueHere(cur));
+
+    result = {
+      checkpointed: true,
+      state: cur.state,
+      problem: cur.problem,
+      hint_ceiling: cur.hint_ceiling,
+      completed_steps: cur.completed_steps,
+    };
+  });
+
+  core.output(result, raw);
+}
+
+// ─── session complete-step ──────────────────────────────────────────────────────
+
+function cmdSessionCompleteStep(args, raw) {
+  const { problem, step } = parseNamedArgs(args, ['problem', 'step']);
+  core.assertSlug(problem, 'problem slug');
+  core.assertEnum(step, COMPLETED_STEP_TOKENS, 'step');
+
+  // Re-use checkpoint's union + render logic directly.
+  cmdSessionCheckpoint(['--problem', problem, '--completed', step], true);
+
+  const cur = core.readJson(currentJsonPath(), null);
+  core.output({ completed_steps: cur ? cur.completed_steps : [step] }, raw);
+}
+
+// ─── session resume ──────────────────────────────────────────────────────────────
+
+function buildResumeBrief() {
+  const cur = core.readJson(currentJsonPath(), null);
+  if (!cur) return { resume: false };
+
+  const testSummary = cur.last_test
+    ? `last run ${cur.last_test.tests ?? '?'} tests (${cur.last_test.failures ?? '?'} failing)`
+    : 'no test run yet';
+  const stepsSummary = (cur.completed_steps || []).join(', ') || '(none)';
+
+  const announce =
+    `Resuming ${cur.problem} at ${cur.state} — mode ${cur.mode || '(unset)'}, ` +
+    `hint ceiling rung ${cur.hint_ceiling}, ${testSummary}. ` +
+    `Steps already done: ${stepsSummary}.`;
+
+  return {
+    resume: true,
+    problem: cur.problem,
+    patterns: cur.patterns || [],
+    state: cur.state,
+    mode: cur.mode,
+    mode_reason: cur.mode_reason,
+    hint_ceiling: cur.hint_ceiling,
+    attempt_no: cur.attempt_no,
+    completed_steps: cur.completed_steps || [],
+    last_test: cur.last_test || null,
+    files: cur.files || {},
+    next_action: cur.next_action,
+    announce,
+  };
+}
+
+function cmdSessionResume(raw) {
+  // Never deletes anything — that is archive's job.
+  core.output(buildResumeBrief(), raw);
+}
+
+// ─── session archive ──────────────────────────────────────────────────────────────
+
+function cmdSessionArchive(raw) {
+  let result = {};
+  core.withStateLock(paths.stateDir(), () => {
+    const cur = core.readJson(currentJsonPath(), null);
+    if (!cur) {
+      result = { archived: false };
+      return;
+    }
+
+    fs.mkdirSync(paths.sessionsDir(), { recursive: true });
+    const archivePath = path.join(paths.sessionsDir(), `${cur.session}.json`);
+    core.atomicWriteFileSync(archivePath, JSON.stringify(cur, null, 2));
+
+    try { fs.unlinkSync(currentJsonPath()); } catch { /* already gone */ }
+    try { fs.unlinkSync(continueHerePath()); } catch { /* already gone */ }
+
+    result = { archived: true, session: cur.session };
+  });
+  core.output(result, raw);
+}
+
+// ─── init session ──────────────────────────────────────────────────────────────
+
+function cmdInitSession(args, raw) {
+  const ref = parseMultiwordArg(args, 'ref');
+
+  const resumeBrief = buildResumeBrief();
+
+  let catalog = null;
+  try {
+    const catalogLib = require('./catalog.cjs');
+    if (ref && catalogLib.cmdCatalogQuery) {
+      // Query internals are expected to return a record rather than call output()
+      // directly in a future revision; for now, plan 03 may not have landed, so
+      // this stays defensively null until catalog.cjs exists with a callable API.
+      catalog = null;
+    }
+  } catch (err) {
+    if (err.code !== 'MODULE_NOT_FOUND') throw err;
+    catalog = null;
+  }
+
+  let patternHistory = {};
+  try {
+    const state = require('./state.cjs');
+    const events = state.readEvents();
+    // Minimal inline projection mirroring state read --patterns, without
+    // depending on a built mastery.json snapshot.
+    const snapshotPath = paths.masteryPath();
+    const snapshot = core.readJson(snapshotPath, null);
+    if (snapshot && snapshot.patterns) {
+      for (const [pattern, data] of Object.entries(snapshot.patterns)) {
+        patternHistory[pattern] = {
+          problems_seen: data.problems_seen,
+          problems_solved_unaided: data.problems_solved_unaided,
+          avg_hint_depth: data.avg_hint_depth,
+          last_touched: data.last_touched,
+        };
+      }
+    }
+  } catch (err) {
+    if (err.code !== 'MODULE_NOT_FOUND') throw err;
+    patternHistory = {};
+  }
+
+  const result = {
+    ref,
+    resume: resumeBrief,
+    catalog,
+    pattern_history: patternHistory,
+    paths: {
+      data_repo: paths.dataRepo(),
+      solution_root: paths.practiceDir(),
+      test_root: paths.practiceDir(),
+      note_dir: paths.knowledgeDir(),
+      pom: paths.pomPath(),
+      scratch: paths.scratchDir(),
+    },
+    java_target: paths.javaTarget(),
+  };
+
+  // Returns paths only, plus small fields — never file contents — to minimize
+  // orchestrator context (copied intent from GSD's init-session comment).
+  core.output(result, raw);
+}
+
+module.exports = {
+  cmdInitSession,
+  cmdSessionResume,
+  cmdSessionCheckpoint,
+  cmdSessionCompleteStep,
+  cmdSessionArchive,
+  STATES,
+  COMPLETED_STEP_TOKENS,
+  PER_ATTEMPT_STEPS,
+};
