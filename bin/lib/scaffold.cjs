@@ -1,0 +1,190 @@
+/**
+ * Scaffold — turns a catalog record into a compiling Maven solution stub and
+ * adversarial test class (CODE-01, CODE-02), proven to compile before the
+ * user is handed the files (CODE-03).
+ *
+ * derivePaths() is exported so session.cjs and maven.cjs compute identical
+ * paths from the same rule — see katana/references/java-scaffold.md for the
+ * naming contract table.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const paths = require('./paths.cjs');
+const { error, output, atomicWriteFileSync, assertSlug } = require('./core.cjs');
+const catalog = require('./catalog.cjs');
+
+// ─── Path derivation ───────────────────────────────────────────────────────
+
+function toPackageSegment(patternSlug) {
+  assertSlug(patternSlug, 'pattern slug');
+  return patternSlug.replace(/-/g, '');
+}
+
+function toClassName(problemSlug) {
+  assertSlug(problemSlug, 'problem slug');
+  return problemSlug
+    .split('-')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('');
+}
+
+function derivePaths(record) {
+  const pattern = record.patterns[0];
+  assertSlug(pattern, 'pattern slug');
+  assertSlug(record.slug, 'problem slug');
+
+  const segment = toPackageSegment(pattern);
+  const className = toClassName(record.slug);
+  const pkg = 'katana.' + segment;
+  const fqcn = pkg + '.' + className + 'Test';
+
+  const solution = paths.resolveUnder(
+    paths.practiceDir(), 'src', 'main', 'java', 'katana', segment, className + '.java'
+  );
+  const test = paths.resolveUnder(
+    paths.practiceDir(), 'src', 'test', 'java', 'katana', segment, className + 'Test.java'
+  );
+  const report = paths.resolveUnder(
+    paths.practiceDir(), 'target', 'surefire-reports', fqcn + '.txt'
+  );
+
+  return { package: pkg, class: className, fqcn, solution, test, report };
+}
+
+// ─── Template fill ─────────────────────────────────────────────────────────
+
+function slugifyCase(text) {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function renderEdgeCaseTests(edgeCases) {
+  return edgeCases
+    .map((text, i) => {
+      const idx = i + 1;
+      const name = `edge_${idx}_${slugifyCase(text)}`;
+      const escaped = text.replace(/"/g, '\\"');
+      return (
+        `    @Test\n` +
+        `    @DisplayName("${escaped}")\n` +
+        `    void ${name}() {\n` +
+        `        fail("TODO: assert - ${escaped}");\n` +
+        `    }\n`
+      );
+    })
+    .join('\n');
+}
+
+function fillTemplate(tmplContent, vars) {
+  let out = tmplContent;
+  for (const [key, value] of Object.entries(vars)) {
+    out = out.split('{{' + key + '}}').join(value);
+  }
+  return out;
+}
+
+// ─── Scaffold command ──────────────────────────────────────────────────────
+
+function cmdScaffoldProblem(args, raw) {
+  const slugIdx = args.indexOf('--slug');
+  const slug = slugIdx !== -1 ? args[slugIdx + 1] : null;
+  if (!slug) error('Usage: scaffold problem --slug <slug>');
+
+  assertSlug(slug, 'problem slug');
+
+  const record = catalog.findRecord(slug);
+  if (!record) {
+    error('No catalog record for ' + slug + '. Author one first (D-23) via katana-catalog-builder.');
+  }
+
+  // Self-healing: materialise practice/pom.xml and the src trees if absent.
+  // This must happen BEFORE derivePaths(), because derivePaths() calls
+  // paths.resolveUnder(practiceDir(), ...), which realpathSync()s practiceDir()
+  // and therefore requires it to already exist.
+  const repoRoot = require('./paths.cjs').repoRoot();
+  fs.mkdirSync(paths.practiceDir(), { recursive: true });
+  if (!fs.existsSync(paths.pomPath())) {
+    const pomTmpl = fs.readFileSync(path.join(repoRoot, 'katana', 'templates', 'pom.xml.tmpl'), 'utf-8');
+    atomicWriteFileSync(paths.pomPath(), pomTmpl);
+    fs.mkdirSync(path.join(paths.practiceDir(), 'src', 'main', 'java'), { recursive: true });
+    fs.mkdirSync(path.join(paths.practiceDir(), 'src', 'test', 'java'), { recursive: true });
+  }
+
+  const derived = derivePaths(record);
+
+  let solutionExisted = false;
+  if (fs.existsSync(derived.solution)) {
+    solutionExisted = true;
+  } else {
+    const solutionTmpl = fs.readFileSync(
+      path.join(repoRoot, 'katana', 'templates', 'Solution.java.tmpl'), 'utf-8'
+    );
+    const filled = fillTemplate(solutionTmpl, {
+      PACKAGE: derived.package,
+      CLASS: derived.class,
+      SIGNATURE: record.signature,
+      SLUG: record.slug,
+      URL: record.url,
+      RESTATEMENT: record.restatement,
+    });
+    fs.mkdirSync(path.dirname(derived.solution), { recursive: true });
+    atomicWriteFileSync(derived.solution, filled);
+  }
+
+  let testExisted = false;
+  if (fs.existsSync(derived.test)) {
+    testExisted = true;
+  } else {
+    const testTmpl = fs.readFileSync(
+      path.join(repoRoot, 'katana', 'templates', 'SolutionTest.java.tmpl'), 'utf-8'
+    );
+    const filled = fillTemplate(testTmpl, {
+      PACKAGE: derived.package,
+      CLASS: derived.class,
+      EDGE_CASE_TESTS: renderEdgeCaseTests(record.required_edge_cases || []),
+    });
+    fs.mkdirSync(path.dirname(derived.test), { recursive: true });
+    atomicWriteFileSync(derived.test, filled);
+  }
+
+  // Prove it compiles before handing off (CODE-03).
+  const maven = require('./maven.cjs');
+  let compileResult = maven.runMaven(['-q', '-o', '-B', '-f', paths.pomPath(), 'test-compile']);
+  let warmed = false;
+  if (compileResult.exitCode !== 0) {
+    const offlineFailure = /Cannot access|was cached in the local repository|ResolutionException|offline mode/i.test(
+      compileResult.stderr + compileResult.stdout
+    );
+    if (offlineFailure) {
+      compileResult = maven.runMaven(['-q', '-B', '-f', paths.pomPath(), 'test-compile']);
+      warmed = true;
+    }
+  }
+
+  if (compileResult.exitCode !== 0) {
+    const combined = (compileResult.stdout + '\n' + compileResult.stderr).trim();
+    const lastLines = combined.split('\n').slice(-40).join('\n');
+    output({ scaffolded: false, compile_error: true, detail: lastLines }, raw);
+    process.exitCode = 1;
+    return;
+  }
+
+  output({
+    scaffolded: true,
+    solution: derived.solution,
+    test: derived.test,
+    fqcn: derived.fqcn,
+    class: derived.class,
+    package: derived.package,
+    report: derived.report,
+    solution_existed: solutionExisted,
+    test_existed: testExisted,
+    edge_cases: record.required_edge_cases,
+    warmed,
+  }, raw);
+}
+
+module.exports = { cmdScaffoldProblem, derivePaths };

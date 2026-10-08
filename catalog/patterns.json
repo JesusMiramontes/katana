@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "patterns": {
+    "arrays-hashing": { "name": "Arrays & Hashing", "tier": 1 },
+    "two-pointers": { "name": "Two Pointers", "tier": 1 },
+    "sliding-window": { "name": "Sliding Window", "tier": 1 },
+    "stack": { "name": "Stack", "tier": 1 },
+    "binary-search": { "name": "Binary Search", "tier": 1 },
+    "linked-list": { "name": "Linked List", "tier": 1 },
+    "trees": { "name": "Trees", "tier": 1 },
+    "dynamic-programming": { "name": "Dynamic Programming", "tier": 2 }
+  }
+}
