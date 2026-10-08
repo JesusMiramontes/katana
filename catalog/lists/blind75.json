@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "list": "blind75",
+  "attribution": "Blind 75 is a curated selection by Yangshun Tay. Source: https://github.com/yangshun/tech-interview-handbook (MIT). Only membership and index are stored here.",
+  "ordering_note": "Katana's own stable 1-based ordering. Phase 4 (CAT-03) documents and extends it.",
+  "slugs": ["two-sum", "valid-anagram", "contains-duplicate"]
+}

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "pattern": "arrays-hashing",
+  "problems": {
+    "two-sum": {
+      "slug": "two-sum",
+      "title": "Two Sum",
+      "difficulty": "easy",
+      "patterns": ["arrays-hashing"],
+      "lists": { "blind75": 1 },
+      "url": "https://leetcode.com/problems/two-sum/",
+      "restatement": "Given an integer array and a target value, return the indices of the two elements that add up to the target. Exactly one such pair exists, and a single element may not be used twice.",
+      "signature": "int[] twoSum(int[] nums, int target)",
+      "constraints": ["2 <= nums.length <= 10^4", "-10^9 <= nums[i] <= 10^9", "exactly one valid answer exists"],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(n)",
+      "required_edge_cases": [
+        "exactly two elements",
+        "the pair is formed by two equal values",
+        "negative values in the array",
+        "the answer uses the last element",
+        "a decoy value that pairs with nothing"
+      ],
+      "common_wrong_approaches": [
+        "nested loops, O(n^2) - correct but not optimal",
+        "sorting then two pointers - loses the original indices the problem asks for",
+        "building the full hash map before scanning - allows an element to pair with itself"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-10-08"
+    }
+  }
+}
