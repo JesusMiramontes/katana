@@ -176,54 +176,96 @@ function cmdStateAppend(args, raw) {
   core.output(result, raw);
 }
 
+// ─── Shared per-problem fold (RESEARCH Pitfall 7) ──────────────────────────────
+//
+// This fold used to be hand-duplicated between `replayProblem` (below) and
+// `cmdStateRecompute`, and the two copies silently diverged depending on whether
+// `mastery.json` happened to exist — `state read --problem` would answer
+// differently from `state recompute` for the exact same event log. Factored here
+// (precedent: the `appendEvent` / `cmdStateAppend` split above) so both call
+// sites share one set of predicates and cannot diverge again. Exported alongside
+// `emptyProblemAcc` so an equality check between the two replay paths is possible
+// to assert mechanically rather than by code review.
+
+const OUTCOME_RANK = { abandoned: 0, revealed: 1, solved_with_hints: 2, solved_unaided: 3 };
+
+function emptyProblemAcc() {
+  return {
+    title: null,
+    patterns: [],
+    attempts: 0,
+    first_attempt: null,
+    last_attempt: null,
+    best_outcome: null,
+    min_hint_depth: null,
+    last_hint_depth: null,
+    note: null,
+    // quiz_* fields are deliberately NOT folded into best_outcome, min_hint_depth or
+    // avg_hint_depth — MAST-12 requires "can solve" and "can recall" to stay separate
+    // signals, and Phase 3's band computation reads the two groups independently.
+    quiz_attempts: 0,
+    quiz_asked: 0,
+    quiz_correct: 0,
+    last_quiz_at: null,
+    last_free_recall: null,
+    quiz_entries: [],
+    // Dimension levels from the most recent review_recorded carrying a `dimensions`
+    // object. Not averaged into a score and no verdict is derived from them — the
+    // verdict stays the three-valued e.verdict. This is what makes ROADMAP criterion
+    // 5 falsifiable: without the levels on disk there is nothing to compare between
+    // two sessions.
+    last_review_dimensions: null,
+  };
+}
+
+function foldProblemEvent(acc, e) {
+  if (e.patterns) for (const p of e.patterns) if (!acc.patterns.includes(p)) acc.patterns.push(p);
+
+  if (e.event === 'hint_used' && !e.gated) {
+    acc.last_hint_depth = e.rung;
+    acc.min_hint_depth = acc.min_hint_depth === null ? e.rung : Math.min(acc.min_hint_depth, e.rung);
+  }
+
+  if (e.event === 'attempt_finished') {
+    acc.attempts += 1;
+    if (!acc.first_attempt) acc.first_attempt = e.ts;
+    acc.last_attempt = e.ts;
+    if (acc.best_outcome === null || (OUTCOME_RANK[e.outcome] ?? -1) > (OUTCOME_RANK[acc.best_outcome] ?? -1)) {
+      acc.best_outcome = e.outcome;
+    }
+  }
+
+  if (e.event === 'lecture_written' && e.note_path) {
+    acc.note = e.note_path;
+  }
+
+  if (e.event === 'quiz_graded') {
+    // Missing asked/correct coerce to 0, missing free_recall/entry stay absent —
+    // older events predate this payload shape and must not produce NaN (T-02-07).
+    acc.quiz_attempts += 1;
+    acc.quiz_asked += e.asked || 0;
+    acc.quiz_correct += e.correct || 0;
+    acc.last_quiz_at = e.ts;
+    if (e.free_recall !== undefined) acc.last_free_recall = e.free_recall;
+    if (e.entry !== undefined && !acc.quiz_entries.includes(e.entry)) acc.quiz_entries.push(e.entry);
+  }
+
+  if (e.event === 'review_recorded' && e.dimensions) {
+    acc.last_review_dimensions = e.dimensions;
+  }
+
+  return acc;
+}
+
 // ─── state read ────────────────────────────────────────────────────────────────
 
 function replayProblem(events, slug) {
   const relevant = events.filter((e) => e.problem === slug);
   if (relevant.length === 0) return null;
 
-  let title = null;
-  let patternsSeen = new Set();
-  let attempts = 0;
-  let firstAttempt = null;
-  let lastAttempt = null;
-  let bestOutcome = null;
-  let minHintDepth = null;
-  let lastHintDepth = null;
-  let note = null;
-
-  const outcomeRank = { abandoned: 0, revealed: 1, solved_with_hints: 2, solved_unaided: 3 };
-
-  for (const e of relevant) {
-    if (e.patterns) for (const p of e.patterns) patternsSeen.add(p);
-    if (e.event === 'hint_used' && !e.gated) {
-      lastHintDepth = e.rung;
-      minHintDepth = minHintDepth === null ? e.rung : Math.min(minHintDepth, e.rung);
-    }
-    if (e.event === 'attempt_finished') {
-      attempts += 1;
-      if (!firstAttempt) firstAttempt = e.ts;
-      lastAttempt = e.ts;
-      if (bestOutcome === null || (outcomeRank[e.outcome] ?? -1) > (outcomeRank[bestOutcome] ?? -1)) {
-        bestOutcome = e.outcome;
-      }
-    }
-    if (e.event === 'lecture_written' && e.note_path) {
-      note = e.note_path;
-    }
-  }
-
-  return {
-    title,
-    patterns: Array.from(patternsSeen),
-    attempts,
-    first_attempt: firstAttempt,
-    last_attempt: lastAttempt,
-    best_outcome: bestOutcome,
-    min_hint_depth: minHintDepth,
-    last_hint_depth: lastHintDepth,
-    note,
-  };
+  let acc = emptyProblemAcc();
+  for (const e of relevant) acc = foldProblemEvent(acc, e);
+  return acc;
 }
 
 function cmdStateRead(args, raw) {
@@ -253,10 +295,7 @@ function cmdStateRead(args, raw) {
     // Snapshot missing or stale — replay on the fly.
     const events = readEvents();
     const replayed = replayProblem(events, problem);
-    core.output(replayed || {
-      title: null, patterns: [], attempts: 0, first_attempt: null, last_attempt: null,
-      best_outcome: null, min_hint_depth: null, last_hint_depth: null, note: null,
-    }, raw);
+    core.output(replayed || emptyProblemAcc(), raw);
     return;
   }
 
@@ -288,44 +327,10 @@ function cmdStateRecompute(raw) {
   const problems = {};
   const patterns = {};
 
-  const outcomeRank = { abandoned: 0, revealed: 1, solved_with_hints: 2, solved_unaided: 3 };
-
   for (const e of events) {
     if (e.problem) {
-      if (!problems[e.problem]) {
-        problems[e.problem] = {
-          title: null,
-          patterns: [],
-          attempts: 0,
-          first_attempt: null,
-          last_attempt: null,
-          best_outcome: null,
-          min_hint_depth: null,
-          last_hint_depth: null,
-          note: null,
-        };
-      }
-      const p = problems[e.problem];
-      if (e.patterns) {
-        for (const pat of e.patterns) {
-          if (!p.patterns.includes(pat)) p.patterns.push(pat);
-        }
-      }
-      if (e.event === 'hint_used' && !e.gated) {
-        p.last_hint_depth = e.rung;
-        p.min_hint_depth = p.min_hint_depth === null ? e.rung : Math.min(p.min_hint_depth, e.rung);
-      }
-      if (e.event === 'attempt_finished') {
-        p.attempts += 1;
-        if (!p.first_attempt) p.first_attempt = e.ts;
-        p.last_attempt = e.ts;
-        if (p.best_outcome === null || (outcomeRank[e.outcome] ?? -1) > (outcomeRank[p.best_outcome] ?? -1)) {
-          p.best_outcome = e.outcome;
-        }
-      }
-      if (e.event === 'lecture_written' && e.note_path) {
-        p.note = e.note_path;
-      }
+      if (!problems[e.problem]) problems[e.problem] = emptyProblemAcc();
+      problems[e.problem] = foldProblemEvent(problems[e.problem], e);
     }
 
     if (e.patterns) {
@@ -336,6 +341,11 @@ function cmdStateRecompute(raw) {
             problems_solved_unaided: new Set(),
             hint_depths: [],
             last_touched: null,
+            // Per-pattern quiz aggregates — see quiz_accuracy comment below.
+            quizzes: 0,
+            quiz_asked: 0,
+            quiz_correct: 0,
+            last_quizzed_at: null,
           };
         }
         const pt = patterns[pat];
@@ -345,6 +355,12 @@ function cmdStateRecompute(raw) {
         }
         if (e.event === 'hint_used' && !e.gated) {
           pt.hint_depths.push(e.rung);
+        }
+        if (e.event === 'quiz_graded') {
+          pt.quizzes += 1;
+          pt.quiz_asked += e.asked || 0;
+          pt.quiz_correct += e.correct || 0;
+          pt.last_quizzed_at = e.ts;
         }
         if (!pt.last_touched || e.ts > pt.last_touched) {
           pt.last_touched = e.ts;
@@ -358,11 +374,21 @@ function cmdStateRecompute(raw) {
     const avgHintDepth = pt.hint_depths.length > 0
       ? pt.hint_depths.reduce((a, b) => a + b, 0) / pt.hint_depths.length
       : null;
+    // quiz_accuracy is an internal aggregate, not a displayed number — MAST-05
+    // forbids showing percentages to the user. Phase 3 consumes this to pick a band.
+    const quizAccuracy = pt.quiz_asked > 0
+      ? Math.round((pt.quiz_correct / pt.quiz_asked) * 100) / 100
+      : null;
     patternsOut[pat] = {
       problems_seen: pt.problems_seen.size,
       problems_solved_unaided: pt.problems_solved_unaided.size,
       avg_hint_depth: avgHintDepth,
       last_touched: pt.last_touched,
+      quizzes: pt.quizzes,
+      quiz_asked: pt.quiz_asked,
+      quiz_correct: pt.quiz_correct,
+      quiz_accuracy: quizAccuracy,
+      last_quizzed_at: pt.last_quizzed_at,
       mastery: null,
       band: null,
       _band_note: 'computed in Phase 3 (MAST-04/05)',
@@ -422,4 +448,8 @@ module.exports = {
   EVENT_TYPES,
   readEvents,
   appendEvent,
+  // Exported so the two replay paths (replayProblem above, cmdStateRecompute) can be
+  // asserted equal mechanically — see the block comment above foldProblemEvent.
+  foldProblemEvent,
+  emptyProblemAcc,
 };
