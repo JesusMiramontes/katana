@@ -1,13 +1,23 @@
 {
   "version": 1,
+  "_tier_note": "tier 1 means 'has a pre-created textbook stub' (LECT-08, D-R07). Every Blind75 pattern is tier 1. Tier 2 and 3 are reserved for patterns whose stub is created lazily on first encounter (V2-01) - the field keeps its meaning so that lazy path still has something to hook into.",
   "patterns": {
-    "arrays-hashing": { "name": "Arrays & Hashing", "tier": 1 },
-    "two-pointers": { "name": "Two Pointers", "tier": 1 },
-    "sliding-window": { "name": "Sliding Window", "tier": 1 },
-    "stack": { "name": "Stack", "tier": 1 },
-    "binary-search": { "name": "Binary Search", "tier": 1 },
-    "linked-list": { "name": "Linked List", "tier": 1 },
-    "trees": { "name": "Trees", "tier": 1 },
-    "dynamic-programming": { "name": "Dynamic Programming", "tier": 2 }
+    "arrays-hashing":      { "name": "Arrays & Hashing",      "tier": 1 },
+    "two-pointers":        { "name": "Two Pointers",          "tier": 1 },
+    "sliding-window":      { "name": "Sliding Window",        "tier": 1 },
+    "stack":               { "name": "Stack",                 "tier": 1 },
+    "binary-search":       { "name": "Binary Search",         "tier": 1 },
+    "linked-list":         { "name": "Linked List",           "tier": 1 },
+    "trees":               { "name": "Trees",                 "tier": 1 },
+    "tries":               { "name": "Tries",                 "tier": 1 },
+    "heap-priority-queue": { "name": "Heap / Priority Queue", "tier": 1 },
+    "backtracking":        { "name": "Backtracking",          "tier": 1 },
+    "graphs":              { "name": "Graphs",                "tier": 1 },
+    "advanced-graphs":     { "name": "Advanced Graphs",       "tier": 1 },
+    "dynamic-programming": { "name": "Dynamic Programming",   "tier": 1 },
+    "greedy":              { "name": "Greedy",                "tier": 1 },
+    "intervals":           { "name": "Intervals",             "tier": 1 },
+    "math-geometry":       { "name": "Math & Geometry",       "tier": 1 },
+    "bit-manipulation":    { "name": "Bit Manipulation",      "tier": 1 }
   }
 }
