@@ -420,7 +420,21 @@ function cmdTextbookInitStubs(args, raw) {
   paths.ensureStateTree();
 
   const templatePath = path.join(paths.repoRoot(), 'katana', 'templates', 'pattern-textbook.md');
-  const tmplContent = fs.readFileSync(templatePath, 'utf-8');
+  const templateFile = fs.readFileSync(templatePath, 'utf-8');
+  // The template file carries explanatory prose and a worked <guidelines> example around
+  // the real body — only the text between <template> and </template> is the file shape
+  // to render; the rest would otherwise be mistaken for extra content past '## ELI5'.
+  const openTag = '<template>';
+  const closeTag = '</template>';
+  const openIdx = templateFile.indexOf(openTag);
+  const closeIdx = templateFile.indexOf(closeTag);
+  if (openIdx === -1 || closeIdx === -1) {
+    core.error(`"${templatePath}" has no <template>...</template> block`);
+  }
+  const tmplContent = templateFile
+    .slice(openIdx + openTag.length, closeIdx)
+    .replace(/^\n+/, '')
+    .replace(/\n+$/, '') + '\n';
 
   const catalogPatterns = core.readJson(paths.catalogPatternsPath(), { patterns: {} }).patterns || {};
 
