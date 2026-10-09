@@ -29,6 +29,8 @@
  *            patterns
  *   scaffold problem --slug <slug>
  *   test     <slug>
+ *   validate-md <path>
+ *               --promote <scratch path> --to <dest path>
  *   env      doctor
  *            fix --id <finding-id>
  *
@@ -42,7 +44,7 @@
  */
 
 const path = require('path');
-const { error, output } = require('./lib/core.cjs');
+const { error, output, setPick } = require('./lib/core.cjs');
 
 // ─── Arg parsing helpers ──────────────────────────────────────────────────────
 
@@ -80,17 +82,6 @@ function parseMultiwordArg(args, flag) {
   return tokens.length > 0 ? tokens.join(' ') : null;
 }
 
-/** Apply a dot-path projection to a result object, for --pick. */
-function pickPath(result, dotPath) {
-  const keys = dotPath.split('.');
-  let current = result;
-  for (const key of keys) {
-    if (current === undefined || current === null) return undefined;
-    current = current[key];
-  }
-  return current;
-}
-
 // ─── CLI entry point ───────────────────────────────────────────────────────────
 
 function main() {
@@ -125,17 +116,14 @@ function main() {
   if (!command) {
     error(
       'Usage: node bin/katana-tools.cjs <noun> <verb> [args] [--raw] [--pick <dot.path>]\n' +
-      'Nouns: paths, init, session, state, hint, catalog, scaffold, test, env'
+      'Nouns: paths, init, session, state, hint, catalog, scaffold, test, validate-md, env'
     );
   }
 
   if (pick) {
-    // Leaf functions call output() directly; --pick support requires capturing
-    // their result rather than letting them write stdout themselves. Since every
-    // leaf already ends in output(), --pick is applied by leaf implementations
-    // that choose to support it, or left as a known limitation for Phase 1.
-    // Pass pick through via a global so lib modules may honor it if they choose to.
-    global.__KATANA_PICK__ = pick;
+    // output() — the one funnel every leaf already goes through — applies
+    // the projection; see bin/lib/core.cjs setPick()/pickPath().
+    setPick(pick);
   }
 
   runCommand(command, args, raw);
@@ -264,6 +252,20 @@ function runCommand(command, args, raw) {
       } catch (err) {
         if (err.code === 'MODULE_NOT_FOUND') {
           error('Subcommand not yet implemented: ' + command + ' (missing ./lib/maven.cjs)');
+        }
+        throw err;
+      }
+      break;
+    }
+
+    case 'validate-md': {
+      // validate-md is a verbless noun — copy the shape of case 'test'.
+      try {
+        const markdown = require('./lib/markdown.cjs');
+        markdown.cmdValidateMd(args, raw);
+      } catch (err) {
+        if (err.code === 'MODULE_NOT_FOUND') {
+          error('Subcommand not yet implemented: validate-md (missing ./lib/markdown.cjs)');
         }
         throw err;
       }

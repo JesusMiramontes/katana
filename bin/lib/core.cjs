@@ -59,10 +59,55 @@ function reapStaleTempFiles(prefix = 'katana-', { maxAgeMs = 5 * 60 * 1000 } = {
   }
 }
 
+// ─── --pick projection ──────────────────────────────────────────────────────
+
+/**
+ * Apply a dot-path projection to a result object, for --pick. Moved here
+ * unchanged from bin/katana-tools.cjs (where it was dead code — defined,
+ * never called) so output(), the one funnel every leaf already goes
+ * through, can apply it once rather than teaching every leaf or every later
+ * plan's <verify> block to parse JSON with `node -e`.
+ */
+function pickPath(result, dotPath) {
+  const keys = dotPath.split('.');
+  let current = result;
+  for (const key of keys) {
+    if (current === undefined || current === null) return undefined;
+    current = current[key];
+  }
+  return current;
+}
+
+// Module-local — not exported. Set once per CLI invocation via setPick();
+// output() is the only reader.
+let pick = null;
+
+/** Set the --pick dot-path for this invocation. Call at most once, from main(). */
+function setPick(dotPath) {
+  pick = dotPath;
+}
+
 function output(result, raw, rawValue) {
   let data;
   if (raw && rawValue !== undefined) {
     data = String(rawValue);
+  } else if (pick !== null) {
+    const picked = pickPath(result, pick);
+    // "Unresolvable" means exactly `value === undefined`, and nothing else.
+    // `false`, `0`, `''` and `null` are all *resolved* values that must
+    // print normally with exit code 0 — nine acceptance criteria across
+    // Phase 2 do `test "$(... --pick governed)" = "false"`. A looser
+    // truthiness check, or one that also treats a resolved `null` as
+    // unresolvable, breaks every one of them by printing nothing and
+    // exiting 1 where `false` was the right answer. Do not loosen this check.
+    if (picked === undefined) {
+      data = '';
+      process.exitCode = 1;
+    } else if (typeof picked === 'object' && picked !== null) {
+      data = JSON.stringify(picked, null, 2);
+    } else {
+      data = String(picked);
+    }
   } else {
     const json = JSON.stringify(result, null, 2);
     // Large payloads exceed Claude Code's Bash tool buffer (~50KB).
@@ -224,4 +269,5 @@ module.exports = {
   assertSlug,
   assertEnum,
   readJson,
+  setPick,
 };
