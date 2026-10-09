@@ -6,6 +6,7 @@
       "Bash(node $CLAUDE_PROJECT_DIR/bin/katana-tools.cjs:*)",
       "Bash(cat:*)",
       "Bash(/usr/libexec/java_home:*)",
+      "Bash(curl -sL https://docs.oracle.com/:*)",
       "Bash(git -C:*)",
       "Read",
       "Write",
