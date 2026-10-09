@@ -135,6 +135,11 @@ function problemNotePath(slug) {
   return path.join(knowledgeDir(), 'problems', slug + '.md');
 }
 
+function patternTextbookPath(pattern) {
+  assertSlug(pattern, 'pattern');
+  return path.join(knowledgeDir(), 'patterns', pattern + '.md');
+}
+
 // The catalog stays in the PUBLIC repo — D-25.
 function catalogDir() {
   return path.join(repoRoot(), 'catalog');
@@ -167,6 +172,7 @@ function ensureStateTree() {
     backupsDir(),
     scratchDir(),
     path.join(knowledgeDir(), 'problems'),
+    path.join(knowledgeDir(), 'patterns'),
   ];
   for (const dir of dirs) {
     fs.mkdirSync(dir, { recursive: true });
@@ -227,6 +233,7 @@ module.exports = {
   pomPath,
   knowledgeDir,
   problemNotePath,
+  patternTextbookPath,
   catalogDir,
   catalogPatternsPath,
   catalogProblemsPath,
