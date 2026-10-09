@@ -23,12 +23,14 @@ Enums quoted from `bin/lib/session.cjs`.
 | `S1_SELECT` | `problem_selected` | `problem_selected` |
 | `S2_PRESENT` | (none) | `presented` |
 | `S3_MODE` | `mode_selected` or `mode_overridden` | `mode_selected` |
+| `S3Q_DRILL` | `quiz_graded` | `drilled` |
 | `S4_SCAFFOLD` | `scaffolded` | `scaffolded` |
 | `S4T_TEACH` | `hint_used` (a rung-3 jump, mode `teach` only) | `taught` |
 | `S6_HINT` | `hint_used` | (none — the rung lives in `hint_ceiling`) |
 | `S7_VERIFY` | `test_run` | `test_run` |
 | `S8_REVIEW` | `review_recorded` | `review_recorded` |
-| `S9_LECTURE` | `lecture_written` | `lecture_written` |
+| `S9_LECTURE` | `lecture_written` | `lecture_written`, `textbook_merged` |
+| `S10_RECALL` | `quiz_graded` | `recall_quizzed` |
 | `S12_RECORD` | `attempt_finished` | `attempt_finished`, then `committed` |
 
 ### The idempotence table
@@ -41,8 +43,22 @@ causing a silent replay:
 | `S4_SCAFFOLD` | `scaffolded` | would overwrite the user's in-progress solution |
 | `S4T_TEACH` | `taught` | would re-teach and silently re-raise an already-granted ceiling |
 | `S8_REVIEW` | `review_recorded` | would append a second review event and double-count the signal |
-| `S9_LECTURE` | `lecture_written` | would write the note twice; in Phase 2 it would double-merge the pattern textbook, which is how accumulated understanding gets destroyed |
+| `S9_LECTURE` | `lecture_written`, `textbook_merged` | would write the note twice and merge the pattern chapter twice; the merge upserts by heading so a repeat is an update rather than a duplicate, but a second `lecture_written` event double-counts the signal |
+| `S3Q_DRILL` | `drilled` | would ask a question whose answer the user has since been told at `S9_LECTURE`, and append a second recall signal for one asking |
+| `S10_RECALL` | `recall_quizzed` | would append a second `quiz_graded` event for one quiz, inflating the recall signal that `MAST-12` keeps separate from solve performance |
 | `S12_RECORD` | `attempt_finished` | would double-count the attempt in every later mastery computation |
+
+### Per-attempt scope
+
+Which of the three new tokens clear on hint reset / re-attempt, and why — authority is
+`bin/lib/session.cjs`'s `PER_ATTEMPT_STEPS`, quoted here rather than restated in parallel wording:
+
+- `textbook_merged` and `recall_quizzed` are **per-attempt**: cleared alongside `lecture_written`
+  on a re-attempt, so a second attempt legitimately deepens the textbook and re-tests recall
+  (D-R04) — safe only because `textbook merge` upserts by the `### <problem title>` heading, so a
+  second merge updates that problem's own section rather than duplicating it.
+- `drilled` is **not** per-attempt: the drill's answer is revealed at `S9_LECTURE`, so re-asking
+  it on a re-attempt would test memory of the answer rather than discrimination.
 
 ### The three operating rules
 
@@ -72,8 +88,8 @@ causing a silent replay:
   first checkpoint — a one-line fix, not a load-bearing mechanism.
 - `completed_steps` is a union set: checkpointing never drops an earlier token, so a resumed
   session cannot lose its place.
-- `S4_SCAFFOLD`, `S8_REVIEW`, `S9_LECTURE`, and `S12_RECORD` are exactly the four states a
-  compacted or crashed session must never silently re-run.
+- `S3Q_DRILL`, `S4_SCAFFOLD`, `S8_REVIEW`, `S9_LECTURE`, `S10_RECALL`, and `S12_RECORD` are
+  exactly the six states a compacted or crashed session must never silently re-run.
 - Session state is never persisted via a `SessionEnd` hook (`DUR-04`): those hooks share a 1.5
   second total budget across all hooks, cannot block, and have their output discarded — silent
   data loss by design. Every write happens at an explicit transition inside the workflow instead.
@@ -84,8 +100,8 @@ causing a silent replay:
 
 Checkpoint to disk after every state transition with the matching `completed_steps` token, call
 `session resume` unprompted at the start of every invocation and trust its answer over the
-conversation, and never let a resumed session re-run `S4_SCAFFOLD`, `S8_REVIEW`, `S9_LECTURE`, or
-`S12_RECORD`.
+conversation, and never let a resumed session re-run `S3Q_DRILL`, `S4_SCAFFOLD`, `S8_REVIEW`,
+`S9_LECTURE`, `S10_RECALL`, or `S12_RECORD`.
 
 ## ELI5
 
