@@ -1,0 +1,14 @@
+{
+  "verdict": "PASS",
+  "dimensions": {
+    "correctness": 5,
+    "complexity": 5,
+    "idiomatic_java": 5
+  },
+  "tolerance": 1,
+  "why": {
+    "correctness": "Level 5 - all 6 committed tests pass and every required_edge_cases entry (empty input, no pair exists, duplicate values) is exercised with no silent failure.",
+    "complexity": "Level 5 - the single dominating operation is the HashMap containsKey/put pair inside one pass (Solution.java:19,22), each O(1) expected, giving O(n) with file:line evidence, and the class equals the catalog's optimal_time of O(n).",
+    "idiomatic_java": "Level 5 - standard HashMap usage, clear naming (indexOfValue, complement), and a single early return read as a working Java developer's normal code, with no named exception."
+  }
+}

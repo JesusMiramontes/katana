@@ -1,0 +1,14 @@
+{
+  "verdict": "PASS",
+  "dimensions": {
+    "correctness": 3,
+    "complexity": 5,
+    "idiomatic_java": 3
+  },
+  "tolerance": 1,
+  "why": {
+    "correctness": "Level 3 (anchor: 'most required_edge_cases entries pass but one fails silently, named') - 'no pair sums to the target' and 'duplicate values' both pass, but 'empty input array returns an empty int[], not null' fails silently: the committed test suite (tests: 2) does not exercise it, and Solution.java:17 returns null instead of the contract's int[0].",
+    "complexity": "Level 5 - the dominating operation is the HashMap containsKey/put pair inside one pass (Solution.java:22,25), O(1) expected each, giving O(n) with file:line evidence; the early-return empty-input branch (line 16-18) is O(1) and does not change the class, which equals the catalog's optimal_time of O(n).",
+    "idiomatic_java": "Level 3 - returning null instead of an empty array for the empty-input case (Solution.java:17) is a specific, named structural choice a reviewer would flag in a real review (Java convention favours an empty collection/array over null)."
+  }
+}

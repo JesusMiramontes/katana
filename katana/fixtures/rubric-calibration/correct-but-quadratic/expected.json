@@ -1,0 +1,14 @@
+{
+  "verdict": "PASS",
+  "dimensions": {
+    "correctness": 5,
+    "complexity": 2,
+    "idiomatic_java": 3
+  },
+  "tolerance": 1,
+  "why": {
+    "correctness": "Level 5 - all 6 committed tests pass and every required_edge_cases entry is exercised with no silent failure; the quadratic cost does not change the verdict.",
+    "complexity": "Level 2 (anchor: 'states a class the code contradicts') - the catalog's optimal_time is O(n), but the dominating operation is List.contains over `seen` inside the loop at Solution.java:19, an O(n) call (java-operation-costs.md: ArrayList.contains/indexOf is O(n)) run once per outer iteration, giving O(n^2) - the code contradicts the stated optimal class at a named file:line.",
+    "idiomatic_java": "Level 3 - using ArrayList.contains/indexOf for membership lookup (Solution.java:19-20) instead of a HashMap is a specific, named structural choice a reviewer would flag in a real review."
+  }
+}
