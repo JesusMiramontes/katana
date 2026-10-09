@@ -31,6 +31,8 @@
  *   test     <slug>
  *   validate-md <path>
  *               --promote <scratch path> --to <dest path>
+ *   textbook merge --pattern <slug> --problem <slug> --title <text> --block <path> [--takeaway <text>]
+ *             init-stubs [--pattern <slug>]
  *   env      doctor
  *            fix --id <finding-id>
  *
@@ -116,7 +118,7 @@ function main() {
   if (!command) {
     error(
       'Usage: node bin/katana-tools.cjs <noun> <verb> [args] [--raw] [--pick <dot.path>]\n' +
-      'Nouns: paths, init, session, state, hint, catalog, scaffold, test, validate-md, env'
+      'Nouns: paths, init, session, state, hint, catalog, scaffold, test, validate-md, textbook, env'
     );
   }
 
@@ -266,6 +268,22 @@ function runCommand(command, args, raw) {
       } catch (err) {
         if (err.code === 'MODULE_NOT_FOUND') {
           error('Subcommand not yet implemented: validate-md (missing ./lib/markdown.cjs)');
+        }
+        throw err;
+      }
+      break;
+    }
+
+    case 'textbook': {
+      const verb = args[1];
+      try {
+        const textbook = require('./lib/textbook.cjs');
+        if (verb === 'merge') textbook.cmdTextbookMerge(args, raw);
+        else if (verb === 'init-stubs') textbook.cmdTextbookInitStubs(args, raw);
+        else error('Usage: katana-tools textbook <merge|init-stubs>');
+      } catch (err) {
+        if (err.code === 'MODULE_NOT_FOUND') {
+          error('Subcommand not yet implemented: ' + command + ' (missing ./lib/textbook.cjs)');
         }
         throw err;
       }
