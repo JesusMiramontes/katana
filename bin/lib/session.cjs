@@ -17,22 +17,40 @@ const paths = require('./paths.cjs');
 
 // ─── Enums ──────────────────────────────────────────────────────────────────────
 
+// The drill sits after `S3_MODE`, not after `S2_PRESENT`, for two reasons that both reduce to
+// the guard above. First, the drill must size itself from the selected mode (`quiz` asks 3-4
+// MCQs, every other mode asks one — D-R06, D-01), and a step that runs before `S3_MODE` cannot
+// know the mode. Second, if the drill were indexed before `S4_SCAFFOLD` *and* re-entered from
+// `S4_SCAFFOLD` to get the longer form, the incoming index would be lower than the recorded one,
+// so the guard would silently discard the `--state` while the union merge still added `drilled`
+// to `completed_steps` — a `/clear` mid-drill would then resume at `S4_SCAFFOLD` with `drilled`
+// already set and the drill skipped, breaking Phase 1 success criterion 4. Positioned here the
+// drill is entered exactly once, from `S3_MODE`'s exit, and there is no backward transition to
+// discard.
 const STATES = Object.freeze([
-  'S0_INIT', 'S1_SELECT', 'S2_PRESENT', 'S3_MODE', 'S4_SCAFFOLD', 'S4T_TEACH', 'S5_ATTEMPT',
-  'S6_HINT', 'S7_VERIFY', 'S8_REVIEW', 'S9_LECTURE',
+  'S0_INIT', 'S1_SELECT', 'S2_PRESENT', 'S3_MODE', 'S3Q_DRILL', 'S4_SCAFFOLD', 'S4T_TEACH',
+  'S5_ATTEMPT', 'S6_HINT', 'S7_VERIFY', 'S8_REVIEW', 'S9_LECTURE',
   'S10_RECALL', 'S11_ANKI', // accepted now (schema stability), not written until Phase 2/4
   'S12_RECORD', 'S13_NEXT',
 ]);
 
 const COMPLETED_STEP_TOKENS = Object.freeze([
-  'session_started', 'problem_selected', 'presented', 'mode_selected', 'scaffolded', 'taught',
-  'test_run', 'review_recorded', 'lecture_written', 'attempt_finished', 'committed',
+  'session_started', 'problem_selected', 'presented', 'drilled', 'mode_selected', 'scaffolded',
+  'taught', 'test_run', 'review_recorded', 'lecture_written', 'textbook_merged',
+  'recall_quizzed', 'attempt_finished', 'committed',
 ]);
 
-// The per-attempt tokens cleared by hint reset (D-19) — kept here since
-// session.cjs owns completed_steps and hints.cjs calls back into it.
+// The per-attempt tokens cleared by hint reset (D-19) — kept here since session.cjs owns
+// completed_steps and hints.cjs calls back into it. `textbook_merged` is per-attempt because
+// otherwise a re-attempt would never deepen the textbook at all (D-R04); that is only safe
+// because `katana-tools textbook merge` upserts by the `### <Problem Title>` heading, so a
+// second merge updates that problem's own block rather than duplicating it. `recall_quizzed` is
+// per-attempt for the same reason — each re-attempt earns its own post-lecture recall check.
+// `drilled` is NOT per-attempt — the drill's answer is revealed at `S9_LECTURE`, so re-asking it
+// after a re-attempt tests memory of the answer, not discrimination.
 const PER_ATTEMPT_STEPS = Object.freeze([
-  'scaffolded', 'taught', 'test_run', 'review_recorded', 'lecture_written', 'attempt_finished',
+  'scaffolded', 'taught', 'test_run', 'review_recorded', 'lecture_written', 'textbook_merged',
+  'recall_quizzed', 'attempt_finished',
 ]);
 
 // ─── Arg parsing ───────────────────────────────────────────────────────────────
