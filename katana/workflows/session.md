@@ -133,10 +133,13 @@ State which `matched_by` rule fired (`list`, `url`, `slug`, `pattern`, or `title
 
   (D-24). The agent never writes; only the orchestrator calls `upsert`, and only after approval.
 
+**Stated once here and not restated at every site below: the slug and pattern carried by every
+per-problem append come from `session resume`, never from memory** (house rule 3).
+
 Append `problem_selected` with `{"ref":"...","source":"<matched_by>"}`:
 
 ```bash
-node bin/katana-tools.cjs state append --type problem_selected --json '{"ref":"<ref>","source":"<matched_by>"}'
+node bin/katana-tools.cjs state append --type problem_selected --problem <slug> --patterns <pattern> --json '{"ref":"<ref>","source":"<matched_by>"}'
 ```
 
 Checkpoint:
@@ -163,7 +166,7 @@ authoritative protected-path list; do not restate it here. Append `statement_fet
 `{"source":"user-pasted","scratch_path":"..."}`:
 
 ```bash
-node bin/katana-tools.cjs state append --type statement_fetched --json '{"source":"user-pasted","scratch_path":"<path>"}'
+node bin/katana-tools.cjs state append --type statement_fetched --problem <slug> --json '{"source":"user-pasted","scratch_path":"<path>"}'
 ```
 
 and run from that text instead of the catalog restatement.
@@ -196,13 +199,13 @@ states a decision first; the question confirms it, it does not ask "what would y
 On confirmation, append `mode_selected`:
 
 ```bash
-node bin/katana-tools.cjs state append --type mode_selected --json '{"mode":"<m>","evidence":"<the sentence you said>"}'
+node bin/katana-tools.cjs state append --type mode_selected --problem <slug> --json '{"mode":"<m>","evidence":"<the sentence you said>"}'
 ```
 
 On a change, append `mode_overridden` instead:
 
 ```bash
-node bin/katana-tools.cjs state append --type mode_overridden --json '{"mode":"<new>","from":"<old>"}'
+node bin/katana-tools.cjs state append --type mode_overridden --problem <slug> --json '{"mode":"<new>","from":"<old>"}'
 ```
 
 Checkpoint:
@@ -314,7 +317,7 @@ Tell the user the two file paths (solution, test) and that they code in their ow
 Append `scaffolded`:
 
 ```bash
-node bin/katana-tools.cjs state append --type scaffolded --json '{"solution":"<path>","test":"<path>","fqcn":"<fqcn>"}'
+node bin/katana-tools.cjs state append --type scaffolded --problem <slug> --json '{"solution":"<path>","test":"<path>","fqcn":"<fqcn>"}'
 ```
 
 Checkpoint **with `--files`** — this is not optional:
@@ -477,7 +480,7 @@ Return to `S5_ATTEMPT`.
 </step>
 
 <step name="S7_VERIFY">
-CODE-04/05/06. Run the one relevant test class:
+CODE-04/05/06, GRADE-05, GRADE-06. Run the one relevant test class:
 
 ```bash
 node bin/katana-tools.cjs test <slug>
@@ -488,10 +491,37 @@ Report the four counts (`tests`, `failures`, `errors`, `skipped`) and `first_fai
 If `java_warning` is present, relay it once and point at `/katana-setup`; do not let it block the
 rest of this step.
 
+**The complexity tail — runs only on a `PASS`.** On `FAIL` or `NOT-VERIFIED` skip straight to the
+existing routing below; there is no point stating the complexity of code that does not work. On
+`PASS`, before appending `test_run`, work through these six steps in exactly this order — **the
+ordering is the requirement** (`GRADE-05`): stating your verdict after the user's removes both of
+the failures this exists to prevent — sycophantic agreement with whatever they said, and a
+fabricated class nobody checked.
+
+1. **Read `katana/references/java-operation-costs.md` with the `Read` tool, every single time you
+   reach this point.** It is deliberately absent from the skill's `<execution_context>`, for the
+   same instruction-decay reason `hint-ladder.md` is read at `S6_HINT` — a table in a file re-read
+   at the step does not drift, a table recalled from memory does, and fabricated Big-O is the
+   failure this file exists to prevent.
+2. Read the user's solution file. Its path is `current.json`'s `files.solution` — obtain it from
+   `node bin/katana-tools.cjs session resume`, never from conversational memory (house rule 3).
+3. State, in this order and with no hedging and no "approximately": **time**, **space**, then
+   **the single dominating operation and the file and line it is on**.
+4. Look that operation up in the cost table and name what the table says about it.
+5. Compare your class against `record.optimal_time` and `record.optimal_space`. **On disagreement
+   say so plainly and name which side the gap is on** (D-13) — e.g. "the catalog's curated optimum
+   is O(n); what you wrote is O(n log n), and the gap is the sort on line 12."
+6. **Only then** ask the user what they think the complexity is.
+
+This statement is a teaching utterance, not the scored verdict (D-12). `katana-code-reviewer` will
+re-derive complexity independently at `S8_REVIEW` without knowing what was said here, and **that**
+is the verdict of record. If the two disagree, surface the disagreement to the user; do not
+reconcile it silently.
+
 Append `test_run`:
 
 ```bash
-node bin/katana-tools.cjs state append --type test_run --json '{"verdict":"<verdict>","tests":<n>,"failures":<n>,"errors":<n>,"skipped":<n>}'
+node bin/katana-tools.cjs state append --type test_run --problem <slug> --json '{"verdict":"<verdict>","tests":<n>,"failures":<n>,"errors":<n>,"skipped":<n>}'
 ```
 
 Checkpoint, recording the parsed verdict as `--last-test`:
@@ -516,23 +546,35 @@ Write the `test <slug>` output to a scratch path first, with the `Write` tool (c
 state/scratch/test-<slug>-<timestamp>.json
 ```
 
-Spawn `katana-code-reviewer` with a prompt containing **only** a `<required_reading>` block of
-**exactly three input paths plus the rubric path** — the solution file, the just-written
-test-result JSON path, and the catalog record shard path, plus `katana/references/review-rubric.md`
-as the fourth and final path. Use that exact phrasing in the spawn prompt — "three input paths
-plus the rubric path" — because the agent definition states the three-input rule as a hard
-invariant and must not treat its own rubric as a forbidden fourth input.
+GRADE-06, GRADE-07. Spawn `katana-code-reviewer` with a prompt containing **only** a
+`<required_reading>` block of **exactly three input paths plus the rubric path and the
+cost-reference path** — the solution file, the just-written test-result JSON path, and the
+catalog record shard path, plus `katana/references/review-rubric.md`, and
+`katana/references/java-operation-costs.md` as the fifth and final path. Use that exact phrasing
+in the spawn prompt — "three input paths plus the rubric path" — because the agent definition
+states the three-input rule as a hard invariant and must not treat its own references as
+forbidden inputs.
 
 Add a literal line to the spawn prompt: "You are receiving paths only. Do not request conversation
 context." **Pass no hint depth, no transcript, no conversation excerpt, and no statement of how
 much help was given.** The blindness is structural, not instructed — it comes from what the agent
-was handed, not from being told not to look.
+was handed, not from being told not to look. Pass no statement of the complexity you gave at
+`S7_VERIFY` either (D-12).
 
 Relay the returned verdict, which already states the inputs traced and the failing input before
-the verdict. Append `review_recorded`:
+the verdict. **Compare the reviewer's `complexity` line against the class you stated at
+`S7_VERIFY`. If they differ, say so in one sentence naming both and which dominating operation
+each cited — the disagreement is the signal (D-12); do not reconcile it silently.**
+
+Parse the three dimension levels from the reviewer's three dimension lines. An uncited level is
+not a level — if the reviewer returned a level with no `file:line` citation, say so to the user
+and record the level anyway rather than inventing a citation. The three levels are never averaged
+into a score and never replace the three-valued verdict. Both `<slug>` and `<pattern>` below
+resolve from `node bin/katana-tools.cjs session resume` (house rule 3), never from conversational
+memory. Append `review_recorded`:
 
 ```bash
-node bin/katana-tools.cjs state append --type review_recorded --json '{"verdict":"<verdict>"}'
+node bin/katana-tools.cjs state append --type review_recorded --problem <slug> --patterns <pattern> --json '{"verdict":"<verdict>","dimensions":{"correctness":<1-5>,"complexity":<1-5>,"idiomatic_java":<1-5>}}'
 ```
 
 Checkpoint:
@@ -576,7 +618,7 @@ Append `attempt_finished`, deriving `outcome` from the final verdict and the fin
 (`solved_unaided`, `solved_with_hints`, `revealed`, or `abandoned`):
 
 ```bash
-node bin/katana-tools.cjs state append --type attempt_finished --json '{"outcome":"<outcome>","max_hint_depth":<n>,"duration_sec":<n>}'
+node bin/katana-tools.cjs state append --type attempt_finished --problem <slug> --patterns <pattern> --json '{"outcome":"<outcome>","max_hint_depth":<n>,"duration_sec":<n>}'
 ```
 
 Then recompute the derived mastery snapshot:
@@ -664,4 +706,7 @@ Each line names its source.
 - Emitting a `hint_used` event from `S3Q_DRILL`.
 - Re-entering `S3Q_DRILL` from any later step — the state guard discards the backward `--state`
   while `drilled` still lands, so the drill is silently skipped after a `/clear`.
+- Reconciling the `S7_VERIFY` complexity statement with the reviewer's verdict — the disagreement
+  is the signal (D-12).
+- Passing the `S7_VERIFY` statement into the reviewer's spawn prompt.
 </anti_patterns>
