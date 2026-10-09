@@ -214,6 +214,78 @@ node bin/katana-tools.cjs session checkpoint --state S3_MODE --mode <m> --comple
 State here, once, that a mode word (`teach`/`quiz`/`attempt`/`reveal`) appearing in any later
 message — at any step, not only here — is an override and is handled wherever it appears, with the
 same `mode_overridden` append.
+
+Its exit transition: continue to `S3Q_DRILL`.
+</step>
+
+<step name="S3Q_DRILL">
+QUIZ-02, QUIZ-07, QUIZ-08, QUIZ-09, D-01, D-R01. **Skip entirely if `completed_steps` contains
+`drilled`** — re-running this step would append a second quiz event and double-count a recall
+signal for a question the user has already been asked.
+
+**Read `katana/references/quiz-authoring.md` with the `Read` tool at the top of this step, every
+single time you enter it.** It is deliberately absent from the skill's `<execution_context>`, for
+the same instruction-decay reason `hint-ladder.md` is read at `S6_HINT` rather than `@`-loaded.
+
+**The question shape.** One `AskUserQuestion`, `header: "Approach"` (8 characters, inside the
+12-character limit), 2 to 4 options. The key is `record.patterns[0]`; the three distractors are
+other pattern names from `node bin/katana-tools.cjs catalog patterns`, chosen as plausible for
+this problem's shape. Never author an `Other` option — the UI adds that row (see
+`katana/references/mode-selection.md`; not restated here). Randomise which option is correct.
+
+**The withholding rule, phrased as an obligation and stated in full here because it is the step's
+single most important behaviour** (D-R01): Say out loud, before or as you ask, that you are not
+going to reveal whether the answer is right yet, and why: naming the technique now would hand over
+hint-ladder rung 2 before the user has written a line, outside the on-disk gate. Record the
+answer. Reveal the correct answer at `S9_LECTURE`, where the pattern label is already welcome. A
+correct answer is the user's own knowledge and does not raise the ceiling. A wrong answer reveals
+nothing and does not raise the ceiling. **This step never runs `hint raise` or `hint can-raise`
+and never appends a `hint_used` event.**
+
+**Size the drill from the mode selected at `S3_MODE` (D-R06).** The mode determines the **question
+count and nothing else** — same step, same `drilled` token, same withholding rule, same `entry`
+value (`discrimination`), same single append, same single checkpoint:
+
+- when `mode` is `quiz`: 3 to 4 MCQs in **one** `AskUserQuestion` call (the documented maximum),
+  spanning the kinds whose keys are available pre-code — approach-selection from
+  `record.patterns[0]`, complexity-with-traps from `record.optimal_time`, and edge-case-in-a-snippet
+  from `record.required_edge_cases` with the snippet composed from `record.signature` and
+  `record.constraints` only, never from a pasted statement;
+- for **every other mode**: the single approach-selection question above.
+
+`asked` and `correct` in the append reflect the real counts and `kinds` lists each kind used, so the
+payload distinguishes the two forms without a second event type.
+
+**The invariant, stated plainly because this is where an implementer will be tempted to add a
+second pass:** the step is entered exactly once on every session, in every mode. There is no
+re-entry, no `S4_SCAFFOLD` branch back into it, and no second `drilled` append. D-01 (drill after
+restatement, before the scaffold) and D-R06 (quiz mode = a longer drill, then the normal attempt)
+are both satisfied by one linear pass.
+
+The append, with `entry` `discrimination`:
+
+```bash
+node bin/katana-tools.cjs state append --type quiz_graded --problem <slug> --patterns <pattern> --json '{"entry":"discrimination","kinds":["approach"],"asked":1,"correct":<0|1>,"key_sources":["catalog:patterns"]}'
+```
+
+The checkpoint:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S3Q_DRILL --completed drilled
+```
+
+**The ordering rule, stated because it is the whole reason the step sits here.** `S3Q_DRILL` runs
+once, from `S3_MODE`'s exit; once `S4_SCAFFOLD` has written the files the drill is behind you and
+nothing re-enters it. It sits after `S3_MODE` rather than immediately after `S2_PRESENT` because it
+has to size itself from the selected mode, and `bin/lib/session.cjs`'s monotonic-forward guard
+silently discards a `--state` whose `STATES` index is lower than the one already recorded — so
+re-entering a drill indexed before `S4_SCAFFOLD` would drop the checkpoint's state while still
+adding `drilled` to `completed_steps`, and a `/clear` mid-drill would resume at `S4_SCAFFOLD` with
+the drill marked done and silently skipped. It still satisfies D-01: restatement happens at
+`S2_PRESENT` and the scaffold at `S4_SCAFFOLD`, so the drill is after the restatement and before the
+scaffold either way.
+
+Exit transition: continue to `S4_SCAFFOLD`.
 </step>
 
 <step name="S4_SCAFFOLD">
@@ -257,7 +329,25 @@ node bin/katana-tools.cjs session checkpoint --state S4_SCAFFOLD --completed sca
 way to earn a rung, which is materially stricter than D-16 states — and leaves the resume brief's
 `files` field empty, degrading the resume criterion.
 
-If `mode` is `teach`, continue to `S4T_TEACH`. Otherwise skip directly to `S5_ATTEMPT`.
+The next step depends on the mode confirmed at `S3_MODE`, named explicitly so an implicit
+trailing sentence cannot again let a mode silently do nothing (RESEARCH Pitfall 6):
+
+| mode | next step |
+|---|---|
+| `teach` | `S4T_TEACH`, then `S5_ATTEMPT` |
+| `quiz` | `S5_ATTEMPT` — the longer drill already ran at `S3Q_DRILL`, before the scaffold |
+| `attempt` | `S5_ATTEMPT` |
+| `reveal` | `S4T_TEACH`, then `S5_ATTEMPT` |
+
+**There is deliberately no `S4_SCAFFOLD` -> drill routing.** `quiz` mode's extra questions are
+sized at `S3Q_DRILL` from the mode the user just selected, so by the time `S4_SCAFFOLD` runs the
+drill is already complete and `drilled` is already in `completed_steps`. A row here pointing back
+at the drill would be a backward transition the state guard discards — which is the defect this
+table exists to remove rather than relocate.
+
+Every mode reaches `S5_ATTEMPT`: a mode that ends a session with no solve signal would strand the
+mastery model, and coding-free recall is reserved for the separate `/katana-quiz` entry point
+(D-R06).
 </step>
 
 <step name="S4T_TEACH">
@@ -569,4 +659,9 @@ Each line names its source.
 - Run `mvn` nowhere directly — only through `katana-tools test` (house rule 2).
 - Infer the session position from no conversation; run `session resume` and trust it, even after a
   compaction (house rule 3).
+- A session where the announced mode is `quiz` and the next thing that happens is a scaffold.
+- Giving the drill's answer at drill time.
+- Emitting a `hint_used` event from `S3Q_DRILL`.
+- Re-entering `S3Q_DRILL` from any later step — the state guard discards the backward `--state`
+  while `drilled` still lands, so the drill is silently skipped after a `/clear`.
 </anti_patterns>
