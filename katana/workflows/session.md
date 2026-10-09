@@ -585,34 +585,155 @@ node bin/katana-tools.cjs session checkpoint --state S8_REVIEW --completed revie
 </step>
 
 <step name="S9_LECTURE">
-LECT-01/02/06. **Skip entirely if `completed_steps` contains `lecture_written`** — re-running this
-step is how a note gets written twice, and in Phase 2 how the pattern textbook gets
+LECT-01/02/03/04/05/06. **Skip entirely if `completed_steps` contains `lecture_written`** —
+re-running this step is how a note gets written twice, and how the pattern textbook gets
 double-merged.
 
-Spawn `katana-lecturer` with paths to: the solution file, the test-result JSON (the same scratch
-path written at `S8_REVIEW`), the catalog record, `katana/templates/problem-note.md`, and
-`katana/references/md-section-contract.md`. In the prompt text — not on disk anywhere else —
-supply the attempt number, the outcome, the max hint depth reached, and the specific mistake(s)
-observed this attempt. State explicitly in the spawn prompt that Phase 1 writes the per-problem
-note only and that `knowledge/patterns/` is out of scope — do not let the agent create or touch
-anything under that path.
+**1. Reveal the drill's answer first** (D-R01's other half). Before spawning the lecturer: if
+`completed_steps` contains `drilled`, tell the user now what the correct approach-selection answer
+was and whether they got it right — this is the step where the pattern label is welcome, and the
+drill's whole feedback debt is settled here.
 
-Append `lecture_written`:
+**2. Spawn `katana-lecturer`** with paths to: the solution file, the test-result JSON (the same
+scratch path written at `S8_REVIEW`), the catalog record, `katana/templates/problem-note.md`,
+`katana/references/md-section-contract.md`, `katana/templates/pattern-textbook.md`, and the
+existing textbook at `<dataRepo>/knowledge/patterns/<pattern>.md` (resolve `<dataRepo>` with
+`node bin/katana-tools.cjs paths --pick data_repo`; never write the resolved path into this file).
+In the prompt text — not on disk anywhere else — supply the attempt number, the outcome, the max
+hint depth reached, and the specific mistake(s) observed this attempt.
 
-```bash
-node bin/katana-tools.cjs state append --type lecture_written --json '{"note_path":"<path>"}'
+State explicitly in the spawn prompt that the agent writes the per-problem note to the
+**scratch path given below** — not to `knowledge/problems/<slug>.md` — and **returns the
+pattern-textbook contribution as text**: one `### <problem title>` block of at most 8 non-blank
+lines, plus at most one new `## Key takeaways` bullet. The agent must not create, touch or append to any file under `knowledge/patterns/` — the merge is mechanical and the orchestrator performs
+it (D-R02).
+
+**Supply the note's scratch path in the spawn prompt, spelled exactly:**
+
+```
+<dataRepo>/state/scratch/note-<slug>-<timestamp>.md
 ```
 
-Checkpoint:
+with `<timestamp>` as `YYYYMMDD-HHMMSS` UTC. **This plan owns that spelling.** The agent must use
+the path it is handed and must not invent one; a mismatch means the promotion in step 3 reads
+nothing.
+
+The note goes through a scratch path rather than straight to its destination because the lecturer
+has no `Bash` tool and so cannot run the contract validator on its own work, and `LECT-07` requires
+a governed file to be rejected **before** it is written rather than after (ROADMAP criterion 2),
+which a post-hoc check on an already-installed file cannot satisfy. The orchestrator validates and
+installs; that is what makes the requirement literally true (D-09, D-R02).
+
+Keep the "paths only" discipline and the prompt-text-only supply of attempt number, outcome, max
+hint depth and observed mistakes.
+
+**3. Promote the note — validate, then install.** After the lecturer returns, install its scratch
+note at its real destination with the validating promoter:
 
 ```bash
-node bin/katana-tools.cjs session checkpoint --state S9_LECTURE --completed lecture_written
+node bin/katana-tools.cjs validate-md --promote '<dataRepo>/state/scratch/note-<slug>-<timestamp>.md' --to '<dataRepo>/knowledge/problems/<slug>.md'
 ```
+
+- `"promoted": true` — the note passed the five-section contract and is installed atomically.
+  Report its path. **Use this path, not the scratch path, in the `lecture_written` payload's
+  `note_path`.**
+- `"promoted": false` with exit 1 — the note violated the contract, so **nothing was written to
+  the destination** and any previous note is intact. Relay the `findings` to the user verbatim
+  (each carries a `code`, a `line` and a `detail`), hand them back to the lecturer with a request
+  for a corrected note at the same scratch path, and retry the promotion.
+  **Never install the note by hand** with the `Write` tool to work around a refusal — that is
+  precisely the "validated after the fact" degradation `--promote` exists to remove.
+
+Do not delete the scratch note until the promotion has succeeded; it is the only copy of the
+lecturer's work.
+
+**4. Perform the merge.** Write the lecturer's returned textbook block to a scratch path with the
+`Write` tool (house rule 1's named `state/scratch/` exception, same as `S8_REVIEW`):
+
+```
+<dataRepo>/state/scratch/textbook-block-<slug>-<timestamp>.md
+```
+
+Then run the merge:
+
+```bash
+node bin/katana-tools.cjs textbook merge --pattern <pattern> --problem <slug> --title '<catalog title>' --block '<scratch path>' --takeaway '<the new bullet, or omit>'
+```
+
+- `"action":"inserted"` — report that the pattern's chapter gained a section.
+- `"action":"replaced"` — report that this problem's existing section was updated (a re-attempt,
+  the intended behaviour, D-R04).
+- `"valid":false` with exit 1 — the block violated the contract or the 8-line budget, so **nothing
+  was written**: relay the `findings` to the user, ask the lecturer for a shorter block, and
+  retry. **Never edit the textbook by hand** to work around a failed merge.
+
+If `takeaway_skipped` is `cap-reached`, say so — the pattern's takeaway list is at its cap of 12
+and the new bullet was deliberately not added rather than an older one deleted.
+
+**5. Guard and checkpoint.** **Skip the merge if `completed_steps` contains `textbook_merged`** —
+re-running it is how a pattern chapter gets a second copy of the same section. Append
+`lecture_written`, with `note_path` set to the **promoted** destination rather than the scratch
+path:
+
+```bash
+node bin/katana-tools.cjs state append --type lecture_written --problem <slug> --json '{"note_path":"<promoted path>"}'
+```
+
+Then checkpoint both tokens:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S9_LECTURE --completed lecture_written,textbook_merged
+```
+
+`textbook_merged` is per-attempt by design (D-R04), and this is only safe because the merge
+upserts by heading text, so a second attempt updates its own section instead of duplicating it.
+</step>
+
+<step name="S10_RECALL">
+QUIZ-01, QUIZ-05, QUIZ-06, QUIZ-07, QUIZ-08, QUIZ-09, MAST-12. **Skip entirely if
+`completed_steps` contains `recall_quizzed`** — re-running this step would append a second quiz
+event and double-count a recall signal.
+
+**Read `katana/references/quiz-authoring.md` with the `Read` tool at the top of this step, every
+single time.** It is deliberately absent from the skill's `<execution_context>`, for the same
+instruction-decay reason `hint-ladder.md` is read at `S6_HINT`.
+
+**The shape (D-03):** **one** `AskUserQuestion` carrying up to 4 MCQs — the documented maximum —
+drawn from the kinds whose keys now exist: recall (`header: "Recall"`, 6 characters) keyed on a
+bullet from the note's `## Key takeaways` just written; complexity (`header: "Complexity"`, 10
+characters) keyed on `record.optimal_time`; edge case (`header: "Edge case"`, 9 characters) keyed
+on one `record.required_edge_cases` entry. Question strings must be distinct within the batch,
+since the answers object is keyed by question text. Never author an `Other` option.
+
+**Then one plain prose turn for free recall** (`QUIZ-06`): ask the user to state the pattern's
+invariant or trigger in their own words, with no options. Judge it `pass` / `partial` / `fail`.
+This is prose because the MCQ surface has no free-text answer channel, and multiple choice tests
+recognition rather than recall.
+
+Feedback is **immediate** here — unlike the drill, nothing is being withheld, because the lecture
+has already been given.
+
+The append and checkpoint:
+
+```bash
+node bin/katana-tools.cjs state append --type quiz_graded --problem <slug> --patterns <pattern> --json '{"entry":"post-lecture","kinds":["recall","complexity","edge-case","free-recall"],"asked":<n>,"correct":<n>,"free_recall":"pass|partial|fail","key_sources":["note:key-takeaways","catalog:optimal_time","catalog:required_edge_cases"]}'
+```
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S10_RECALL --completed recall_quizzed
+```
+
+Report the outcome in one sentence with **no percentage** (`MAST-05`), and state that this is a
+recall signal recorded separately from solve performance (`QUIZ-09`, `MAST-12`) — it does not
+change the `PASS`/`FAIL` already recorded.
+
+Exit transition: continue to `S12_RECORD`.
 </step>
 
 <step name="S12_RECORD">
-MAST-01/02, D-11. **Skip entirely if `completed_steps` contains `attempt_finished`** — re-running
-this step would double-count the attempt in every later mastery computation.
+MAST-01/02, D-11. Reached from `S10_RECALL`. **Skip entirely if `completed_steps` contains
+`attempt_finished`** — re-running this step would double-count the attempt in every later mastery
+computation.
 
 Append `attempt_finished`, deriving `outcome` from the final verdict and the final hint ceiling
 (`solved_unaided`, `solved_with_hints`, `revealed`, or `abandoned`):
@@ -621,7 +742,8 @@ Append `attempt_finished`, deriving `outcome` from the final verdict and the fin
 node bin/katana-tools.cjs state append --type attempt_finished --problem <slug> --patterns <pattern> --json '{"outcome":"<outcome>","max_hint_depth":<n>,"duration_sec":<n>}'
 ```
 
-Then recompute the derived mastery snapshot:
+Then recompute the derived mastery snapshot — this single call also refreshes the quiz
+aggregates added in plan 02-02, so there is no second command:
 
 ```bash
 node bin/katana-tools.cjs state recompute
@@ -709,4 +831,12 @@ Each line names its source.
 - Reconciling the `S7_VERIFY` complexity statement with the reviewer's verdict — the disagreement
   is the signal (D-12).
 - Passing the `S7_VERIFY` statement into the reviewer's spawn prompt.
+- A lecturer `Write` anywhere under `knowledge/patterns/`.
+- A lecturer `Write` directly to `knowledge/problems/<slug>.md` — the note goes to the scratch
+  path it was handed and the orchestrator promotes it, because `LECT-07` says *before* it is
+  written.
+- Installing a refused note with the `Write` tool instead of fixing it and re-promoting.
+- Editing the pattern textbook by hand after a failed merge.
+- Skipping `S10_RECALL` because the test passed — passing is a solve signal and says nothing
+  about recall.
 </anti_patterns>
