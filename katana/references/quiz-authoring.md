@@ -20,7 +20,7 @@ shaping limits, and the `quiz_graded` payload.
 | approach-selection (`QUIZ-02`) | `Approach` | `record.patterns[0]` | 3 other pattern names from `catalog patterns`, chosen as plausible-for-the-shape |
 | complexity-with-traps (`QUIZ-03`) | `Complexity` | `record.optimal_time` / `record.optimal_space` | complexity classes named inside `record.common_wrong_approaches`, plus one off-by-one-class variant |
 | edge-case-in-a-snippet (`QUIZ-04`) | `Edge case` | one entry of `record.required_edge_cases` | the other `required_edge_cases` entries |
-| post-lecture recall (`QUIZ-05`) | `Recall` | a bullet from the just-written note's `## Key takeaways` | the note's other bullets, or a takeaway from a different pattern's textbook |
+| post-lecture recall (`QUIZ-05`) | `Recall` | a bullet from the just-written note's `## Key takeaways` | **default:** a takeaway from a *different* pattern's textbook, chosen as a plausible-but-wrong-pattern misconception. **Fallback** (only when no other pattern has a textbook yet, e.g. this is the user's first pattern): the note's own other bullets — but then the question must name the specific sub-topic the key bullet covers ("which takeaway is about the counting invariant specifically"), never a generic "which is the core takeaway", so the fallback distractor is wrong for being off-topic rather than merely secondary |
 | free recall (`QUIZ-06`) | prose turn, no header | the same sources, judged by the tutor | n/a |
 
 ### The operating rules
@@ -33,8 +33,12 @@ across a long session while requirement-phrased rules held at 100% (`hint-ladder
    `quiz_graded` payload. If you cannot name the field, ask a different question.
 2. **Make every distractor a named misconception traceable to a catalog field.**
    `common_wrong_approaches` for approach and complexity; a sibling entry of `required_edge_cases`
-   for edge-case; a takeaway from a *different* pattern for recall. If three such distractors
-   cannot be found, ask fewer questions rather than inventing filler.
+   for edge-case; for recall, default to a takeaway from a *different* pattern's textbook (a
+   plausible-but-wrong-pattern misconception) — fall back to the note's own other bullets only
+   when no other pattern has a textbook yet, and in that fallback case ask about the *named
+   sub-topic* the key bullet covers rather than "the core takeaway" generically, so the same-note
+   distractor is wrong for being off-topic, not merely secondary. If three such distractors cannot
+   be found, ask fewer questions rather than inventing filler.
 3. **Shape every MCQ to the limits** (`QUIZ-08`): 1 to 4 questions per `AskUserQuestion` call, 2 to
    4 options per question, `header` at most 12 characters, question strings distinct within a
    batch. The `Other` row is added by the UI, so an `Other` option is never authored — see
