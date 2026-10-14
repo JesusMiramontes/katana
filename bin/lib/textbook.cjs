@@ -135,6 +135,27 @@ function normalizeBlockBody(body) {
   return text;
 }
 
+/**
+ * S9_LECTURE tells the lecturer agent to return "one `### <problem title>` block" — the
+ * heading is part of the returned text. mergeTextbook always synthesizes its own
+ * `### <problemTitle>` heading as the single source of truth for the upsert-by-heading
+ * match, so if the block body already starts with that exact heading line, strip it here
+ * before concatenation. Without this, the synthesized heading and the block's own heading
+ * both land in the written output, duplicating the `### <title>` line. Callers whose block
+ * body never includes its own heading are unaffected — there is nothing to strip.
+ */
+function stripOwnHeading(body, problemTitle) {
+  const text = String(body).replace(/\r\n/g, '\n');
+  const lines = text.split('\n');
+  let i = 0;
+  while (i < lines.length && lines[i].trim() === '') i++;
+  if (i < lines.length && lines[i].trim() === `### ${problemTitle.trim()}`) {
+    lines.splice(i, 1);
+    return lines.join('\n');
+  }
+  return text;
+}
+
 // ─── Info-range / sub-section helpers (re-scan after every mutation) ──────
 
 function findInfoRange(headings) {
@@ -286,7 +307,8 @@ function mergeTextbook({ pattern, problemTitle, problemSlug, blockBody, takeaway
     const h3List = h3InRange(scan.h3, infoHeading.line, nextHeadingLine);
 
     const matchIdx = h3List.findIndex((h) => h.title.trim() === problemTitle.trim());
-    const blockLines = [`### ${problemTitle}`, ...normalizeBlockBody(blockBody).split('\n')];
+    const dedupedBlockBody = stripOwnHeading(blockBody, problemTitle);
+    const blockLines = [`### ${problemTitle}`, ...normalizeBlockBody(dedupedBlockBody).split('\n')];
 
     let action;
     if (matchIdx !== -1) {
