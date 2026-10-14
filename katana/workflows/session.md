@@ -569,9 +569,19 @@ each cited — the disagreement is the signal (D-12); do not reconcile it silent
 Parse the three dimension levels from the reviewer's three dimension lines. An uncited level is
 not a level — if the reviewer returned a level with no `file:line` citation, say so to the user
 and record the level anyway rather than inventing a citation. The three levels are never averaged
-into a score and never replace the three-valued verdict. Both `<slug>` and `<pattern>` below
-resolve from `node bin/katana-tools.cjs session resume` (house rule 3), never from conversational
-memory. Append `review_recorded`:
+into a score and never replace the three-valued verdict.
+
+**Coach the weakest dimension before recording it, in this same turn.** For any dimension scored 3
+or below, state the single most impactful improvement concretely, grounded in the citation the
+reviewer already gave: name the `file:line` again, then show the corrected snippet or rewritten
+line inline in the chat. One short paragraph plus a snippet, at most — this is not a second
+lecture, and `S9_LECTURE` still owns the pattern teaching. This coaching must not re-open or
+re-score the verdict: the `dimensions` values appended below are exactly the levels the reviewer
+returned, unchanged by anything said here. If every dimension scored 4 or 5, skip this paragraph
+and move straight to the append.
+
+Both `<slug>` and `<pattern>` below resolve from `node bin/katana-tools.cjs session resume` (house
+rule 3), never from conversational memory. Append `review_recorded`:
 
 ```bash
 node bin/katana-tools.cjs state append --type review_recorded --problem <slug> --patterns <pattern> --json '{"verdict":"<verdict>","dimensions":{"correctness":<1-5>,"complexity":<1-5>,"idiomatic_java":<1-5>}}'
@@ -839,4 +849,8 @@ Each line names its source.
 - Editing the pattern textbook by hand after a failed merge.
 - Skipping `S10_RECALL` because the test passed — passing is a solve signal and says nothing
   about recall.
+- Citing a dimension gap with no concrete fix shown — relaying a `file:line` and stopping, instead
+  of showing the corrected snippet (`S8_REVIEW`'s coaching sub-step).
+- Letting `S8_REVIEW`'s coaching paragraph change the `dimensions` values recorded in
+  `review_recorded` — the levels are the reviewer's, unchanged by the coaching that follows them.
 </anti_patterns>
