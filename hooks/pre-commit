@@ -68,6 +68,18 @@ if [ -f .katana.local.json ]; then
   DATA_REPO=$(sed -n 's/.*"data_repo"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .katana.local.json | head -1)
 fi
 
+# ─── Own-repo self-reference exemption ──────────────────────────────────────
+# The hardcoded "katana-practice" literal check below is a backstop for the
+# PUBLIC repo referencing the private data repo by its conventional name when
+# .katana.local.json isn't present to resolve $DATA_REPO precisely. Run from
+# INSIDE the data repo itself, that same literal matches every line of
+# ordinary bookkeeping (solution/test/note paths that katana-tools records by
+# design in events.jsonl, mastery.json, session state and note frontmatter) —
+# a repo cannot leak its own identity to itself, so the check must not fire
+# there. OWN_REPO_NAME names which repo is running the hook so the backstop
+# can skip itself in that case.
+OWN_REPO_NAME=$(basename "$(git rev-parse --show-toplevel 2>/dev/null)" 2>/dev/null)
+
 # ─── 2 & 3. Pasted-statement signals and private-path leak — added lines only
 
 for f in $STAGED_FILES; do
@@ -75,7 +87,7 @@ for f in $STAGED_FILES; do
     continue
   fi
 
-  violations=$(git diff --cached -U0 -- "$f" | awk -v file="$f" -v data_repo="$DATA_REPO" '
+  violations=$(git diff --cached -U0 -- "$f" | awk -v file="$f" -v data_repo="$DATA_REPO" -v own_repo="$OWN_REPO_NAME" '
     BEGIN { cur = 0; has_input = 0; has_output = 0; input_line = 0; output_line = 0; constraints_line = 0 }
     /^@@/ {
       # Hunk header: "@@ -a,b +c,d @@" — extract the new-file start line c.
@@ -109,7 +121,7 @@ for f in $STAGED_FILES; do
       if (data_repo != "" && index(content, data_repo) > 0) {
         print cur ":added line contains the configured private data-repo path"
       }
-      if (content ~ /katana-practice/ && (content ~ /\/Users\// || content ~ /\/home\//)) {
+      if (own_repo != "katana-practice" && content ~ /katana-practice/ && (content ~ /\/Users\// || content ~ /\/home\//)) {
         print cur ":added line pairs \"katana-practice\" with an absolute path prefix"
       }
     }
