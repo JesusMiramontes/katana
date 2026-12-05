@@ -13,3 +13,6 @@ practice/target/
 
 # macOS
 .DS_Store
+
+# GSD planning notes - local only
+.planning/
