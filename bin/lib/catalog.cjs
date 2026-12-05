@@ -101,6 +101,20 @@ function cmdCatalogQuery(args, raw) {
           output({ found: true, matched_by: 'list', list: listName, index, ...record }, raw);
           return;
         }
+        // Listed but not yet authored: route to katana-catalog-builder (D-23)
+        // instead of misreporting the index as out of range.
+        output({
+          found: false,
+          ref,
+          slug,
+          list: listName,
+          index,
+          suggested_pattern: (list.pattern_of || {})[slug] || null,
+          url: `https://leetcode.com/problems/${slug}/`,
+          reason: `${listName} #${index} is ${slug}, which has no catalog record yet`,
+          suggest_author: true,
+        }, raw);
+        return;
       }
       output({
         found: false,

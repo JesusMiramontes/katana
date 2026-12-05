@@ -60,6 +60,16 @@ The remaining four types (`quiz_graded`, `cards_pushed`, `interview_scored`,
 does not need a schema change to start emitting them — only a payload-shape decision
 for each, when the time comes.
 
+### Interview payloads (`/katana-interview`)
+
+| event | payload keys |
+|---|---|
+| `problem_selected` | as above, with `source: "interview"` |
+| `interview_scored` | `verdict`, `dimensions` (`correctness`/`complexity`/`idiomatic_java`, 1-5, from the blind reviewer), `communication` (`clarification`/`approach`/`thinking_aloud`/`testing`, 1-5), `signal` (`strong_hire`/`hire`/`lean_no`/`no_hire`), `hint_requests`, `duration_sec`, `timebox_min`, `overtime_sec`, `lang` |
+
+Mastery-band demotion from `interview_scored` (`INT-05`) is Phase 3 work; the payload is fixed
+now so that replay can pick it up later without a schema change.
+
 ### The two `hint_used` variants
 
 The payload is the only place an escalation *request* is distinguishable from a hint

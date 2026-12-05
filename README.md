@@ -23,8 +23,37 @@ local, gitignored config file.
    repos.
 3. Start your first session: `/katana-session blind75 #1`.
 
+## Commands
+
+| command | what it does |
+|---|---|
+| `/katana-session blind75 #4` | guided tutoring on one problem: restatement, hint ladder, Maven scaffold, tests, blind code review, lecture, recall quiz |
+| `/katana-interview [problem] [--minutes 45] [--lang en\|es]` | timed mock interview with no hints: clarifying questions, follow-ups and an extension, blind code review, communication scored against `katana/references/interview-rubric.md`, hiring signal |
+| `/katana-quiz <pattern>` | prove recall on a DSA pattern without starting a problem |
+| `/katana-backend [topic]` | senior Java backend drill (concurrency, Spring, JPA, Kafka/microservices, AWS, system design…) keyed to `catalog/backend/topics.json` |
+| `/katana-setup` | environment doctor and private data repo bootstrap |
+
+All 75 Blind 75 problems are addressable by index. A problem without a catalog record yet is
+drafted by the catalog-builder agent the first time you ask for it, and written only after you
+approve the draft.
+
 ## Attribution
 
 The Blind 75 list is credited to Yangshun Tay, sourced from the MIT-licensed
 [`tech-interview-handbook`](https://github.com/yangshun/tech-interview-handbook) repository.
 Katana stores list membership and index only — it never commits LeetCode's problem statements.
+
+## Development
+
+The deterministic CLI (`bin/katana-tools.cjs`) has a test suite on Node's built-in runner, with
+no dependencies. State tests run against a throwaway data repo in the OS temp directory:
+
+```bash
+node --test test/*.test.cjs
+```
+
+## License
+
+Copyright (c) 2026 Jesús Miramontes. All rights reserved. The source is published for viewing
+only; no license is granted to use, copy, modify or distribute it. The Blind 75 list membership
+remains credited to its MIT-licensed source above.

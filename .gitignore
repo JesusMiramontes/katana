@@ -10,3 +10,6 @@ target/
 state/scratch/**
 state/.lock
 practice/target/
+
+# macOS
+.DS_Store

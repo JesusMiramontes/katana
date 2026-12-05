@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "_note": "Answer key for /katana-backend. Every MCQ key and every free-response check must trace to one entry in a topic's `facts`. Facts are terse, interview-level, and current as of Java 25 / Spring Boot 3.x-4.x. Add or correct facts here, never in the workflow.",
+  "topics": {
+    "java-core": {
+      "name": "Core Java",
+      "facts": [
+        "equals and hashCode must be overridden together: equal objects must have equal hash codes, or HashMap/HashSet lookups break.",
+        "String is immutable; concatenation in a loop creates new objects, so StringBuilder is used for repeated appends.",
+        "Records (Java 16+) are transparent immutable data carriers with generated constructor, accessors, equals, hashCode and toString; fields are final.",
+        "Checked exceptions must be declared or caught; unchecked (RuntimeException subclasses) need not be. Spring's @Transactional rolls back on unchecked exceptions by default, not on checked ones.",
+        "Optional is meant as a return type for 'maybe no value', not for fields or method parameters.",
+        "Streams are lazy: intermediate operations run only when a terminal operation is invoked, and a stream can be consumed once.",
+        "Generics are erased at runtime; List<String> and List<Integer> are the same class at runtime.",
+        "HashMap gives O(1) average get/put; since Java 8 a bucket with many collisions turns into a balanced tree, so the worst case is O(log n) instead of O(n).",
+        "ArrayList has O(1) random access and amortised O(1) append; LinkedList has O(n) access and is rarely the better choice in practice.",
+        "Sealed classes (Java 17) restrict which classes may extend them, which lets switch pattern matching be checked for exhaustiveness."
+      ]
+    },
+    "jvm": {
+      "name": "JVM and memory",
+      "facts": [
+        "Objects live on the heap; each thread has its own stack holding frames with local variables and references.",
+        "Garbage collection reclaims objects unreachable from GC roots (thread stacks, static fields, JNI references); reference cycles alone do not prevent collection.",
+        "G1 is the default collector on server-class JVMs since Java 9; ZGC targets very low pause times on large heaps.",
+        "A memory leak in Java usually means objects stay reachable unintentionally, e.g. growing static collections, unbounded caches, or listeners never removed.",
+        "OutOfMemoryError: Java heap space means the heap is exhausted; StackOverflowError usually means unbounded recursion.",
+        "-Xms and -Xmx set initial and maximum heap; in containers the JVM is container-aware and MaxRAMPercentage is often used instead of a fixed -Xmx."
+      ]
+    },
+    "concurrency": {
+      "name": "Java concurrency",
+      "facts": [
+        "volatile guarantees visibility and ordering of reads/writes to one variable, but not atomicity of compound actions like count++.",
+        "synchronized gives mutual exclusion and a happens-before edge between unlock and the next lock on the same monitor.",
+        "AtomicInteger/AtomicLong use compare-and-swap for lock-free atomic updates of a single value.",
+        "ConcurrentHashMap allows concurrent reads and fine-grained concurrent writes; compute/merge/putIfAbsent are atomic per key, while a separate get-then-put is not.",
+        "A deadlock needs mutual exclusion, hold-and-wait, no preemption and circular wait; acquiring locks in a consistent global order prevents it.",
+        "ExecutorService decouples task submission from thread management; always shut it down, and size pools for CPU-bound (about core count) vs IO-bound (more) work.",
+        "CompletableFuture composes async steps (thenApply, thenCompose, thenCombine, exceptionally); without an explicit executor it uses the common ForkJoinPool.",
+        "Virtual threads (final in Java 21) are cheap JVM-managed threads suited to blocking IO-heavy work; they do not make CPU-bound code faster.",
+        "Since Java 24 virtual threads no longer pin their carrier thread when blocking inside synchronized; on Java 21 that pinning was a known pitfall.",
+        "ThreadLocal values leak in thread pools if not removed, because pooled threads live on and carry the value to the next task."
+      ]
+    },
+    "spring-core": {
+      "name": "Spring and Spring Boot",
+      "facts": [
+        "Inversion of control: the Spring container creates beans and injects their dependencies; constructor injection is preferred because it allows final fields and easy testing.",
+        "The default bean scope is singleton (one instance per container); prototype creates a new instance per injection; request/session scopes exist in web apps.",
+        "@Transactional, @Async and @Cacheable work through proxies, so calling such a method from another method of the same class (self-invocation) bypasses the proxy and the annotation has no effect.",
+        "Transaction propagation REQUIRED (default) joins an existing transaction or starts one; REQUIRES_NEW suspends the current one and starts an independent one.",
+        "Spring Boot auto-configuration creates beans conditionally (@ConditionalOnClass, @ConditionalOnMissingBean) based on the classpath and properties; your own bean of the same type usually backs it off.",
+        "Profiles (@Profile, spring.profiles.active) select environment-specific beans and properties.",
+        "@RestControllerAdvice with @ExceptionHandler centralises mapping exceptions to HTTP responses.",
+        "Actuator exposes operational endpoints such as health, metrics and info; only health is exposed over HTTP by default.",
+        "RestClient (Spring 6.1+) is the modern synchronous HTTP client; WebClient is the reactive/non-blocking one; RestTemplate is in maintenance mode and slated for deprecation."
+      ]
+    },
+    "security": {
+      "name": "API security, OAuth2 and JWT",
+      "facts": [
+        "Authentication is proving who you are; authorization is deciding what you may do.",
+        "OAuth2 client credentials grant is for service-to-service calls with no user; authorization code (with PKCE) is for user-facing apps.",
+        "A JWT is signed, not encrypted, by default: anyone can read its claims, so no secrets go in it; the server must verify the signature, expiry (exp) and audience/issuer.",
+        "JWTs are hard to revoke before expiry, so access tokens are kept short-lived and refresh tokens are used to obtain new ones.",
+        "In Spring Security a resource server validates bearer tokens (http.oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))) and maps scopes/claims to authorities.",
+        "Common API vulnerabilities to name: broken object-level authorization (IDOR), injection, missing rate limiting, sensitive data in logs, and outdated dependencies with known CVEs.",
+        "Dependency vulnerabilities are found with tools like OWASP Dependency-Check, Snyk or Dependabot and fixed by upgrading or overriding the transitive version."
+      ]
+    },
+    "data-jpa": {
+      "name": "Databases and JPA",
+      "facts": [
+        "The N+1 problem: loading N parents and then lazily loading each one's children issues N extra queries; fix with fetch joins, @EntityGraph or batch fetching.",
+        "LazyInitializationException happens when a lazy association is accessed after the persistence context (transaction) has closed.",
+        "Optimistic locking uses a @Version column and fails the update if another transaction changed the row; pessimistic locking takes a DB lock up front.",
+        "Isolation levels from weakest to strongest: READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ, SERIALIZABLE; PostgreSQL defaults to READ COMMITTED.",
+        "An index speeds reads on the indexed columns at the cost of slower writes and extra storage; a composite index helps queries that filter on its leftmost columns.",
+        "DynamoDB access is designed around the partition key (and optional sort key); a Global Secondary Index adds another access pattern with eventually consistent reads; scans are expensive.",
+        "Hot partitions in DynamoDB come from a skewed partition key; spread load with high-cardinality keys or write sharding."
+      ]
+    },
+    "microservices": {
+      "name": "Microservices and messaging",
+      "facts": [
+        "An idempotent operation gives the same result if repeated; retries are only safe on idempotent endpoints or with an idempotency key.",
+        "Retries use exponential backoff with jitter and a cap, so a struggling dependency is not hammered by synchronised retries.",
+        "A circuit breaker stops calling a failing dependency for a while and fails fast (Resilience4j in Spring); a timeout must always be set on remote calls.",
+        "The saga pattern replaces a distributed transaction with a sequence of local transactions plus compensating actions on failure.",
+        "The transactional outbox pattern writes the business change and the event to the same database transaction, then a relay publishes the event, avoiding the dual-write problem.",
+        "Kafka orders messages only within a partition; messages with the same key go to the same partition, so the key choice decides ordering.",
+        "In a Kafka consumer group each partition is consumed by at most one consumer of the group, so consumers beyond the partition count sit idle.",
+        "Kafka delivery is at-least-once in typical setups, so consumers must be idempotent; exactly-once applies within Kafka transactions, not to arbitrary external side effects.",
+        "A dead-letter queue/topic holds messages that keep failing so they do not block the rest of the stream.",
+        "SQS is a queue (each message to one consumer); SNS is pub/sub fan-out; Kafka is a durable replayable log with consumer groups."
+      ]
+    },
+    "aws-serverless": {
+      "name": "AWS and serverless",
+      "facts": [
+        "A Lambda cold start is the extra latency of creating a new execution environment; Java cold starts are reduced with SnapStart, smaller packages and provisioned concurrency.",
+        "Lambda code outside the handler runs once per execution environment, so clients (DB, HTTP, SDK) are created there and reused across invocations.",
+        "API Gateway handles routing, auth (Cognito, Lambda authorizers, IAM), throttling and request validation in front of Lambdas or services.",
+        "AWS Glue runs serverless Spark/Python ETL jobs, typically for batch transforms between S3 and data stores.",
+        "IAM follows least privilege: a function's role should allow only the actions and resources it needs."
+      ]
+    },
+    "testing": {
+      "name": "Testing",
+      "facts": [
+        "Unit tests isolate one class with its dependencies mocked (Mockito); integration tests exercise real wiring, database or HTTP.",
+        "Testcontainers starts real dependencies (PostgreSQL, Kafka, LocalStack) in Docker for integration tests.",
+        "Spring test slices like @WebMvcTest and @DataJpaTest load only part of the context, which is faster than @SpringBootTest.",
+        "Mock what you do not own sparingly; prefer verifying outcomes over verifying every interaction.",
+        "Contract tests (e.g. Spring Cloud Contract, Pact) catch breaking API changes between services before deployment."
+      ]
+    },
+    "system-design": {
+      "name": "System design",
+      "facts": [
+        "A good structure: clarify functional and non-functional requirements, estimate scale, define the API and data model, draw the high-level design, then deep-dive bottlenecks and trade-offs.",
+        "Horizontal scaling adds instances behind a load balancer and needs stateless services; state moves to databases, caches or sticky sessions.",
+        "Cache-aside: the app reads the cache, falls back to the database on a miss and populates the cache; the hard parts are invalidation and TTLs.",
+        "CAP: during a network partition a system must choose between consistency and availability; many systems choose availability with eventual consistency.",
+        "Sharding splits data across nodes by a key; a bad key causes hot shards, and cross-shard queries become expensive.",
+        "Rate limiting (token bucket or sliding window) protects services; it is usually enforced at the gateway.",
+        "Asynchronous processing through a queue smooths traffic spikes and decouples producers from slow consumers.",
+        "Observability rests on logs, metrics and traces; a correlation/trace ID propagated across services ties one request together."
+      ]
+    }
+  }
+}

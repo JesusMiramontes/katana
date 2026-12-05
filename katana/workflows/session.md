@@ -133,6 +133,10 @@ State which `matched_by` rule fired (`list`, `url`, `slug`, `pattern`, or `title
 
   (D-24). The agent never writes; only the orchestrator calls `upsert`, and only after approval.
 
+  When the miss came from a list reference (`blind75 #N`), the query result also carries `slug`,
+  `list`, `index` and `suggested_pattern`. Pass all four to the builder so the draft uses that
+  exact slug, `"lists": { "<list>": <index> }`, and the suggested pattern first in `patterns`.
+
 **Stated once here and not restated at every site below: the slug and pattern carried by every
 per-problem append come from `session resume`, never from memory** (house rule 3).
 
