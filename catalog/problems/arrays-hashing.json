@@ -6,12 +6,20 @@
       "slug": "two-sum",
       "title": "Two Sum",
       "difficulty": "easy",
-      "patterns": ["arrays-hashing"],
-      "lists": { "blind75": 1 },
+      "patterns": [
+        "arrays-hashing"
+      ],
+      "lists": {
+        "blind75": 1
+      },
       "url": "https://leetcode.com/problems/two-sum/",
       "restatement": "Given an integer array and a target value, return the indices of the two elements that add up to the target. Exactly one such pair exists, and a single element may not be used twice.",
       "signature": "int[] twoSum(int[] nums, int target)",
-      "constraints": ["2 <= nums.length <= 10^4", "-10^9 <= nums[i] <= 10^9", "exactly one valid answer exists"],
+      "constraints": [
+        "2 <= nums.length <= 10^4",
+        "-10^9 <= nums[i] <= 10^9",
+        "exactly one valid answer exists"
+      ],
       "optimal_time": "O(n)",
       "optimal_space": "O(n)",
       "required_edge_cases": [
@@ -25,6 +33,40 @@
         "nested loops, O(n^2) - correct but not optimal",
         "sorting then two pointers - loses the original indices the problem asks for",
         "building the full hash map before scanning - allows an element to pair with itself"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-10-08"
+    },
+    "valid-anagram": {
+      "slug": "valid-anagram",
+      "title": "Valid Anagram",
+      "difficulty": "easy",
+      "patterns": [
+        "arrays-hashing"
+      ],
+      "lists": {
+        "blind75": 2
+      },
+      "url": "https://leetcode.com/problems/valid-anagram/",
+      "restatement": "Given two strings, determine whether the second can be formed by rearranging all of the first string's characters — i.e., whether the two strings are anagrams of each other.",
+      "signature": "boolean isAnagram(String s, String t)",
+      "constraints": [
+        "1 <= s.length, t.length <= 5 * 10^4",
+        "s and t consist of lowercase English letters"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "different-length strings",
+        "single-character strings",
+        "strings with repeated/duplicate characters",
+        "identical strings (trivial anagram of itself)",
+        "same character set but different counts (decoy, e.g. \"aabb\" vs \"abbb\")"
+      ],
+      "common_wrong_approaches": [
+        "sort both strings and compare for equality - correct but O(n log n), dominated by the sort when a single O(n) counting pass suffices",
+        "compare the two strings as character sets (e.g. via two HashSets) - incorrect, not just slow: it ignores frequency, so \"aab\" vs \"abb\" would be wrongly judged an anagram",
+        "build two separate full frequency HashMaps and compare them for equality - correct but double the bookkeeping of incrementing one map for s and decrementing the same map for t, then checking all-zero"
       ],
       "curated_by": "user-approved",
       "curated_at": "2026-10-08"
