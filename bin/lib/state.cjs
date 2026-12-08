@@ -356,7 +356,7 @@ function cmdStateRead(args, raw) {
   }
 
   if (hasDue) {
-    core.output({ due: [], note: 'retry scheduling lands in Phase 3 (MAST-07)' }, raw);
+    core.output(computeDue(), raw);
     return;
   }
 
@@ -382,11 +382,38 @@ function cmdStateRead(args, raw) {
     if (snapshot && snapshot.patterns) {
       const out = {};
       for (const [pattern, data] of Object.entries(snapshot.patterns)) {
+        if (/^backend-/.test(pattern)) {
+          // BACK-03: no band/recall_band projected for a backend-* pattern — only
+          // the pre-existing four fields, same shape as before Phase 3.
+          out[pattern] = {
+            problems_seen: data.problems_seen,
+            problems_solved_unaided: data.problems_solved_unaided,
+            avg_hint_depth: data.avg_hint_depth,
+            last_touched: data.last_touched,
+          };
+          continue;
+        }
+
+        const days = daysSince(data.last_touched);
+        const decayedScore = (data.score ?? 0) - stalenessDecay(days);
+        let band = scoreToBand(decayedScore, data.obs_solve || 0);
+        const uncappedBand = band;
+        band = applyInterviewCap(band, data.last_interview, data.last_successful_attempt_ts);
+        const interviewCapped = band !== uncappedBand;
+
+        const recallBand = scoreToBand(data.recall_score ?? 0, data.obs_recall || 0);
+
         out[pattern] = {
           problems_seen: data.problems_seen,
           problems_solved_unaided: data.problems_solved_unaided,
           avg_hint_depth: data.avg_hint_depth,
           last_touched: data.last_touched,
+          band,
+          obs_solve: data.obs_solve || 0,
+          recall_band: recallBand,
+          obs_recall: data.obs_recall || 0,
+          evidence: data.evidence || [],
+          interview_capped: interviewCapped,
         };
       }
       core.output(out, raw);
@@ -395,6 +422,103 @@ function cmdStateRead(args, raw) {
     core.output({}, raw);
     return;
   }
+}
+
+// ─── Mastery read-time helpers (MAST-07/08/09/10, INT-05) ──────────────────────
+
+function daysSince(isoTs) {
+  if (!isoTs) return Infinity;
+  const ms = Date.now() - new Date(isoTs).getTime();
+  return ms / (1000 * 60 * 60 * 24);
+}
+
+/**
+ * state read --due: a weighted-random single-pattern recommendation over the full
+ * DSA pattern universe (catalog/patterns.json — never backend-*), restricted to
+ * one pattern during acquisition (MAST-09/MAST-10) and otherwise biased, never
+ * determined, by band/staleness/interview-collapse (MAST-08).
+ */
+function computeDue() {
+  const catalog = core.readJson(paths.catalogPatternsPath(), { patterns: {} });
+  const universe = Object.keys(catalog.patterns || {});
+
+  const snapshot = core.readJson(paths.masteryPath(), null);
+  const masteryPatterns = (snapshot && snapshot.patterns) || {};
+
+  const perPattern = {};
+  for (const pat of universe) {
+    const data = masteryPatterns[pat];
+    if (!data) {
+      perPattern[pat] = { obsSolve: 0, band: 'unseen', daysSinceLastTouched: Infinity, interviewCapped: false };
+      continue;
+    }
+    const days = daysSince(data.last_touched);
+    const decayedScore = (data.score ?? 0) - stalenessDecay(days);
+    let band = scoreToBand(decayedScore, data.obs_solve || 0);
+    const uncappedBand = band;
+    band = applyInterviewCap(band, data.last_interview, data.last_successful_attempt_ts);
+    perPattern[pat] = {
+      obsSolve: data.obs_solve || 0,
+      band,
+      daysSinceLastTouched: days,
+      interviewCapped: band !== uncappedBand,
+    };
+  }
+
+  // Acquisition: the pattern with the most recent last_touched among those with
+  // 0 < obs_solve < 3 — blocked practice, restricted to this one pattern.
+  let acquisitionPattern = null;
+  let acquisitionMostRecentDays = Infinity;
+  for (const pat of universe) {
+    const p = perPattern[pat];
+    if (p.obsSolve > 0 && p.obsSolve < 3 && p.daysSinceLastTouched < acquisitionMostRecentDays) {
+      acquisitionPattern = pat;
+      acquisitionMostRecentDays = p.daysSinceLastTouched;
+    }
+  }
+
+  if (acquisitionPattern) {
+    const p = perPattern[acquisitionPattern];
+    return {
+      pattern: acquisitionPattern,
+      reason: `continuing ${acquisitionPattern}, still inside the first three observations`,
+      acquisition: true,
+      obs_solve: p.obsSolve,
+      band: p.band,
+      withhold_label: false,
+      candidates: [{ pattern: acquisitionPattern, weight: 1 }],
+    };
+  }
+
+  const candidates = universe.map((pat) => {
+    const p = perPattern[pat];
+    const weight = selectionWeight(p.band, p.daysSinceLastTouched, p.interviewCapped);
+    return { pat, p, weight };
+  });
+
+  const winnerId = weightedRandomPick(candidates.map((c) => ({ id: c.pat, weight: c.weight })));
+  const winner = candidates.find((c) => c.pat === winnerId);
+
+  // Reason = whichever term dominated the winner's own weight.
+  const bandTerm = BAND_WEIGHT[winner.p.band] ?? BAND_WEIGHT.unseen;
+  const stalenessTerm = Math.min(3, (winner.p.daysSinceLastTouched || 0) / 14);
+  const collapseTerm = winner.p.interviewCapped ? 2 : 0;
+  let reason = 'lowest band';
+  if (collapseTerm >= bandTerm && collapseTerm >= stalenessTerm && collapseTerm > 0) {
+    reason = 're-proving after an interview collapse';
+  } else if (stalenessTerm >= bandTerm && stalenessTerm > 0) {
+    reason = 'longest untouched';
+  }
+
+  return {
+    pattern: winnerId,
+    reason,
+    acquisition: winner.p.obsSolve < 3,
+    obs_solve: winner.p.obsSolve,
+    band: winner.p.band,
+    withhold_label: winner.p.obsSolve >= 3,
+    candidates: candidates.map((c) => ({ pattern: c.pat, weight: c.weight })),
+  };
 }
 
 // ─── state recompute ────────────────────────────────────────────────────────────
@@ -424,6 +548,13 @@ function cmdStateRecompute(raw) {
             quiz_asked: 0,
             quiz_correct: 0,
             last_quizzed_at: null,
+            // Mastery-engine accumulators (Phase 3) — ordered event capture for the
+            // EWMA folds below, plus the interview-collapse and evidence tracking.
+            attemptEvents: [],
+            quizEvents: [],
+            lastInterview: null,
+            lastSuccessfulAttemptTs: null,
+            evidence: [],
           };
         }
         const pt = patterns[pat];
@@ -439,6 +570,24 @@ function cmdStateRecompute(raw) {
           pt.quiz_asked += e.asked || 0;
           pt.quiz_correct += e.correct || 0;
           pt.last_quizzed_at = e.ts;
+        }
+        if (e.event === 'attempt_finished') {
+          pt.attemptEvents.push({ ts: e.ts, outcome: e.outcome, max_hint_depth: e.max_hint_depth });
+          if (e.outcome === 'solved_unaided' || e.outcome === 'solved_with_hints') {
+            pt.lastSuccessfulAttemptTs = e.ts;
+          }
+          if (e.problem) {
+            pt.evidence.push({ problem: e.problem, outcome: e.outcome });
+            if (pt.evidence.length > 3) pt.evidence.shift();
+          }
+        }
+        if (e.event === 'quiz_graded') {
+          pt.quizEvents.push({ ts: e.ts, asked: e.asked, correct: e.correct, free_recall: e.free_recall });
+        }
+        if (e.event === 'interview_scored') {
+          if (!pt.lastInterview || e.ts > pt.lastInterview.ts) {
+            pt.lastInterview = { ts: e.ts, signal: e.signal, verdict: e.verdict };
+          }
         }
         if (!pt.last_touched || e.ts > pt.last_touched) {
           pt.last_touched = e.ts;
@@ -457,6 +606,24 @@ function cmdStateRecompute(raw) {
     const quizAccuracy = pt.quiz_asked > 0
       ? Math.round((pt.quiz_correct / pt.quiz_asked) * 100) / 100
       : null;
+
+    // BACK-03: a backend-* pattern never gets a score/band — the EWMA folds below
+    // are skipped entirely for it, but the pre-existing fields above are still
+    // projected unchanged so the existing "backend quiz events land under their
+    // own backend-* pattern key" test keeps passing.
+    const isBackend = /^backend-/.test(pat);
+    let score = null, obsSolve = 0, recallScore = null, obsRecall = 0;
+    if (!isBackend) {
+      for (const e of pt.attemptEvents) {
+        score = ewmaUpdate(score ?? 0, obsSolve, performanceValue(e));
+        obsSolve += 1;
+      }
+      for (const e of pt.quizEvents) {
+        recallScore = ewmaUpdate(recallScore ?? 0, obsRecall, recallPerformanceValue(e));
+        obsRecall += 1;
+      }
+    }
+
     patternsOut[pat] = {
       problems_seen: pt.problems_seen.size,
       problems_solved_unaided: pt.problems_solved_unaided.size,
@@ -467,9 +634,15 @@ function cmdStateRecompute(raw) {
       quiz_correct: pt.quiz_correct,
       quiz_accuracy: quizAccuracy,
       last_quizzed_at: pt.last_quizzed_at,
-      mastery: null,
-      band: null,
-      _band_note: 'computed in Phase 3 (MAST-04/05)',
+      // Band is never stored here — MAST-07 requires it be computed read-time only.
+      score: isBackend ? null : score,
+      obs_solve: isBackend ? 0 : obsSolve,
+      recall_score: isBackend ? null : recallScore,
+      obs_recall: isBackend ? 0 : obsRecall,
+      evidence: isBackend ? [] : pt.evidence,
+      last_interview: isBackend ? null : pt.lastInterview,
+      last_successful_attempt_ts: isBackend ? null : pt.lastSuccessfulAttemptTs,
+      _excluded: isBackend ? 'backend-pattern (BACK-03)' : undefined,
     };
   }
 
