@@ -26,6 +26,8 @@
         "strictly decreasing prices (best answer is 0)",
         "strictly increasing prices",
         "the minimum price occurs after a higher decoy peak later reversed",
+        "the global minimum reappears later in the array after an intervening higher decoy, so the best profit requires re-anchoring to the later occurrence, not the first",
+        "the minimum oscillates (repeats at multiple points with higher prices between occurrences), so a running minimum that only ever decreases must still track the true minimum at every step",
         "all prices equal"
       ],
       "common_wrong_approaches": [
@@ -33,7 +35,7 @@
         "track the maximum price seen so far instead of the minimum - sells before buying, producing a profit computed against the wrong reference day"
       ],
       "curated_by": "user-approved",
-      "curated_at": "2026-12-07"
+      "curated_at": "2026-12-08"
     },
     "longest-substring-without-repeating-characters": {
       "slug": "longest-substring-without-repeating-characters",
