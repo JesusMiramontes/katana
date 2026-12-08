@@ -558,6 +558,16 @@ Report the four counts (`tests`, `failures`, `errors`, `skipped`) and `first_fai
 If `java_warning` is present, relay it once and point at `/katana-setup`; do not let it block the
 rest of this step.
 
+On any failure, report only the failing input, the expected vs. actual output, and optionally
+a trace of intermediate values -- including when the failing test is one the user added
+themselves, not just the scaffolded ones. Naming the root cause or the fix is hint content
+(rung 3, sketch-the-approach, or higher per hint-ladder.md) and must clear the same
+`hint can-raise` / `hint raise` gate as an on-request hint, even though the trigger here is a
+failing test rather than an explicit "give me a hint." If the user then asks why it failed or
+what is wrong, treat that exactly as `S6_HINT` step 4 treats a plain-English escalation ask:
+read hint-ladder.md, run `hint can-raise`, and honor its answer before saying anything past the
+mechanical result above.
+
 **The complexity tail — runs only on a `PASS`.** On `FAIL` or `NOT-VERIFIED` skip straight to the
 existing routing below; there is no point stating the complexity of code that does not work. On
 `PASS`, before appending `test_run`, work through these six steps in exactly this order — **the
@@ -920,4 +930,7 @@ Each line names its source.
   of showing the corrected snippet (`S8_REVIEW`'s coaching sub-step).
 - Letting `S8_REVIEW`'s coaching paragraph change the `dimensions` values recorded in
   `review_recorded` — the levels are the reviewer's, unchanged by the coaching that follows them.
+- Naming the root cause or the fix for a failing test -- including a user-added test --
+  without running `hint can-raise` first; a diagnosis is hint content like any other and must
+  clear the same gate (HINT-03/D-16).
 </anti_patterns>

@@ -50,11 +50,16 @@ Katana's ladder is written entirely in the second, measured-stable form.
    be emitted; the gate, the declare-before-emit order, and the jump mechanics are unchanged
    (D-16/D-17/D-18).
 4. **Interpret escalation in plain English, then ask the gate.** The user says "more", "I'm
-   stuck", "give me something", "what pattern is this". Run
-   `node bin/katana-tools.cjs hint can-raise --problem <slug>`. When `allowed` is true, run
-   `node bin/katana-tools.cjs hint raise --problem <slug>`. When it is false, relay the returned
-   `reason` as coaching — it already names the missing evidence — and stay at the current rung.
-   The gate belongs to the script; honour its answer (D-16).
+   stuck", "give me something", "what pattern is this" -- or asks why a failing test failed
+   ("why did this fail", "what's wrong with it"), including a test the user wrote themselves,
+   not only the scaffolded ones. Naming the root cause or the fix is rung-3
+   (sketch-the-approach) content or higher, exactly like any other hint, so it goes through
+   the same gate: run `node bin/katana-tools.cjs hint can-raise --problem <slug>`. When `allowed`
+   is true, run `node bin/katana-tools.cjs hint raise --problem <slug>`. When it is false, relay
+   the returned `reason` as coaching — it already names the missing evidence — and stay at
+   the current rung, reporting only the mechanical failure (failing input, expected vs.
+   actual, optionally a trace of intermediate values) rather than the diagnosis. The gate
+   belongs to the script; honour its answer (D-16).
 5. **Re-read this file at every rung change** (HINT-05). Immediately after a successful
    `hint raise`, read `katana/references/hint-ladder.md` again before composing the hint. This
    re-injection is the countermeasure to instruction decay across a 30-to-80-turn session —
