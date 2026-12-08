@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "pattern": "two-pointers",
+  "problems": {
+    "valid-palindrome": {
+      "slug": "valid-palindrome",
+      "title": "Valid Palindrome",
+      "difficulty": "easy",
+      "patterns": [
+        "two-pointers"
+      ],
+      "lists": {
+        "blind75": 9
+      },
+      "url": "https://leetcode.com/problems/valid-palindrome/",
+      "restatement": "Given a string, determine whether it reads the same forwards and backwards once non-alphanumeric characters are removed and case is ignored.",
+      "signature": "boolean isPalindrome(String s)",
+      "constraints": [
+        "1 <= s.length <= 2 * 10^5",
+        "s consists of printable ASCII characters"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "string that becomes empty after removing non-alphanumeric characters",
+        "string made up only of non-alphanumeric characters",
+        "single character",
+        "mixed-case palindrome",
+        "a near-palindrome that differs by exactly one character (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "strip non-alphanumeric characters into a new string, reverse it, and compare, O(n) time but O(n) extra space when two pointers achieve O(1)",
+        "lowercase and reverse-compare the raw string without filtering non-alphanumeric characters first - wrong on any input containing punctuation or spaces"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "3sum": {
+      "slug": "3sum",
+      "title": "3Sum",
+      "difficulty": "medium",
+      "patterns": [
+        "two-pointers"
+      ],
+      "lists": {
+        "blind75": 10
+      },
+      "url": "https://leetcode.com/problems/3sum/",
+      "restatement": "Given an integer array, return all unique triplets of elements that sum to zero.",
+      "signature": "List<List<Integer>> threeSum(int[] nums)",
+      "constraints": [
+        "3 <= nums.length <= 3000",
+        "-10^5 <= nums[i] <= 10^5",
+        "the output must not contain duplicate triplets"
+      ],
+      "optimal_time": "O(n^2)",
+      "optimal_space": "O(1) extra, excluding the output (Arrays.sort on int[] uses O(log n) stack)",
+      "required_edge_cases": [
+        "array of all zeros",
+        "array with no valid triplet",
+        "duplicate values that could otherwise produce duplicate triplets",
+        "array mixing large positive and negative values",
+        "exactly three elements"
+      ],
+      "common_wrong_approaches": [
+        "three nested loops over every triple, O(n^3) - correct but far from optimal",
+        "sort then, for each fixed first element, nested-loop the remaining pair instead of a two-pointer scan - at best no better than O(n^2 log n) and does not naturally skip duplicate triplets"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "container-with-most-water": {
+      "slug": "container-with-most-water",
+      "title": "Container With Most Water",
+      "difficulty": "medium",
+      "patterns": [
+        "two-pointers"
+      ],
+      "lists": {
+        "blind75": 11
+      },
+      "url": "https://leetcode.com/problems/container-with-most-water/",
+      "restatement": "Given the heights of vertical lines at each index, find two lines that together with the x-axis form the container holding the most water.",
+      "signature": "int maxArea(int[] height)",
+      "constraints": [
+        "2 <= height.length <= 10^5",
+        "0 <= height[i] <= 10^4"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "exactly two elements",
+        "all heights equal",
+        "a very tall line in the middle that still doesn't win (decoy)",
+        "strictly increasing heights",
+        "strictly decreasing heights"
+      ],
+      "common_wrong_approaches": [
+        "check every pair of lines, O(n^2) - correct but not optimal",
+        "always move the pointer at the taller line hoping to find an even taller partner - wrong, because the shorter line is what bounds the area, so moving the taller pointer can only ever lose area"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}

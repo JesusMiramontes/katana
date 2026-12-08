@@ -70,6 +70,208 @@
       ],
       "curated_by": "user-approved",
       "curated_at": "2026-10-08"
+    },
+    "contains-duplicate": {
+      "slug": "contains-duplicate",
+      "title": "Contains Duplicate",
+      "difficulty": "easy",
+      "patterns": [
+        "arrays-hashing"
+      ],
+      "lists": {
+        "blind75": 3
+      },
+      "url": "https://leetcode.com/problems/contains-duplicate/",
+      "restatement": "Given an integer array, determine whether any value appears more than once.",
+      "signature": "boolean containsDuplicate(int[] nums)",
+      "constraints": [
+        "1 <= nums.length <= 10^5",
+        "-10^9 <= nums[i] <= 10^9"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(n)",
+      "required_edge_cases": [
+        "single-element array (no duplicate is possible)",
+        "all elements identical",
+        "duplicates only at the two ends of the array",
+        "negative numbers duplicated",
+        "a large array with no duplicates at all (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "nested loops comparing every pair, O(n^2) - correct but not optimal",
+        "sort then scan for adjacent equal elements, O(n log n) - correct but dominated by the sort when a hash set gives O(n)"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "group-anagrams": {
+      "slug": "group-anagrams",
+      "title": "Group Anagrams",
+      "difficulty": "medium",
+      "patterns": [
+        "arrays-hashing"
+      ],
+      "lists": {
+        "blind75": 4
+      },
+      "url": "https://leetcode.com/problems/group-anagrams/",
+      "restatement": "Given a list of strings, group the ones that are anagrams of each other into their own sublists.",
+      "signature": "List<List<String>> groupAnagrams(String[] strs)",
+      "constraints": [
+        "1 <= strs.length <= 10^4",
+        "0 <= strs[i].length <= 100",
+        "strs[i] consists of lowercase English letters"
+      ],
+      "optimal_time": "O(n*k) where k is the max string length",
+      "optimal_space": "O(n*k)",
+      "required_edge_cases": [
+        "an empty string in the input",
+        "a single string",
+        "strings of different lengths that are not anagrams",
+        "all strings identical",
+        "anagrams that look different because of character ordering (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "sort each string and use it as the map key, O(n*k log k) - correct but dominated by the per-string sort when a 26-count signature key gives O(n*k)",
+        "compare every pair of strings directly for the anagram property, O(n^2*k)"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "top-k-frequent-elements": {
+      "slug": "top-k-frequent-elements",
+      "title": "Top K Frequent Elements",
+      "difficulty": "medium",
+      "patterns": [
+        "arrays-hashing"
+      ],
+      "lists": {
+        "blind75": 5
+      },
+      "url": "https://leetcode.com/problems/top-k-frequent-elements/",
+      "restatement": "Given an integer array, return the k most frequently occurring elements, in any order.",
+      "signature": "int[] topKFrequent(int[] nums, int k)",
+      "constraints": [
+        "1 <= nums.length <= 10^5",
+        "k is between 1 and the number of distinct elements",
+        "the answer is guaranteed to be unique"
+      ],
+      "optimal_time": "O(n) via bucket sort on frequency",
+      "optimal_space": "O(n)",
+      "required_edge_cases": [
+        "k equal to the number of distinct elements (return all of them)",
+        "a single-element array",
+        "all elements sharing the same frequency",
+        "one element with a much higher frequency than the rest (decoy)",
+        "k = 1"
+      ],
+      "common_wrong_approaches": [
+        "sort all elements by frequency and take the top k, O(n log n) - dominated by the sort when bucket sort gives O(n)",
+        "use a min-heap of size k, O(n log k) - correct but not the true optimum a frequency-bucket array achieves"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "product-of-array-except-self": {
+      "slug": "product-of-array-except-self",
+      "title": "Product of Array Except Self",
+      "difficulty": "medium",
+      "patterns": [
+        "arrays-hashing"
+      ],
+      "lists": {
+        "blind75": 6
+      },
+      "url": "https://leetcode.com/problems/product-of-array-except-self/",
+      "restatement": "Given an integer array, return a new array where each index holds the product of every other element, without using division.",
+      "signature": "int[] productExceptSelf(int[] nums)",
+      "constraints": [
+        "2 <= nums.length <= 10^5",
+        "-30 <= nums[i] <= 30",
+        "the product of any prefix or suffix fits in a 32-bit integer"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1) extra, excluding the output array",
+      "required_edge_cases": [
+        "array contains exactly one zero",
+        "array contains two or more zeros",
+        "array with negative numbers",
+        "exactly two elements",
+        "all elements equal (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "compute the total product then divide by nums[i] for each index - breaks whenever any element is zero, and division is explicitly disallowed",
+        "a nested loop recomputing the product of all other elements for each index, O(n^2)"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "encode-and-decode-strings": {
+      "slug": "encode-and-decode-strings",
+      "title": "Encode and Decode Strings",
+      "difficulty": "medium",
+      "patterns": [
+        "arrays-hashing"
+      ],
+      "lists": {
+        "blind75": 7
+      },
+      "url": "https://leetcode.com/problems/encode-and-decode-strings/",
+      "restatement": "Design an encode function that joins a list of strings into one string, and a decode function that recovers the exact original list, even if the strings contain arbitrary characters including delimiters.",
+      "signature": "String encode(List<String> strs) / List<String> decode(String s)",
+      "constraints": [
+        "0 <= strs.length <= 200",
+        "0 <= strs[i].length <= 200",
+        "strs[i] may contain any character, including digits and delimiter-like characters"
+      ],
+      "optimal_time": "O(total characters) for encode and decode",
+      "optimal_space": "O(total characters)",
+      "required_edge_cases": [
+        "an empty list of strings",
+        "a list containing only empty strings",
+        "a string that itself contains a digit followed by a delimiter-like character",
+        "a single string",
+        "strings whose lengths could be confused with a length-prefix digit (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "join strings with a fixed delimiter such as a comma - breaks the moment any input string contains that delimiter",
+        "join with a rare character chosen to probably not appear in input - not length-prefixed, so it is still unsafe and does not actually satisfy 'any character' inputs"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "longest-consecutive-sequence": {
+      "slug": "longest-consecutive-sequence",
+      "title": "Longest Consecutive Sequence",
+      "difficulty": "medium",
+      "patterns": [
+        "arrays-hashing"
+      ],
+      "lists": {
+        "blind75": 8
+      },
+      "url": "https://leetcode.com/problems/longest-consecutive-sequence/",
+      "restatement": "Given an unsorted integer array, find the length of the longest run of consecutive integers it contains.",
+      "signature": "int longestConsecutive(int[] nums)",
+      "constraints": [
+        "0 <= nums.length <= 10^5",
+        "-10^9 <= nums[i] <= 10^9"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(n)",
+      "required_edge_cases": [
+        "empty array",
+        "single element",
+        "all elements identical (longest run is 1)",
+        "duplicates mixed into an otherwise-real run",
+        "a negative-number run (decoy: easy to mishandle sign)"
+      ],
+      "common_wrong_approaches": [
+        "sort the array then scan for consecutive runs, O(n log n) - dominated by the sort when a hash-set approach gives O(n)",
+        "for every number, walk num+1, num+2, ... without first checking that num-1 is absent - degrades to O(n^2) because the same run gets re-walked from every one of its members"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
     }
   }
 }
