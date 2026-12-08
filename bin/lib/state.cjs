@@ -189,6 +189,14 @@ function cmdStateAppend(args, raw) {
 
 const OUTCOME_RANK = { abandoned: 0, revealed: 1, solved_with_hints: 2, solved_unaided: 3 };
 
+// ─── Mastery engine constants (MAST-04..12, INT-05, Phase 3) ───────────────────
+
+const K = 0.35; // EWMA responsiveness — MAST-04's "decaying weight" is intrinsic to this formula
+const BAND_ORDER = Object.freeze(['unseen', 'attempted', 'guided', 'independent', 'durable']);
+const BAND_WEIGHT = Object.freeze({ unseen: 5, attempted: 4, guided: 3, independent: 2, durable: 1 });
+const COLLAPSE_SIGNALS = new Set(['lean_no', 'no_hire']);
+const COLLAPSE_VERDICTS = new Set(['FAIL', 'NOT-VERIFIED']);
+
 function emptyProblemAcc() {
   return {
     title: null,
@@ -255,6 +263,76 @@ function foldProblemEvent(acc, e) {
   }
 
   return acc;
+}
+
+// ─── Mastery engine pure functions (MAST-04..12, INT-05, Phase 3) ──────────────
+//
+// Exported individually for direct unit-testing, same precedent as foldProblemEvent above.
+// None of these ever call core.error() — they operate on historical data and must always
+// complete and produce a safe-defaulted value, even for a missing/malformed payload field.
+
+function performanceValue(e) {
+  if (e.outcome === 'solved_unaided') return 100;
+  if (e.outcome === 'solved_with_hints') return Math.max(25, 100 - 15 * (e.max_hint_depth || 5));
+  if (e.outcome === 'revealed') return 15;
+  return 0; // abandoned (or any other/unknown outcome)
+}
+
+function recallPerformanceValue(e) {
+  if (e.asked > 0) return Math.round((e.correct / e.asked) * 100);
+  if (e.free_recall === 'pass') return 100;
+  if (e.free_recall === 'partial') return 50;
+  if (e.free_recall === 'fail') return 0;
+  return 0;
+}
+
+function ewmaUpdate(prevScore, prevCount, value) {
+  if (prevCount === 0) return value; // first observation: initialize, don't dilute against 0
+  return prevScore + K * (value - prevScore);
+}
+
+function scoreToBand(score, obsCount) {
+  if (obsCount === 0) return 'unseen';
+  if (obsCount < 3) return 'attempted'; // MAST-06 floor
+  if (score >= 80) return 'durable';
+  if (score >= 60) return 'independent';
+  if (score >= 35) return 'guided';
+  return 'attempted';
+}
+
+function stalenessDecay(daysSinceLastTouched) {
+  const GRACE_DAYS = 14;
+  const MAX_DECAY = 30; // points, out of a 0-100 score
+  if (daysSinceLastTouched <= GRACE_DAYS) return 0;
+  return Math.min(MAX_DECAY, (daysSinceLastTouched - GRACE_DAYS) * 1.2);
+}
+
+function applyInterviewCap(band, lastInterview, lastSuccessfulAttemptTs) {
+  if (!lastInterview) return band;
+  const collapsed = COLLAPSE_SIGNALS.has(lastInterview.signal)
+    || COLLAPSE_VERDICTS.has(lastInterview.verdict);
+  if (!collapsed) return band;
+  // A later successful attempt supersedes the collapse and lifts the cap automatically.
+  if (lastSuccessfulAttemptTs && lastSuccessfulAttemptTs > lastInterview.ts) return band;
+
+  const capped = Math.max(BAND_ORDER.indexOf('attempted'), BAND_ORDER.indexOf(band) - 1);
+  return BAND_ORDER[capped];
+}
+
+function selectionWeight(band, daysSinceLastTouched, interviewCapped) {
+  let w = BAND_WEIGHT[band] ?? BAND_WEIGHT.unseen;
+  w += Math.min(3, (daysSinceLastTouched || 0) / 14); // staleness bonus, capped
+  if (interviewCapped) w += 2; // prioritize re-proving after a collapse
+  return w;
+}
+
+function weightedRandomPick(candidates) {
+  const total = candidates.reduce((s, c) => s + c.weight, 0);
+  let r = Math.random() * total;
+  for (const c of candidates) {
+    if ((r -= c.weight) <= 0) return c.id;
+  }
+  return candidates[candidates.length - 1].id;
 }
 
 // ─── state read ────────────────────────────────────────────────────────────────
@@ -452,4 +530,13 @@ module.exports = {
   // asserted equal mechanically — see the block comment above foldProblemEvent.
   foldProblemEvent,
   emptyProblemAcc,
+  // Exported individually for direct unit-testing, same precedent as foldProblemEvent above.
+  performanceValue,
+  recallPerformanceValue,
+  ewmaUpdate,
+  scoreToBand,
+  stalenessDecay,
+  applyInterviewCap,
+  selectionWeight,
+  weightedRandomPick,
 };
