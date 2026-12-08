@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "pattern": "math-geometry",
+  "problems": {
+    "rotate-image": {
+      "slug": "rotate-image",
+      "title": "Rotate Image",
+      "difficulty": "medium",
+      "patterns": [
+        "math-geometry"
+      ],
+      "lists": {
+        "blind75": 68
+      },
+      "url": "https://leetcode.com/problems/rotate-image/",
+      "restatement": "Given an n x n matrix representing an image, rotate it by 90 degrees clockwise in place, without allocating another matrix.",
+      "signature": "void rotate(int[][] matrix)",
+      "constraints": [
+        "1 <= n <= 20",
+        "-1000 <= matrix[i][j] <= 1000"
+      ],
+      "optimal_time": "O(n^2)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "1x1 matrix (unchanged after rotation)",
+        "2x2 matrix",
+        "odd-sized matrix, where the center element must stay in place",
+        "even-sized matrix",
+        "a matrix that looks the same after rotation purely by coincidence of its values (decoy: must still perform the actual rotation logic, not just compare before/after)"
+      ],
+      "common_wrong_approaches": [
+        "build a brand-new rotated matrix and copy it back over the original, O(n^2) time but O(n^2) extra space when transpose-then-reverse-rows achieves the rotation truly in place with O(1) extra space",
+        "rotate by only reversing rows or only transposing, without doing both steps (transpose, then reverse each row) - produces a reflection or the wrong rotation direction instead of a clean 90-degree clockwise rotation"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "spiral-matrix": {
+      "slug": "spiral-matrix",
+      "title": "Spiral Matrix",
+      "difficulty": "medium",
+      "patterns": [
+        "math-geometry"
+      ],
+      "lists": {
+        "blind75": 69
+      },
+      "url": "https://leetcode.com/problems/spiral-matrix/",
+      "restatement": "Given an m x n matrix, return all of its elements in spiral order, starting from the top-left and winding inward.",
+      "signature": "List<Integer> spiralOrder(int[][] matrix)",
+      "constraints": [
+        "1 <= m, n <= 10",
+        "-100 <= matrix[i][j] <= 100"
+      ],
+      "optimal_time": "O(m * n)",
+      "optimal_space": "O(1) extra beyond the output list",
+      "required_edge_cases": [
+        "single row matrix",
+        "single column matrix",
+        "single element matrix (1x1)",
+        "a square matrix with an odd dimension, where the very center element must be included exactly once",
+        "a rectangular (non-square) matrix, which can shrink one boundary to zero width/height before the other, requiring a careful loop-termination check (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "track every visited cell in a separate boolean grid to avoid repeats, O(m*n) time but O(m*n) extra space when shrinking four boundary pointers (top, bottom, left, right) achieves O(1) extra space",
+        "walk the four directions with fixed-length strides computed once at the start instead of shrinking the boundaries after each pass - drifts out of bounds or revisits cells on non-square matrices"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "set-matrix-zeroes": {
+      "slug": "set-matrix-zeroes",
+      "title": "Set Matrix Zeroes",
+      "difficulty": "medium",
+      "patterns": [
+        "math-geometry"
+      ],
+      "lists": {
+        "blind75": 70
+      },
+      "url": "https://leetcode.com/problems/set-matrix-zeroes/",
+      "restatement": "Given an m x n matrix, if an element is 0, set its entire row and column to 0, doing so in place.",
+      "signature": "void setZeroes(int[][] matrix)",
+      "constraints": [
+        "1 <= m, n <= 200",
+        "-2^31 <= matrix[i][j] <= 2^31 - 1"
+      ],
+      "optimal_time": "O(m * n)",
+      "optimal_space": "O(1) extra (using the matrix's own first row and column as markers)",
+      "required_edge_cases": [
+        "no zeroes anywhere in the matrix (unchanged)",
+        "a single zero in the interior of the matrix",
+        "a zero located in the very first row or first column (the classic trap for the in-place marker technique)",
+        "the entire matrix is zero already",
+        "two zeroes whose rows and columns overlap, so a naively-zeroed cell could be mistaken for an original zero and cause cascading over-zeroing (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "zero out rows and columns immediately upon finding each zero, rather than first recording which rows/columns need zeroing - a cell already zeroed becomes indistinguishable from an original zero, causing it to incorrectly trigger zeroing its own row/column too",
+        "use a separate full-size boolean matrix to record which rows and columns need zeroing, O(m*n) time but O(m+n) or O(m*n) extra space when the matrix's own first row and column can serve as that record with O(1) extra space"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}

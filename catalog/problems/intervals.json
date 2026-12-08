@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "pattern": "intervals",
+  "problems": {
+    "insert-interval": {
+      "slug": "insert-interval",
+      "title": "Insert Interval",
+      "difficulty": "medium",
+      "patterns": [
+        "intervals"
+      ],
+      "lists": {
+        "blind75": 63
+      },
+      "url": "https://leetcode.com/problems/insert-interval/",
+      "restatement": "Given a list of non-overlapping intervals sorted by start time and a new interval to insert, merge the new interval in and return the updated list, still non-overlapping and sorted.",
+      "signature": "int[][] insert(int[][] intervals, int[] newInterval)",
+      "constraints": [
+        "0 <= intervals.length <= 10^4",
+        "intervals are sorted by start and mutually non-overlapping",
+        "newInterval.length == 2"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(n)",
+      "required_edge_cases": [
+        "empty intervals list (result is just the new interval)",
+        "new interval that does not overlap any existing interval and belongs at the very start or end",
+        "new interval that overlaps and merges several existing intervals into one",
+        "new interval that is fully contained within an existing interval",
+        "new interval whose boundary exactly touches (but doesn't numerically overlap) an adjacent interval (decoy: must decide whether touching counts as overlapping per the problem's definition)"
+      ],
+      "common_wrong_approaches": [
+        "add the new interval to the list and re-sort then re-merge all intervals from scratch like the general Merge Intervals problem, O(n log n) - correct but ignores that the input is already sorted, which lets a single linear scan achieve O(n)",
+        "merge the new interval into only the one existing interval it most overlaps with, without continuing to absorb every subsequent interval that also overlaps the growing merged interval - leaves some overlapping intervals unmerged"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "merge-intervals": {
+      "slug": "merge-intervals",
+      "title": "Merge Intervals",
+      "difficulty": "medium",
+      "patterns": [
+        "intervals"
+      ],
+      "lists": {
+        "blind75": 64
+      },
+      "url": "https://leetcode.com/problems/merge-intervals/",
+      "restatement": "Given a list of intervals, merge all overlapping intervals and return the resulting list of mutually non-overlapping intervals.",
+      "signature": "int[][] merge(int[][] intervals)",
+      "constraints": [
+        "1 <= intervals.length <= 10^4",
+        "intervals[i].length == 2",
+        "0 <= start <= end <= 5 * 10^4"
+      ],
+      "optimal_time": "O(n log n)",
+      "optimal_space": "O(n)",
+      "required_edge_cases": [
+        "single interval (nothing to merge)",
+        "no intervals overlap at all",
+        "all intervals overlap into one single merged interval",
+        "intervals given out of sorted order",
+        "two intervals whose boundaries exactly touch, e.g. [1,3] and [3,5] (decoy: must decide whether touching counts as overlapping)"
+      ],
+      "common_wrong_approaches": [
+        "compare every pair of intervals for overlap directly, O(n^2) - correct but far from optimal",
+        "merge without first sorting intervals by start time - adjacent overlap checks only work correctly once intervals are in sorted order, so skipping the sort gives wrong merges on unsorted input"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "non-overlapping-intervals": {
+      "slug": "non-overlapping-intervals",
+      "title": "Non-overlapping Intervals",
+      "difficulty": "medium",
+      "patterns": [
+        "intervals"
+      ],
+      "lists": {
+        "blind75": 65
+      },
+      "url": "https://leetcode.com/problems/non-overlapping-intervals/",
+      "restatement": "Given a list of intervals, find the minimum number of intervals that must be removed so that none of the remaining intervals overlap.",
+      "signature": "int eraseOverlapIntervals(int[][] intervals)",
+      "constraints": [
+        "1 <= intervals.length <= 10^5",
+        "intervals[i].length == 2",
+        "-5 * 10^4 <= start < end <= 5 * 10^4"
+      ],
+      "optimal_time": "O(n log n)",
+      "optimal_space": "O(1) extra beyond the sort",
+      "required_edge_cases": [
+        "single interval (zero removals needed)",
+        "no intervals overlap at all (zero removals)",
+        "all intervals overlap each other (must keep only one)",
+        "intervals whose boundaries exactly touch, e.g. [1,2] and [2,3] (decoy: touching should not count as overlapping)",
+        "a chain of overlapping intervals where greedily keeping the one that ends earliest at each step is required to minimize removals"
+      ],
+      "common_wrong_approaches": [
+        "sort intervals by start time rather than by end time before greedily deciding what to keep - choosing based on start time can keep a long interval that blocks more future intervals than necessary",
+        "try every subset of intervals to find the largest non-overlapping subset, exponential time - correct but far from optimal when a single greedy pass sorted by end time achieves O(n log n)"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "meeting-rooms": {
+      "slug": "meeting-rooms",
+      "title": "Meeting Rooms",
+      "difficulty": "easy",
+      "patterns": [
+        "intervals"
+      ],
+      "lists": {
+        "blind75": 66
+      },
+      "url": "https://leetcode.com/problems/meeting-rooms/",
+      "restatement": "Given a list of meeting time intervals, determine whether a single person could attend all of them without any two meetings overlapping.",
+      "signature": "boolean canAttendMeetings(int[][] intervals)",
+      "constraints": [
+        "0 <= intervals.length <= 10^4",
+        "intervals[i].length == 2",
+        "0 <= start < end <= 10^6"
+      ],
+      "optimal_time": "O(n log n)",
+      "optimal_space": "O(1) extra beyond the sort",
+      "required_edge_cases": [
+        "empty list of meetings (trivially attendable)",
+        "single meeting",
+        "two meetings whose boundaries exactly touch, e.g. ending at 10 and starting at 10 (decoy: must decide whether this counts as a conflict)",
+        "meetings given out of chronological order",
+        "two meetings that fully overlap in time"
+      ],
+      "common_wrong_approaches": [
+        "compare every pair of meetings for overlap directly, O(n^2) - correct but far from optimal",
+        "check for overlap without first sorting meetings by start time - adjacent-pair overlap checks only work correctly once the meetings are ordered chronologically"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "meeting-rooms-ii": {
+      "slug": "meeting-rooms-ii",
+      "title": "Meeting Rooms II",
+      "difficulty": "medium",
+      "patterns": [
+        "intervals"
+      ],
+      "lists": {
+        "blind75": 67
+      },
+      "url": "https://leetcode.com/problems/meeting-rooms-ii/",
+      "restatement": "Given a list of meeting time intervals, find the minimum number of meeting rooms required so that no two meetings scheduled in the same room overlap.",
+      "signature": "int minMeetingRooms(int[][] intervals)",
+      "constraints": [
+        "1 <= intervals.length <= 10^4",
+        "intervals[i].length == 2",
+        "0 <= start < end <= 10^6"
+      ],
+      "optimal_time": "O(n log n)",
+      "optimal_space": "O(n)",
+      "required_edge_cases": [
+        "single meeting (needs exactly one room)",
+        "no meetings overlap at all (still needs exactly one room, reused sequentially)",
+        "all meetings overlap at the same time (needs a room for every one of them)",
+        "meetings whose boundaries exactly touch, e.g. ending at 10 and another starting at 10 (decoy: must decide whether this frees up a room at that instant)",
+        "a staggered schedule where the maximum overlap occurs somewhere in the middle, not at the very start"
+      ],
+      "common_wrong_approaches": [
+        "simulate assigning each meeting to the first available room by checking every existing room's end time linearly, O(n^2) - correct but dominated by the linear room scan when a min-heap of room end times gives O(n log n)",
+        "just count the total number of meetings that start before the last meeting ends, without properly tracking concurrent overlaps via sorted start/end events or a heap - does not correctly compute the true maximum simultaneous overlap"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}

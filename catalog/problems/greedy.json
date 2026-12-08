@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "pattern": "greedy",
+  "problems": {
+    "maximum-subarray": {
+      "slug": "maximum-subarray",
+      "title": "Maximum Subarray",
+      "difficulty": "medium",
+      "patterns": [
+        "greedy"
+      ],
+      "lists": {
+        "blind75": 61
+      },
+      "url": "https://leetcode.com/problems/maximum-subarray/",
+      "restatement": "Given an integer array, find the contiguous subarray with the largest sum and return that sum.",
+      "signature": "int maxSubArray(int[] nums)",
+      "constraints": [
+        "1 <= nums.length <= 10^5",
+        "-10^4 <= nums[i] <= 10^4"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "single element (positive or negative)",
+        "all negative numbers (answer is the least-negative single element)",
+        "all positive numbers (answer is the sum of the whole array)",
+        "a large negative run that should be dropped entirely before a positive run starts",
+        "a running sum that dips negative mid-array but a later segment recovers to a higher total (decoy: must reset, not just track cumulative sum)"
+      ],
+      "common_wrong_approaches": [
+        "check every contiguous subarray's sum directly, O(n^2) or O(n^3) with a prefix-sum table - correct but far from optimal",
+        "track a running total across the whole array without resetting it to zero (or to the current element) whenever it goes negative - lets a bad prefix drag down an otherwise-strong later subarray's computed sum"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "jump-game": {
+      "slug": "jump-game",
+      "title": "Jump Game",
+      "difficulty": "medium",
+      "patterns": [
+        "greedy"
+      ],
+      "lists": {
+        "blind75": 62
+      },
+      "url": "https://leetcode.com/problems/jump-game/",
+      "restatement": "Given an array where each element is the maximum jump length from that position, determine whether it is possible to reach the last index starting from the first.",
+      "signature": "boolean canJump(int[] nums)",
+      "constraints": [
+        "1 <= nums.length <= 10^4",
+        "0 <= nums[i] <= 10^5"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "single element (already at the last index, trivially true)",
+        "a zero at the very last index (still reachable, since it never needs to jump from there)",
+        "a zero earlier in the array that blocks all progress past it",
+        "an array where every element is exactly 1 (barely reachable step by step)",
+        "a large jump early that could skip over a later zero, versus a path that would get stuck there if taken step by step (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "recursively try every possible jump length from every position with no memoization, O(2^n) worst case - correct but exponential, where a single greedy forward scan is O(n)",
+        "DP tracking whether each index is reachable from any previous reachable index, O(n^2) - correct but dominated by checking every prior index when tracking the single farthest-reachable-so-far value greedily gives O(n)"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}
