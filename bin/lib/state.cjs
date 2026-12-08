@@ -309,6 +309,9 @@ function stalenessDecay(daysSinceLastTouched) {
 
 function applyInterviewCap(band, lastInterview, lastSuccessfulAttemptTs) {
   if (!lastInterview) return band;
+  // No solve evidence exists for this pattern — there is nothing to demote, and the
+  // cap must never raise a band (WR-01).
+  if (band === 'unseen' || band === 'attempted') return band;
   const collapsed = COLLAPSE_SIGNALS.has(lastInterview.signal)
     || COLLAPSE_VERDICTS.has(lastInterview.verdict);
   if (!collapsed) return band;
