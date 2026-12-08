@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "pattern": "bit-manipulation",
+  "problems": {
+    "number-of-1-bits": {
+      "slug": "number-of-1-bits",
+      "title": "Number of 1 Bits",
+      "difficulty": "easy",
+      "patterns": [
+        "bit-manipulation"
+      ],
+      "lists": {
+        "blind75": 71
+      },
+      "url": "https://leetcode.com/problems/number-of-1-bits/",
+      "restatement": "Given an unsigned 32-bit integer, count the number of 1 bits in its binary representation (the Hamming weight).",
+      "signature": "int hammingWeight(int n)",
+      "constraints": [
+        "n is treated as an unsigned 32-bit integer"
+      ],
+      "optimal_time": "O(k) where k is the number of 1 bits (via Brian Kernighan's trick), O(1) bounded by 32 either way",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "n = 0 (zero 1 bits)",
+        "n with all 32 bits set (all-ones, treated as unsigned)",
+        "a power of two (exactly one 1 bit)",
+        "a negative int value when reinterpreted as unsigned (the sign bit must still count correctly)",
+        "a value with 1 bits scattered sparsely across the full 32-bit width (decoy: tests that high bits aren't missed)"
+      ],
+      "common_wrong_approaches": [
+        "convert the integer to its string binary representation and count '1' characters - correct but far more wasteful of time and allocation than operating on the bits directly",
+        "check and shift all 32 bit positions one by one regardless of how many are set, O(32) always - correct and often the standard interview answer, but Brian Kernighan's n &= (n-1) trick clears the lowest set bit each iteration, doing only as many iterations as there are 1 bits"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "counting-bits": {
+      "slug": "counting-bits",
+      "title": "Counting Bits",
+      "difficulty": "easy",
+      "patterns": [
+        "bit-manipulation"
+      ],
+      "lists": {
+        "blind75": 72
+      },
+      "url": "https://leetcode.com/problems/counting-bits/",
+      "restatement": "Given an integer n, return an array where each index i (from 0 to n) holds the number of 1 bits in the binary representation of i.",
+      "signature": "int[] countBits(int n)",
+      "constraints": [
+        "0 <= n <= 10^5"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(n) (the output array)",
+      "required_edge_cases": [
+        "n = 0 (output is just [0])",
+        "n = 1",
+        "a power of two value of n, where the bit count resets to 1 right at that index",
+        "an odd index versus an even index (parity relates directly to the lowest bit)",
+        "the upper bound of n in the constraints, to confirm the approach stays linear (decoy: tests against an accidental O(n log n) or O(n^2) solution)"
+      ],
+      "common_wrong_approaches": [
+        "recompute each index's bit count independently from scratch (e.g. with Brian Kernighan's trick per value), O(n log n) overall - correct but ignores that each count[i] can be derived in O(1) from a smaller previously-computed value",
+        "call a built-in bit-count function for every index without reusing any previously computed result, O(n) calls each doing redundant work - works but misses the DP relation count[i] = count[i >> 1] + (i & 1) that makes the whole array computable with O(1) work per index"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "reverse-bits": {
+      "slug": "reverse-bits",
+      "title": "Reverse Bits",
+      "difficulty": "easy",
+      "patterns": [
+        "bit-manipulation"
+      ],
+      "lists": {
+        "blind75": 73
+      },
+      "url": "https://leetcode.com/problems/reverse-bits/",
+      "signature": "int reverseBits(int n)",
+      "restatement": "Given a 32-bit unsigned integer, return the integer obtained by reversing the order of its bits.",
+      "constraints": [
+        "n is treated as an unsigned 32-bit integer"
+      ],
+      "optimal_time": "O(1) (always exactly 32 bit operations)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "n = 0 (reverses to 0)",
+        "n with all 32 bits set (reverses to itself, all-ones)",
+        "n = 1 (a single low bit set, reverses to the highest bit set)",
+        "a negative int value when reinterpreted as unsigned, to confirm sign bit handling is correct",
+        "a palindromic bit pattern that reverses to itself by coincidence (decoy: must still perform the real bit-by-bit reversal, not just detect symmetry)"
+      ],
+      "common_wrong_approaches": [
+        "convert to a binary string, reverse the string, and parse it back into an integer - correct but far more wasteful than direct bit shifting, and easy to get wrong around sign/unsigned parsing",
+        "shift and OR bits together but forget to treat the value as unsigned (e.g. using a signed right shift instead of an unsigned one, or mishandling the sign bit), which silently corrupts the top bit of the result"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "missing-number": {
+      "slug": "missing-number",
+      "title": "Missing Number",
+      "difficulty": "easy",
+      "patterns": [
+        "bit-manipulation"
+      ],
+      "lists": {
+        "blind75": 74
+      },
+      "url": "https://leetcode.com/problems/missing-number/",
+      "restatement": "Given an array containing n distinct numbers taken from the range 0 to n, find the one number in that range that is missing from the array.",
+      "signature": "int missingNumber(int[] nums)",
+      "constraints": [
+        "1 <= nums.length <= 10^4",
+        "0 <= nums[i] <= n, where n == nums.length",
+        "all numbers are distinct"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "the missing number is 0",
+        "the missing number is n (the largest possible value)",
+        "the missing number is somewhere in the middle of the range",
+        "a single-element array (n = 1), missing either 0 or 1",
+        "array given out of numeric order (decoy: approach must not assume sorted input)"
+      ],
+      "common_wrong_approaches": [
+        "sort the array and scan for the first index where the value doesn't match its expected index, O(n log n) - correct but dominated by the sort when the expected-sum-minus-actual-sum (or XOR) trick gives O(n)",
+        "use a HashSet of all values 0..n and check membership for each, O(n) time but O(n) extra space when the arithmetic-sum or XOR approach achieves O(1) extra space"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "sum-of-two-integers": {
+      "slug": "sum-of-two-integers",
+      "title": "Sum of Two Integers",
+      "difficulty": "medium",
+      "patterns": [
+        "bit-manipulation"
+      ],
+      "lists": {
+        "blind75": 75
+      },
+      "url": "https://leetcode.com/problems/sum-of-two-integers/",
+      "restatement": "Given two integers, compute their sum without using the + or - operators.",
+      "signature": "int getSum(int a, int b)",
+      "constraints": [
+        "-1000 <= a, b <= 1000"
+      ],
+      "optimal_time": "O(1) (bounded by 32 bit positions)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "both operands zero",
+        "one operand zero, the other non-zero",
+        "both operands negative",
+        "one positive and one negative operand, where the result crosses zero",
+        "a carry chain that propagates through many bit positions, e.g. adding 1 to a run of all-1 bits (decoy: tests that carry propagation terminates correctly)"
+      ],
+      "common_wrong_approaches": [
+        "convert both numbers to strings and simulate decimal column addition by hand - technically avoids + and - on the integers themselves but is a far more convoluted route than XOR-for-sum-without-carry combined with AND-and-shift-for-carry",
+        "use a loop that increments/decrements one operand by repeatedly calling a unary increment while decrementing the other, 'simulating' addition - still relies on hidden addition semantics and is O(|a|) or O(|b|) instead of the fixed O(1) bitwise approach"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}
