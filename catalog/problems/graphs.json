@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "pattern": "graphs",
+  "problems": {
+    "number-of-islands": {
+      "slug": "number-of-islands",
+      "title": "Number of Islands",
+      "difficulty": "medium",
+      "patterns": [
+        "graphs"
+      ],
+      "lists": {
+        "blind75": 42
+      },
+      "url": "https://leetcode.com/problems/number-of-islands/",
+      "restatement": "Given a 2D grid of '1's (land) and '0's (water), count the number of islands, where an island is a group of land cells connected horizontally or vertically.",
+      "signature": "int numIslands(char[][] grid)",
+      "constraints": [
+        "1 <= rows, cols <= 300",
+        "grid[i][j] is either '0' or '1'"
+      ],
+      "optimal_time": "O(rows * cols)",
+      "optimal_space": "O(rows * cols) worst case recursion/queue depth",
+      "required_edge_cases": [
+        "grid entirely water (zero islands)",
+        "grid entirely land (one island)",
+        "two islands touching only diagonally (must count as separate, since only horizontal/vertical connections count)",
+        "a single-cell island",
+        "an island shaped like a long snake that could cause deep recursion (decoy: stack depth matters)"
+      ],
+      "common_wrong_approaches": [
+        "treat diagonal neighbors as connected - over-merges islands that are only diagonally adjacent, which the problem explicitly does not count as connected",
+        "flood-fill without marking visited cells (e.g. without mutating the grid or using a visited set) - revisits the same land repeatedly and either loops forever or massively overcounts"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "clone-graph": {
+      "slug": "clone-graph",
+      "title": "Clone Graph",
+      "difficulty": "medium",
+      "patterns": [
+        "graphs"
+      ],
+      "lists": {
+        "blind75": 43
+      },
+      "url": "https://leetcode.com/problems/clone-graph/",
+      "restatement": "Given a reference to a node in a connected undirected graph, return a deep copy (clone) of the entire graph reachable from that node.",
+      "signature": "Node cloneGraph(Node node)",
+      "constraints": [
+        "0 <= number of nodes <= 100",
+        "1 <= Node.val <= 100",
+        "all node values are unique",
+        "the graph has no repeated edges or self-loops"
+      ],
+      "optimal_time": "O(V + E)",
+      "optimal_space": "O(V) for the original-to-clone map, plus recursion/queue depth",
+      "required_edge_cases": [
+        "empty graph (node is null)",
+        "a single node with no neighbors",
+        "a graph containing a cycle",
+        "a node that is its own neighbor's neighbor, forming a small loop that must not be cloned twice",
+        "a densely connected graph where many nodes share neighbors (decoy: must still produce exactly one clone per original node)"
+      ],
+      "common_wrong_approaches": [
+        "clone each node's value correctly but assign neighbor references back to the original nodes instead of to their clones - produces a 'clone' that is not actually independent of the original graph",
+        "traverse and clone without a map from original node to its clone - revisits already-cloned nodes and either infinite-loops on a cycle or creates duplicate clones of the same original node"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "pacific-atlantic-water-flow": {
+      "slug": "pacific-atlantic-water-flow",
+      "title": "Pacific Atlantic Water Flow",
+      "difficulty": "medium",
+      "patterns": [
+        "graphs"
+      ],
+      "lists": {
+        "blind75": 44
+      },
+      "url": "https://leetcode.com/problems/pacific-atlantic-water-flow/",
+      "restatement": "Given a grid of heights representing a continent bordered by the Pacific on the top/left edges and the Atlantic on the bottom/right edges, find every cell from which water can flow downhill (never increasing in height) to reach both oceans.",
+      "signature": "List<List<Integer>> pacificAtlantic(int[][] heights)",
+      "constraints": [
+        "1 <= rows, cols <= 200",
+        "0 <= heights[i][j] <= 10^5"
+      ],
+      "optimal_time": "O(rows * cols)",
+      "optimal_space": "O(rows * cols)",
+      "required_edge_cases": [
+        "a 1x1 grid (its single cell reaches both oceans trivially)",
+        "a flat grid where every cell has the same height",
+        "a cell that can reach only one ocean, not both",
+        "a plateau of equal-height cells spanning from one border toward the interior",
+        "a tall interior peak surrounded by lower terrain on all sides (decoy: still check reachability correctly, not just elevation)"
+      ],
+      "common_wrong_approaches": [
+        "for every single cell, run a forward flood-fill downhill to see if it reaches an ocean edge, O((rows*cols)^2) worst case - correct but far slower than flowing backward from each ocean's border just once",
+        "flow backward from the ocean borders but only check strictly increasing height (not allowing equal height) when deciding whether water can flow between adjacent cells - wrongly excludes flat regions that genuinely can drain to the ocean"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "course-schedule": {
+      "slug": "course-schedule",
+      "title": "Course Schedule",
+      "difficulty": "medium",
+      "patterns": [
+        "graphs"
+      ],
+      "lists": {
+        "blind75": 45
+      },
+      "url": "https://leetcode.com/problems/course-schedule/",
+      "restatement": "Given a number of courses and a list of prerequisite pairs, determine whether it is possible to finish all courses given those prerequisite constraints.",
+      "signature": "boolean canFinish(int numCourses, int[][] prerequisites)",
+      "constraints": [
+        "1 <= numCourses <= 2000",
+        "0 <= prerequisites.length <= 5000",
+        "prerequisites[i].length == 2",
+        "all prerequisite pairs are unique"
+      ],
+      "optimal_time": "O(V + E)",
+      "optimal_space": "O(V + E)",
+      "required_edge_cases": [
+        "no prerequisites at all (always finishable)",
+        "a direct cycle between two courses (unfinishable)",
+        "a longer cycle through three or more courses",
+        "a course with no prerequisites that nothing else depends on (isolated node)",
+        "a diamond-shaped dependency graph with no cycle that could be mistaken for one if visited-state isn't tracked carefully (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "simply count that the number of edges does not exceed some bound, or check only for a direct two-node cycle - misses longer cycles entirely",
+        "DFS for cycle detection using only a single visited set without distinguishing 'currently on the recursion stack' from 'fully finished' - cannot tell a true back-edge (cycle) from simply revisiting a node through a different, already-completed path"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "number-of-connected-components-in-an-undirected-graph": {
+      "slug": "number-of-connected-components-in-an-undirected-graph",
+      "title": "Number of Connected Components in an Undirected Graph",
+      "difficulty": "medium",
+      "patterns": [
+        "graphs"
+      ],
+      "lists": {
+        "blind75": 46
+      },
+      "url": "https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/",
+      "restatement": "Given a number of nodes and a list of undirected edges between them, count how many separate connected components the graph has.",
+      "signature": "int countComponents(int n, int[][] edges)",
+      "constraints": [
+        "1 <= n <= 2000",
+        "0 <= edges.length <= 5000",
+        "edges[i].length == 2",
+        "no self-loops and no repeated edges"
+      ],
+      "optimal_time": "O(V + E) with DFS/BFS, or O(E) amortized with union-find",
+      "optimal_space": "O(V + E)",
+      "required_edge_cases": [
+        "no edges at all (every node is its own component)",
+        "all nodes connected into a single component",
+        "a node not mentioned in any edge (still counts as its own isolated component)",
+        "a graph with a cycle within one component (must not overcount)",
+        "two components each containing a cycle (decoy: cycles must not inflate the component count)"
+      ],
+      "common_wrong_approaches": [
+        "count components by counting edges or by (n - edges.length) - wrong, because a cycle or a disconnected extra node breaks any such arithmetic shortcut",
+        "visited-node DFS/BFS without a union-find alternative is correct, but implementing it with a adjacency matrix instead of an adjacency list costs O(n^2) space and time instead of O(V + E)"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "graph-valid-tree": {
+      "slug": "graph-valid-tree",
+      "title": "Graph Valid Tree",
+      "difficulty": "medium",
+      "patterns": [
+        "graphs"
+      ],
+      "lists": {
+        "blind75": 47
+      },
+      "url": "https://leetcode.com/problems/graph-valid-tree/",
+      "restatement": "Given a number of nodes and a list of undirected edges, determine whether those edges form a single valid tree, meaning the graph is fully connected and contains no cycles.",
+      "signature": "boolean validTree(int n, int[][] edges)",
+      "constraints": [
+        "1 <= n <= 2000",
+        "0 <= edges.length <= 5000",
+        "edges[i].length == 2",
+        "no self-loops and no repeated edges"
+      ],
+      "optimal_time": "O(V + E)",
+      "optimal_space": "O(V + E)",
+      "required_edge_cases": [
+        "exactly n - 1 edges that do form a valid tree",
+        "exactly n - 1 edges that still contain a cycle in one part while leaving another node disconnected (decoy: edge count alone doesn't prove validity)",
+        "more than n - 1 edges (guaranteed invalid, since a tree on n nodes has exactly n - 1 edges)",
+        "a single node with zero edges (a valid trivial tree)",
+        "a fully connected graph with no cycle, but given the edges in a different order than a simple parent-chain"
+      ],
+      "common_wrong_approaches": [
+        "check only that the edge count equals n - 1 and stop there - necessary but not sufficient, since that count can be satisfied by a graph that both contains a cycle and leaves a node disconnected",
+        "run a cycle check alone without also confirming the graph is fully connected (reaches all n nodes from one starting point) - a cycle-free graph can still be a forest of multiple disconnected trees, which is not a single valid tree"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}

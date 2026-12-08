@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "pattern": "heap-priority-queue",
+  "problems": {
+    "find-median-from-data-stream": {
+      "slug": "find-median-from-data-stream",
+      "title": "Find Median from Data Stream",
+      "difficulty": "hard",
+      "patterns": [
+        "heap-priority-queue"
+      ],
+      "lists": {
+        "blind75": 39
+      },
+      "url": "https://leetcode.com/problems/find-median-from-data-stream/",
+      "signature": "class MedianFinder { void addNum(int num); double findMedian(); }",
+      "restatement": "Design a data structure that supports adding integers one at a time from a stream and returning the median of all numbers added so far, at any point.",
+      "constraints": [
+        "-10^5 <= num <= 10^5",
+        "up to 5 * 10^4 total calls to addNum and findMedian"
+      ],
+      "optimal_time": "O(log n) for addNum, O(1) for findMedian",
+      "optimal_space": "O(n)",
+      "required_edge_cases": [
+        "median requested after adding a single number",
+        "even count of numbers (median is the average of the two middle values)",
+        "odd count of numbers (median is the single middle value)",
+        "numbers added out of order, including a new minimum and a new maximum",
+        "duplicate values added repeatedly (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "keep all numbers in a plain list and sort it before every findMedian call, O(n log n) per query - correct but far from optimal when a stream calls findMedian often",
+        "keep a sorted array/list and insert each new number into its correct position via binary search, O(n) per insert because shifting elements is linear - better than sorting repeatedly but still dominated by the two-heap approach's O(log n) insert"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}

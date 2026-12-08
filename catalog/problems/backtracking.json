@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "pattern": "backtracking",
+  "problems": {
+    "combination-sum": {
+      "slug": "combination-sum",
+      "title": "Combination Sum",
+      "difficulty": "medium",
+      "patterns": [
+        "backtracking"
+      ],
+      "lists": {
+        "blind75": 40
+      },
+      "url": "https://leetcode.com/problems/combination-sum/",
+      "restatement": "Given an array of distinct positive integers and a target, return all unique combinations (any single candidate may be reused any number of times) that sum exactly to the target.",
+      "signature": "List<List<Integer>> combinationSum(int[] candidates, int target)",
+      "constraints": [
+        "1 <= candidates.length <= 30",
+        "2 <= candidates[i] <= 40",
+        "all candidates are distinct",
+        "1 <= target <= 40"
+      ],
+      "optimal_time": "O(2^target) worst case, bounded by the branching backtracking search",
+      "optimal_space": "O(target) recursion depth, plus the size of the output",
+      "required_edge_cases": [
+        "target exactly equal to one candidate",
+        "no combination sums to target",
+        "a candidate that must be used multiple times to reach the target",
+        "target smaller than every candidate (no solution)",
+        "candidates list containing a value much larger than target, that must be pruned early (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "generate all possible multisets of candidates up to some bound and filter by sum afterward - wildly over-generates compared to pruning the search the moment the running sum exceeds target",
+        "backtrack without sorting candidates or without skipping candidates once the running sum has already exceeded target - works but explores many dead branches that an early prune would cut off immediately"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "word-search": {
+      "slug": "word-search",
+      "title": "Word Search",
+      "difficulty": "medium",
+      "patterns": [
+        "backtracking"
+      ],
+      "lists": {
+        "blind75": 41
+      },
+      "url": "https://leetcode.com/problems/word-search/",
+      "restatement": "Given a 2D grid of letters and a word, determine whether the word can be formed by a path of adjacent cells, using each cell at most once.",
+      "signature": "boolean exist(char[][] board, String word)",
+      "constraints": [
+        "1 <= board rows, cols <= 6",
+        "1 <= word.length <= 15",
+        "board and word consist of uppercase and lowercase English letters"
+      ],
+      "optimal_time": "O(rows * cols * 4^L), where L is the word length",
+      "optimal_space": "O(L) recursion depth",
+      "required_edge_cases": [
+        "word of length 1 (a single matching cell)",
+        "word not present anywhere on the board",
+        "a path that would need to revisit a cell already used earlier in the same attempt (must be rejected)",
+        "a 1x1 board",
+        "a near-match where the path matches all but the last letter, requiring full backtrack (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "search for the word starting only from the cell matching its first letter without trying every possible starting cell with that letter - misses valid paths that start from a different occurrence of the first letter",
+        "mark visited cells with a separate boolean grid instead of mutating and restoring the board cell in place - correct but uses O(rows*cols) extra space the in-place mark/unmark avoids"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}
