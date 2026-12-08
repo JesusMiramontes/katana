@@ -23,10 +23,13 @@ function toPackageSegment(patternSlug) {
 
 function toClassName(problemSlug) {
   assertSlug(problemSlug, 'problem slug');
-  return problemSlug
+  const pascal = problemSlug
     .split('-')
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join('');
+  // Java identifiers may not start with a digit — real catalog slugs do
+  // (3sum, 4sum, 132-pattern), so prefix rather than reject.
+  return /^[0-9]/.test(pascal) ? 'P' + pascal : pascal;
 }
 
 function derivePaths(record) {

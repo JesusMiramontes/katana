@@ -36,6 +36,7 @@ const TAKEAWAY_CAP = Object.freeze({
   'problem-note': Object.freeze({ min: 3, max: 6 }),
   'reference': Object.freeze({ min: 3, max: 6 }),
   'pattern-textbook': Object.freeze({ min: 3, max: 12 }),
+  'progress-report': Object.freeze({ min: 3, max: 6 }),
 });
 
 // The Info-section budgets per file class (md-section-contract.md's table).
@@ -442,6 +443,9 @@ function cmdValidateMd(args, raw) {
     }
     const content = fs.readFileSync(scratchAbs, 'utf-8');
     const validation = validateContent(content, destAbs);
+    if (!validation.governed) {
+      core.error('promote destination is not a governed knowledge path: ' + destAbs);
+    }
     if (validation.valid) {
       fs.mkdirSync(path.dirname(destAbs), { recursive: true });
       core.atomicWriteFileSync(destAbs, content);

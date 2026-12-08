@@ -125,7 +125,7 @@ function appendEvent({ type, problem, patterns, json }) {
       core.error('--json must parse to a plain object (got: ' + json + ')');
     }
     for (const k of Object.keys(parsed)) {
-      if (ENVELOPE_KEYS.includes(k)) {
+      if (ENVELOPE_KEYS.includes(k) || k === 'problem' || k === 'patterns') {
         core.error('payload may not override envelope key: ' + k);
       }
     }
@@ -273,7 +273,7 @@ function foldProblemEvent(acc, e) {
 
 function performanceValue(e) {
   if (e.outcome === 'solved_unaided') return 100;
-  if (e.outcome === 'solved_with_hints') return Math.max(25, 100 - 15 * (e.max_hint_depth || 5));
+  if (e.outcome === 'solved_with_hints') return Math.max(25, 100 - 15 * (e.max_hint_depth ?? 5));
   if (e.outcome === 'revealed') return 15;
   return 0; // abandoned (or any other/unknown outcome)
 }
@@ -524,7 +524,7 @@ function computeDue() {
     acquisition: winner.p.obsSolve < 3,
     obs_solve: winner.p.obsSolve,
     band: winner.p.band,
-    withhold_label: winner.p.obsSolve >= 3,
+    withhold_label: true,
     candidates: candidates.map((c) => ({ pattern: c.pat, weight: c.weight })),
   };
 }

@@ -141,9 +141,11 @@ node bin/katana-tools.cjs catalog query --ref "<the recommended pattern>"
 ```
 
 This returns a `problems` drill set (same `matched_by: pattern` shape `S1_SELECT` already
-handles). Pick the problem in that set with the lowest `problems_solved_unaided` presence — i.e.
-prefer a slug that has never appeared in this pattern's `evidence` array from `state read
---patterns`, falling back to the least-recently-touched if every problem has been attempted. Set
+handles). For each candidate slug, run `state read --problem <slug>` and prefer one that comes
+back with no record at all (never attempted) over one with a `best_outcome` — do not use the
+pattern's `evidence` array for this check, since `state read --patterns` caps `evidence` at the
+3 most recent attempts and can make an already-solved problem look untouched. Falling back to the
+least-recently-touched if every candidate has been attempted. Set
 `$ARGUMENTS` (in your own working context, not a shell variable) to that slug's reference and
 continue straight into `S1_SELECT` exactly as if the user had typed it — **do not append
 `problem_selected` here.** `S1_SELECT`'s own append below is where this lands, with
