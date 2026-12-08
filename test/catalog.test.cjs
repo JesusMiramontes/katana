@@ -36,13 +36,14 @@ test('list reference resolves an authored problem', () => {
   assert.equal(r.json.slug, 'two-sum');
 });
 
-test('list reference to an unauthored problem routes to the catalog builder', () => {
-  const r = katana(['catalog', 'query', '--ref', 'blind75 #75']);
+// All 75 Blind75 slugs are authored now, so this exercises the same
+// suggest_author routing via a URL reference to a slug with no record at
+// all, rather than depending on the catalog staying permanently incomplete.
+test('a URL reference to an unauthored slug routes to the catalog builder', () => {
+  const r = katana(['catalog', 'query', '--ref', 'https://leetcode.com/problems/not-a-real-problem-xyz/']);
   assert.equal(r.json.found, false);
   assert.equal(r.json.suggest_author, true);
-  assert.equal(r.json.slug, 'sum-of-two-integers');
-  assert.equal(r.json.index, 75);
-  assert.equal(r.json.suggested_pattern, 'bit-manipulation');
+  assert.match(r.json.reason, /no catalog record for not-a-real-problem-xyz/);
 });
 
 test('list index past the end is out of range, not an authoring prompt', () => {
