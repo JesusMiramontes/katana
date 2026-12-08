@@ -44,6 +44,112 @@ test('backend quiz events land under their own backend-* pattern key', () => {
   assert.ok(r.json['backend-concurrency']);
 });
 
+test('backend-* patterns never get a band or recall_band key (BACK-03)', () => {
+  const dataRepo = tempDataRepo();
+  katana(['state', 'append', '--type', 'quiz_graded', '--patterns', 'backend-concurrency',
+    '--json', '{"entry":"backend","asked":5,"correct":4}'], { dataRepo });
+  katana(['state', 'recompute'], { dataRepo });
+  const r = katana(['state', 'read', '--patterns'], { dataRepo });
+  assert.ok(r.json['backend-concurrency']);
+  assert.equal('band' in r.json['backend-concurrency'], false);
+  assert.equal('recall_band' in r.json['backend-concurrency'], false);
+});
+
+test('(MAST-04/06) three solved_unaided attempts cross the observation floor and the band leaves attempted', () => {
+  const dataRepo = tempDataRepo();
+  for (const p of ['p1', 'p2', 'p3']) {
+    katana(['state', 'append', '--type', 'attempt_finished', '--problem', p,
+      '--patterns', 'two-pointers',
+      '--json', '{"outcome":"solved_unaided","max_hint_depth":0,"duration_sec":600}'], { dataRepo });
+  }
+  katana(['state', 'recompute'], { dataRepo });
+  const r = katana(['state', 'read', '--patterns'], { dataRepo });
+  assert.equal(r.json['two-pointers'].obs_solve, 3);
+  assert.notEqual(r.json['two-pointers'].band, 'attempted');
+});
+
+test('(MAST-06 floor) a single solved_unaided attempt still bands as attempted', () => {
+  const dataRepo = tempDataRepo();
+  katana(['state', 'append', '--type', 'attempt_finished', '--problem', 'p1',
+    '--patterns', 'stack',
+    '--json', '{"outcome":"solved_unaided","max_hint_depth":0,"duration_sec":600}'], { dataRepo });
+  katana(['state', 'recompute'], { dataRepo });
+  const r = katana(['state', 'read', '--patterns'], { dataRepo });
+  assert.equal(r.json['stack'].band, 'attempted');
+});
+
+test('(MAST-12) a quiz-only streak raises recall_band without raising the solve band', () => {
+  const dataRepo = tempDataRepo();
+  for (let i = 0; i < 3; i++) {
+    katana(['state', 'append', '--type', 'quiz_graded', '--patterns', 'greedy',
+      '--json', '{"entry":"quiz","asked":4,"correct":4}'], { dataRepo });
+  }
+  katana(['state', 'recompute'], { dataRepo });
+  const r = katana(['state', 'read', '--patterns'], { dataRepo });
+  assert.ok(['attempted', 'unseen'].includes(r.json['greedy'].band));
+  assert.notEqual(r.json['greedy'].recall_band, 'attempted');
+  assert.notEqual(r.json['greedy'].recall_band, 'unseen');
+});
+
+test('(INT-05) an interview collapse caps the band one step down, lifted by a later solved attempt', () => {
+  const dataRepo = tempDataRepo();
+  for (const p of ['p1', 'p2', 'p3']) {
+    katana(['state', 'append', '--type', 'attempt_finished', '--problem', p,
+      '--patterns', 'tries',
+      '--json', '{"outcome":"solved_unaided","max_hint_depth":0,"duration_sec":600}'], { dataRepo });
+  }
+  katana(['state', 'recompute'], { dataRepo });
+  const before = katana(['state', 'read', '--patterns'], { dataRepo });
+  const preBand = before.json['tries'].band;
+  assert.ok(['independent', 'durable'].includes(preBand));
+
+  katana(['state', 'append', '--type', 'interview_scored', '--problem', 'p1',
+    '--patterns', 'tries', '--json', '{"verdict":"FAIL","signal":"no_hire"}'], { dataRepo });
+  katana(['state', 'recompute'], { dataRepo });
+  const afterCollapse = katana(['state', 'read', '--patterns'], { dataRepo });
+  const order = ['unseen', 'attempted', 'guided', 'independent', 'durable'];
+  const expectedCapped = order[Math.max(order.indexOf('attempted'), order.indexOf(preBand) - 1)];
+  assert.equal(afterCollapse.json['tries'].band, expectedCapped);
+  assert.equal(afterCollapse.json['tries'].interview_capped, true);
+
+  katana(['state', 'append', '--type', 'attempt_finished', '--problem', 'p4',
+    '--patterns', 'tries',
+    '--json', '{"outcome":"solved_unaided","max_hint_depth":0,"duration_sec":600}'], { dataRepo });
+  katana(['state', 'recompute'], { dataRepo });
+  const afterLift = katana(['state', 'read', '--patterns'], { dataRepo });
+  assert.equal(afterLift.json['tries'].band, preBand);
+  assert.equal(afterLift.json['tries'].interview_capped, false);
+});
+
+test('(MAST-07) stalenessDecay is exported and returns a bounded positive decay past the grace period', () => {
+  const { stalenessDecay } = require('../bin/lib/state.cjs');
+  const decay = stalenessDecay(40);
+  assert.ok(decay > 0);
+  assert.ok(decay <= 30);
+});
+
+test('(MAST-09/10) state read --due restricts to the single in-progress pattern during acquisition', () => {
+  const dataRepo = tempDataRepo();
+  katana(['state', 'append', '--type', 'attempt_finished', '--problem', 'p1',
+    '--patterns', 'two-pointers',
+    '--json', '{"outcome":"solved_unaided","max_hint_depth":0,"duration_sec":600}'], { dataRepo });
+  katana(['state', 'recompute'], { dataRepo });
+  const r = katana(['state', 'read', '--due'], { dataRepo });
+  assert.equal(r.json.pattern, 'two-pointers');
+  assert.equal(r.json.acquisition, true);
+  assert.equal(r.json.withhold_label, false);
+});
+
+test('(MAST-08) weightedRandomPick is non-deterministic while still biased', () => {
+  const { weightedRandomPick } = require('../bin/lib/state.cjs');
+  const seen = new Set();
+  for (let i = 0; i < 2000; i++) {
+    seen.add(weightedRandomPick([{ id: 'a', weight: 1 }, { id: 'b', weight: 99 }]));
+  }
+  assert.ok(seen.has('a'));
+  assert.ok(seen.has('b'));
+});
+
 test('a data repo that is not a git repo is refused', () => {
   const os = require('os');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'katana-nogit-'));
