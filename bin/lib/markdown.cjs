@@ -45,6 +45,7 @@ const BUDGETS = Object.freeze({
   'problem-note': Object.freeze({ whatIs: 3, info: 40, infoSubsection: null, tldr: 4, eli5: 4 }),
   'reference': Object.freeze({ whatIs: 3, info: 80, infoSubsection: 36, tldr: 4, eli5: 4 }),
   'pattern-textbook': Object.freeze({ whatIs: 3, info: null, infoSubsection: 8, tldr: 4, eli5: 4 }),
+  'progress-report': Object.freeze({ whatIs: 3, info: 40, infoSubsection: null, tldr: 4, eli5: 4 }),
 });
 
 // ─── classifyPath — the ### Applicability exclusion set, quoted by name ────
@@ -75,6 +76,9 @@ function classifyPath(absPath) {
   }
   if (/\/knowledge\/problems\/.*\.md$/.test(p)) {
     return { governed: true, fileClass: 'problem-note' };
+  }
+  if (/\/knowledge\/progress\.md$/.test(p)) {
+    return { governed: true, fileClass: 'progress-report' };
   }
   if (/\/katana\/references\/.*\.md$/.test(p)) {
     return { governed: true, fileClass: 'reference' };
