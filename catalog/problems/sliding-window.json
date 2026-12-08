@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "pattern": "sliding-window",
+  "problems": {
+    "best-time-to-buy-and-sell-stock": {
+      "slug": "best-time-to-buy-and-sell-stock",
+      "title": "Best Time to Buy and Sell Stock",
+      "difficulty": "easy",
+      "patterns": [
+        "sliding-window"
+      ],
+      "lists": {
+        "blind75": 12
+      },
+      "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock/",
+      "restatement": "Given the daily prices of a stock, find the maximum profit from buying on one day and selling on a later day. Return 0 if no profit is possible.",
+      "signature": "int maxProfit(int[] prices)",
+      "constraints": [
+        "1 <= prices.length <= 10^5",
+        "0 <= prices[i] <= 10^4"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "single-day array (no transaction possible, answer 0)",
+        "strictly decreasing prices (best answer is 0)",
+        "strictly increasing prices",
+        "the minimum price occurs after a higher decoy peak later reversed",
+        "all prices equal"
+      ],
+      "common_wrong_approaches": [
+        "check every pair of buy/sell days, O(n^2) - correct but not optimal",
+        "track the maximum price seen so far instead of the minimum - sells before buying, producing a profit computed against the wrong reference day"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "longest-substring-without-repeating-characters": {
+      "slug": "longest-substring-without-repeating-characters",
+      "title": "Longest Substring Without Repeating Characters",
+      "difficulty": "medium",
+      "patterns": [
+        "sliding-window"
+      ],
+      "lists": {
+        "blind75": 13
+      },
+      "url": "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
+      "restatement": "Given a string, find the length of the longest contiguous substring that has no repeated characters.",
+      "signature": "int lengthOfLongestSubstring(String s)",
+      "constraints": [
+        "0 <= s.length <= 5 * 10^4",
+        "s consists of English letters, digits, symbols and spaces"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(min(n, charset size))",
+      "required_edge_cases": [
+        "empty string",
+        "single character",
+        "all characters identical",
+        "all characters unique",
+        "a repeat that forces the window's left edge to jump past several characters at once (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "check every substring for uniqueness, O(n^3) or O(n^2) with a set per substring - correct but far from optimal",
+        "shrink the window one character at a time from the left on a repeat instead of jumping directly past the repeated character's last seen index - correct but O(n * charset) instead of O(n)"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "longest-repeating-character-replacement": {
+      "slug": "longest-repeating-character-replacement",
+      "title": "Longest Repeating Character Replacement",
+      "difficulty": "medium",
+      "patterns": [
+        "sliding-window"
+      ],
+      "lists": {
+        "blind75": 14
+      },
+      "url": "https://leetcode.com/problems/longest-repeating-character-replacement/",
+      "restatement": "Given a string and a number of allowed character replacements k, find the length of the longest substring that can be made to contain only one repeated character after at most k replacements.",
+      "signature": "int characterReplacement(String s, int k)",
+      "constraints": [
+        "1 <= s.length <= 10^5",
+        "s consists of uppercase English letters",
+        "0 <= k <= s.length"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1) (fixed 26-letter count array)",
+      "required_edge_cases": [
+        "k = 0 (no replacements allowed)",
+        "k >= s.length (entire string can be converted)",
+        "all characters identical",
+        "all characters distinct",
+        "a window whose majority-count never needs to shrink even as it slides (decoy: window length does not need to decrease)"
+      ],
+      "common_wrong_approaches": [
+        "shrink the window back to the smallest valid size whenever the replacement budget is exceeded, instead of only sliding it forward - correct but redoes work and is not the intended O(n) technique",
+        "recompute the max character count from scratch for every window position, O(n * charset) instead of maintaining it incrementally"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "minimum-window-substring": {
+      "slug": "minimum-window-substring",
+      "title": "Minimum Window Substring",
+      "difficulty": "hard",
+      "patterns": [
+        "sliding-window"
+      ],
+      "lists": {
+        "blind75": 15
+      },
+      "url": "https://leetcode.com/problems/minimum-window-substring/",
+      "restatement": "Given two strings s and t, find the shortest contiguous substring of s that contains every character of t, including duplicates, in any order. Return an empty string if none exists.",
+      "signature": "String minWindow(String s, String t)",
+      "constraints": [
+        "1 <= s.length, t.length <= 10^5",
+        "s and t consist of uppercase and lowercase English letters"
+      ],
+      "optimal_time": "O(|s| + |t|)",
+      "optimal_space": "O(1) — fixed charset count array (s and t are English letters); O(|t|) if using a HashMap",
+      "required_edge_cases": [
+        "t longer than s (no valid window, return empty)",
+        "t has repeated characters that must each be matched by count, not just presence",
+        "s equals t",
+        "no valid window exists at all",
+        "a window that almost matches but is missing one required character count (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "check every substring of s against t's requirement, O(n^2 * |t|) or worse - correct but far from optimal",
+        "track only which characters of t are present in the window, not how many of each - fails whenever t contains a repeated character"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}

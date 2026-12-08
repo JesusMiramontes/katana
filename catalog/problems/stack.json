@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "pattern": "stack",
+  "problems": {
+    "valid-parentheses": {
+      "slug": "valid-parentheses",
+      "title": "Valid Parentheses",
+      "difficulty": "easy",
+      "patterns": [
+        "stack"
+      ],
+      "lists": {
+        "blind75": 16
+      },
+      "url": "https://leetcode.com/problems/valid-parentheses/",
+      "restatement": "Given a string of bracket characters, determine whether every opening bracket is closed by the same type of bracket in the correct order.",
+      "signature": "boolean isValid(String s)",
+      "constraints": [
+        "1 <= s.length <= 10^4",
+        "s consists only of the characters '()[]{}'"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(n)",
+      "required_edge_cases": [
+        "a single unmatched opening bracket",
+        "a single unmatched closing bracket",
+        "correctly nested mixed bracket types",
+        "same bracket types but in the wrong order, e.g. '([)]' (decoy)",
+        "empty stack at the end leaving no leftover opens"
+      ],
+      "common_wrong_approaches": [
+        "count opening and closing brackets of each type and compare totals - wrong because it ignores order and nesting, e.g. ')(' would be wrongly accepted",
+        "repeatedly remove adjacent matched pairs like '()' from the string with string replacement in a loop - correct but O(n^2) rather than O(n)"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}

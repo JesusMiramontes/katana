@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "pattern": "binary-search",
+  "problems": {
+    "find-minimum-in-rotated-sorted-array": {
+      "slug": "find-minimum-in-rotated-sorted-array",
+      "title": "Find Minimum in Rotated Sorted Array",
+      "difficulty": "medium",
+      "patterns": [
+        "binary-search"
+      ],
+      "lists": {
+        "blind75": 17
+      },
+      "url": "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/",
+      "restatement": "Given a sorted array that has been rotated an unknown number of times with all elements distinct, find the minimum element.",
+      "signature": "int findMin(int[] nums)",
+      "constraints": [
+        "1 <= nums.length <= 5000",
+        "all elements are unique",
+        "the array was originally sorted in ascending order before being rotated"
+      ],
+      "optimal_time": "O(log n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "array not rotated at all (already fully sorted)",
+        "single-element array",
+        "two-element array",
+        "minimum located at the very start of the array",
+        "rotation point near the end of the array (decoy: minimum almost at the last index)"
+      ],
+      "common_wrong_approaches": [
+        "scan the whole array for the minimum, O(n) - correct but ignores the sortedness that makes O(log n) possible",
+        "binary search comparing mid to the first element only, without comparing mid to its right neighbor to decide which half is rotated - misclassifies which half contains the minimum on several rotation points"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "search-in-rotated-sorted-array": {
+      "slug": "search-in-rotated-sorted-array",
+      "title": "Search in Rotated Sorted Array",
+      "difficulty": "medium",
+      "patterns": [
+        "binary-search"
+      ],
+      "lists": {
+        "blind75": 18
+      },
+      "url": "https://leetcode.com/problems/search-in-rotated-sorted-array/",
+      "restatement": "Given a sorted array rotated at an unknown pivot, with all elements distinct, find the index of a target value, or -1 if it is not present.",
+      "signature": "int search(int[] nums, int target)",
+      "constraints": [
+        "1 <= nums.length <= 5000",
+        "all elements are unique",
+        "the array was originally sorted in ascending order before being rotated"
+      ],
+      "optimal_time": "O(log n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "target is the pivot element itself (the minimum of the rotated array)",
+        "target not present at all",
+        "array not rotated",
+        "single-element array",
+        "target equal to the first element while the real answer lies in the other half (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "linear scan for the target, O(n) - correct but ignores the sortedness that makes O(log n) possible",
+        "binary search that only compares target against nums[mid] without first determining which half (left or right of mid) is the properly sorted one - picks the wrong half to continue searching on several rotations"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}
