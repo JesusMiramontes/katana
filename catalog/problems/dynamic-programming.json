@@ -1,0 +1,406 @@
+{
+  "version": 1,
+  "pattern": "dynamic-programming",
+  "problems": {
+    "climbing-stairs": {
+      "slug": "climbing-stairs",
+      "title": "Climbing Stairs",
+      "difficulty": "easy",
+      "patterns": [
+        "dynamic-programming"
+      ],
+      "lists": {
+        "blind75": 49
+      },
+      "url": "https://leetcode.com/problems/climbing-stairs/",
+      "restatement": "Given a staircase with n steps, where each move climbs either 1 or 2 steps, count the number of distinct ways to reach the top.",
+      "signature": "int climbStairs(int n)",
+      "constraints": [
+        "1 <= n <= 45"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "n = 1 (only one way)",
+        "n = 2 (two ways)",
+        "a larger n that requires the full recurrence, e.g. n = 10",
+        "the smallest n that would overflow a naive exponential brute force in reasonable time (decoy: tests that the solution is not exponential)",
+        "n at the upper constraint bound (n = 45)"
+      ],
+      "common_wrong_approaches": [
+        "plain recursion computing climbStairs(n-1) + climbStairs(n-2) with no memoization, O(2^n) - correct but exponential, where bottom-up DP or memoization gives O(n)",
+        "top-down memoized recursion, O(n) time but O(n) extra space for the memo array and recursion stack when two rolling variables achieve O(1) space"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "house-robber": {
+      "slug": "house-robber",
+      "title": "House Robber",
+      "difficulty": "medium",
+      "patterns": [
+        "dynamic-programming"
+      ],
+      "lists": {
+        "blind75": 50
+      },
+      "url": "https://leetcode.com/problems/house-robber/",
+      "restatement": "Given the amount of money stashed in each house along a street, find the maximum total that can be robbed without robbing two directly adjacent houses.",
+      "signature": "int rob(int[] nums)",
+      "constraints": [
+        "1 <= nums.length <= 100",
+        "0 <= nums[i] <= 400"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "single house",
+        "two houses (must pick only the larger)",
+        "all houses hold the same amount",
+        "an alternating pattern where skipping every other house is clearly optimal",
+        "a high-value house sandwiched between two lower-value houses, tempting a greedy 'always take the bigger neighbor' mistake (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "greedily take every other house starting from index 0 without comparing against starting from index 1 or actually computing the optimal via DP - fails whenever the best selection doesn't align with a fixed parity pattern",
+        "track the running max robbed so far without separately tracking 'max including the previous house' vs 'max excluding it', collapsing the two states into one - loses the information needed to correctly decide whether taking the current house is better"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "house-robber-ii": {
+      "slug": "house-robber-ii",
+      "title": "House Robber II",
+      "difficulty": "medium",
+      "patterns": [
+        "dynamic-programming"
+      ],
+      "lists": {
+        "blind75": 51
+      },
+      "url": "https://leetcode.com/problems/house-robber-ii/",
+      "restatement": "Given house values arranged in a circle (the first and last houses are adjacent), find the maximum total that can be robbed without robbing two adjacent houses.",
+      "signature": "int rob(int[] nums)",
+      "constraints": [
+        "1 <= nums.length <= 100",
+        "0 <= nums[i] <= 1000"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "single house (no adjacency constraint applies at all)",
+        "two houses (they are adjacent in the circle, so only one can be taken)",
+        "three houses (every pair is adjacent in the circle)",
+        "the optimal answer includes the first house but not the last, or vice versa",
+        "a case where excluding the first house's linear run is strictly better than excluding the last house's run (decoy: both candidate runs must actually be compared)"
+      ],
+      "common_wrong_approaches": [
+        "run the plain House Robber DP on the full circular array as if it were linear - wrongly allows robbing both the first and last house together, which are adjacent in the circle",
+        "only consider excluding the last house (run House Robber on indices 0..n-2) without also trying excluding the first house (indices 1..n-1) - misses the case where the optimal answer needed the last house instead"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "longest-palindromic-substring": {
+      "slug": "longest-palindromic-substring",
+      "title": "Longest Palindromic Substring",
+      "difficulty": "medium",
+      "patterns": [
+        "dynamic-programming"
+      ],
+      "lists": {
+        "blind75": 52
+      },
+      "url": "https://leetcode.com/problems/longest-palindromic-substring/",
+      "restatement": "Given a string, find the longest contiguous substring that is a palindrome.",
+      "signature": "String longestPalindrome(String s)",
+      "constraints": [
+        "1 <= s.length <= 1000",
+        "s consists of digits and English letters"
+      ],
+      "optimal_time": "O(n) via Manacher's algorithm",
+      "optimal_space": "O(n)",
+      "required_edge_cases": [
+        "single character (trivially a palindrome of length 1)",
+        "entire string is already a palindrome",
+        "no palindromic substring longer than length 1 exists",
+        "an odd-length palindrome centered on a single character",
+        "an even-length palindrome centered between two characters (decoy: both center types must be checked)"
+      ],
+      "common_wrong_approaches": [
+        "check every possible substring for the palindrome property independently, O(n^3) - correct but far from optimal",
+        "expand around centers, O(n^2) time, O(1) space - the standard and fully correct interview answer, but not the true optimum; Manacher's algorithm reuses previously computed palindrome information to achieve O(n)",
+        "expand around centers but only check odd-length centers (single characters), never even-length centers (between two characters) - misses every even-length palindrome entirely"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "palindromic-substrings": {
+      "slug": "palindromic-substrings",
+      "title": "Palindromic Substrings",
+      "difficulty": "medium",
+      "patterns": [
+        "dynamic-programming"
+      ],
+      "lists": {
+        "blind75": 53
+      },
+      "url": "https://leetcode.com/problems/palindromic-substrings/",
+      "restatement": "Given a string, count how many of its substrings are palindromes, counting different positions of the same text as separate substrings.",
+      "signature": "int countSubstrings(String s)",
+      "constraints": [
+        "1 <= s.length <= 1000",
+        "s consists of lowercase English letters"
+      ],
+      "optimal_time": "O(n) via Manacher's algorithm",
+      "optimal_space": "O(n)",
+      "required_edge_cases": [
+        "single character (count is 1)",
+        "a string where every character is identical, e.g. \"aaa\" (many overlapping palindromic substrings)",
+        "a string with no palindromic substring longer than 1",
+        "an even-length palindromic substring that must be counted via a between-characters center",
+        "repeated identical short palindromes at different positions, which must each count separately (decoy: do not dedupe by text)"
+      ],
+      "common_wrong_approaches": [
+        "generate every substring and check each independently for the palindrome property, O(n^3) - correct but far from optimal",
+        "expand around centers, O(n^2) time, O(1) space - the standard and fully correct interview answer, but not the true optimum; Manacher's algorithm achieves O(n)",
+        "expand around centers but only count odd-length palindromes, forgetting the even-length between-character centers - undercounts every string with an even-length palindrome"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "decode-ways": {
+      "slug": "decode-ways",
+      "title": "Decode Ways",
+      "difficulty": "medium",
+      "patterns": [
+        "dynamic-programming"
+      ],
+      "lists": {
+        "blind75": 54
+      },
+      "url": "https://leetcode.com/problems/decode-ways/",
+      "restatement": "Given a digit string where 'A'-'Z' map to '1'-'26', count the number of ways it can be decoded back into letters.",
+      "signature": "int numDecodings(String s)",
+      "constraints": [
+        "1 <= s.length <= 100",
+        "s consists of digits and may contain leading zero"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "a string containing a '0' that cannot stand alone as a valid letter (e.g. \"06\")",
+        "a two-digit pair that forms a valid letter only when taken together, like \"10\" or \"26\"",
+        "a two-digit pair that exceeds 26 and so can only be read as two separate single digits, like \"27\"",
+        "a string entirely of '1's and '2's, which maximizes the branching between one-digit and two-digit reads",
+        "a leading '0' anywhere in the string (immediately zero valid decodings) (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "recursively try every one-digit and two-digit split with no memoization, O(2^n) worst case - correct but exponential, where bottom-up DP is O(n)",
+        "treat every '0' as always invalid in any position rather than specifically checking whether it can only combine with the digit before it ('10' or '20') or is truly undecodable on its own - gives wrong counts on inputs like \"100\" or \"230\""
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "coin-change": {
+      "slug": "coin-change",
+      "title": "Coin Change",
+      "difficulty": "medium",
+      "patterns": [
+        "dynamic-programming"
+      ],
+      "lists": {
+        "blind75": 55
+      },
+      "url": "https://leetcode.com/problems/coin-change/",
+      "restatement": "Given coin denominations and a target amount, find the minimum number of coins needed to make that amount, or report that it cannot be made.",
+      "signature": "int coinChange(int[] coins, int amount)",
+      "constraints": [
+        "1 <= coins.length <= 12",
+        "1 <= coins[i] <= 2^31 - 1",
+        "0 <= amount <= 10^4"
+      ],
+      "optimal_time": "O(amount * coins.length)",
+      "optimal_space": "O(amount)",
+      "required_edge_cases": [
+        "amount = 0 (zero coins needed)",
+        "amount that cannot be formed by any combination of the given coins",
+        "a single coin denomination that evenly divides the amount",
+        "coin denominations where the greedy largest-coin-first strategy would give a suboptimal answer",
+        "an amount exactly equal to one coin's value (decoy: still must consider combinations, not just a direct match)"
+      ],
+      "common_wrong_approaches": [
+        "greedily take the largest coin denomination that fits at each step - works for some coin systems but produces a wrong (non-minimal) answer for denominations where greedy fails, e.g. coins [1, 3, 4] for amount 6",
+        "recursively try every combination of coins with no memoization, O(amount^coins.length) worst case - correct but exponential, where bottom-up DP is polynomial"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "maximum-product-subarray": {
+      "slug": "maximum-product-subarray",
+      "title": "Maximum Product Subarray",
+      "difficulty": "medium",
+      "patterns": [
+        "dynamic-programming"
+      ],
+      "lists": {
+        "blind75": 56
+      },
+      "url": "https://leetcode.com/problems/maximum-product-subarray/",
+      "restatement": "Given an integer array, find the contiguous subarray with the largest product and return that product.",
+      "signature": "int maxProduct(int[] nums)",
+      "constraints": [
+        "1 <= nums.length <= 2 * 10^4",
+        "-10 <= nums[i] <= 10"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "single element (positive, negative, or zero)",
+        "array containing a zero that splits it into separate candidate subarrays",
+        "an even number of negative numbers, whose product of the whole array is positive and maximal",
+        "an odd number of negative numbers, where one large negative number must be excluded from one end",
+        "all negative numbers with an odd count (decoy: the maximum is not simply the whole array's product)"
+      ],
+      "common_wrong_approaches": [
+        "check every contiguous subarray's product directly, O(n^2) or O(n^3) - correct but far from optimal",
+        "track only a running maximum product ending at each position, without also tracking the running minimum - loses the information needed to recover a large positive product that results from multiplying by a negative number, since a very negative running product can become the new maximum after one more negative multiplication"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "word-break": {
+      "slug": "word-break",
+      "title": "Word Break",
+      "difficulty": "medium",
+      "patterns": [
+        "dynamic-programming"
+      ],
+      "lists": {
+        "blind75": 57
+      },
+      "url": "https://leetcode.com/problems/word-break/",
+      "restatement": "Given a string and a dictionary of words, determine whether the string can be segmented into a sequence of one or more dictionary words.",
+      "signature": "boolean wordBreak(String s, List<String> wordDict)",
+      "constraints": [
+        "1 <= s.length <= 300",
+        "1 <= wordDict.length <= 1000",
+        "1 <= wordDict[i].length <= 20",
+        "s and wordDict[i] consist of lowercase English letters"
+      ],
+      "optimal_time": "O(n * L) where L is the longest dictionary word length, checking only candidate substrings up to length L at each position (or walking a trie of the dictionary)",
+      "optimal_space": "O(n + total dictionary characters)",
+      "required_edge_cases": [
+        "the string itself is a single dictionary word",
+        "the string cannot be segmented at all",
+        "a dictionary word that is a prefix of another longer dictionary word, creating ambiguity about where to split",
+        "a segmentation that requires backtracking from an initially promising but ultimately dead-end split point",
+        "an empty-looking leftover after greedily matching the longest word first, which a greedy longest-match strategy would fail on (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "greedily match the longest possible dictionary word at each position and move forward - can commit to a split that makes the rest of the string unsegmentable, when a shorter first match would have worked",
+        "memoized DP checking s.substring(i, j) against a HashSet for every j from i+1 to n at each position i, O(n^2) time - the standard and fully correct interview answer, but not the true optimum, and in Java this is effectively O(n^3) because String.substring() copies characters on every check",
+        "recursively try every split point with no memoization at all, exponential time, re-solving the same suffix of the string repeatedly"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "longest-increasing-subsequence": {
+      "slug": "longest-increasing-subsequence",
+      "title": "Longest Increasing Subsequence",
+      "difficulty": "medium",
+      "patterns": [
+        "dynamic-programming"
+      ],
+      "lists": {
+        "blind75": 58
+      },
+      "url": "https://leetcode.com/problems/longest-increasing-subsequence/",
+      "restatement": "Given an integer array, find the length of the longest strictly increasing subsequence (elements need not be contiguous, but must keep their original relative order).",
+      "signature": "int lengthOfLIS(int[] nums)",
+      "constraints": [
+        "1 <= nums.length <= 2500",
+        "-10^4 <= nums[i] <= 10^4"
+      ],
+      "optimal_time": "O(n log n) via patience sorting / binary search (O(n^2) with plain DP)",
+      "optimal_space": "O(n)",
+      "required_edge_cases": [
+        "single element (length 1)",
+        "strictly decreasing array (longest increasing subsequence has length 1)",
+        "strictly increasing array (the whole array is the answer)",
+        "array containing duplicate values (a subsequence of equal values does not count as strictly increasing)",
+        "a long decreasing run followed by one increasing run, which tempts counting the wrong segment as the answer (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "check every possible subsequence directly via brute-force recursion with no memoization, O(2^n) - correct but exponential, where O(n^2) DP or O(n log n) patience sorting is required",
+        "plain O(n^2) DP (tracking the best length ending at each index) is correct but not the true optimum when n approaches the upper constraint bound; it misses the O(n log n) technique of maintaining the smallest tail of each possible subsequence length via binary search"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "unique-paths": {
+      "slug": "unique-paths",
+      "title": "Unique Paths",
+      "difficulty": "medium",
+      "patterns": [
+        "dynamic-programming"
+      ],
+      "lists": {
+        "blind75": 59
+      },
+      "url": "https://leetcode.com/problems/unique-paths/",
+      "restatement": "Given the dimensions of a grid, count the number of distinct paths from the top-left corner to the bottom-right corner, moving only right or down at each step.",
+      "signature": "int uniquePaths(int m, int n)",
+      "constraints": [
+        "1 <= m, n <= 100"
+      ],
+      "optimal_time": "O(min(m, n)) via the closed-form binomial coefficient C(m+n-2, m-1)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "a 1x1 grid (exactly one trivial path, already at the destination)",
+        "a single row (m = 1, only one path: move right the whole way)",
+        "a single column (n = 1, only one path: move down the whole way)",
+        "a square grid",
+        "a rectangular grid where m and n differ significantly, to check the DP dimensions aren't swapped (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "recursively count paths from every cell with no memoization, O(2^(m+n)) worst case - correct but exponential",
+        "bottom-up DP over the grid (full 2D table or a 1D rolling row), O(m*n) time - the standard and fully correct interview answer, but not the true optimum; the path count has a closed form as a binomial coefficient computable in O(min(m,n))"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "longest-common-subsequence": {
+      "slug": "longest-common-subsequence",
+      "title": "Longest Common Subsequence",
+      "difficulty": "medium",
+      "patterns": [
+        "dynamic-programming"
+      ],
+      "lists": {
+        "blind75": 60
+      },
+      "url": "https://leetcode.com/problems/longest-common-subsequence/",
+      "restatement": "Given two strings, find the length of their longest common subsequence — characters that appear in both strings in the same relative order, not necessarily contiguous.",
+      "signature": "int longestCommonSubsequence(String text1, String text2)",
+      "constraints": [
+        "1 <= text1.length, text2.length <= 1000",
+        "text1 and text2 consist of lowercase English letters"
+      ],
+      "optimal_time": "O(n * m)",
+      "optimal_space": "O(min(n, m)) with a rolling 1-D row",
+      "required_edge_cases": [
+        "no shared characters at all (answer 0)",
+        "the two strings are identical (answer is the full length)",
+        "one string is entirely a subsequence of the other but not contiguous",
+        "strings with repeated characters that could be mismatched to the wrong occurrence",
+        "two strings whose longest common subsequence skips characters at both ends, requiring the middle alignment (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "look for the longest common substring (requiring contiguity) instead of subsequence (which allows gaps) - solves a related but different, more restrictive problem",
+        "recursively try every alignment of the two strings with no memoization, exponential time - where bottom-up O(n*m) DP is required"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}

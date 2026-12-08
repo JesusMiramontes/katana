@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "pattern": "advanced-graphs",
+  "problems": {
+    "alien-dictionary": {
+      "slug": "alien-dictionary",
+      "title": "Alien Dictionary",
+      "difficulty": "hard",
+      "patterns": [
+        "advanced-graphs"
+      ],
+      "lists": {
+        "blind75": 48
+      },
+      "url": "https://leetcode.com/problems/alien-dictionary/",
+      "restatement": "Given a list of words from an alien language, already sorted according to that language's unknown letter order, determine one valid ordering of the letters, or report that no valid order exists.",
+      "signature": "String alienOrder(String[] words)",
+      "constraints": [
+        "1 <= words.length <= 100",
+        "1 <= words[i].length <= 100",
+        "words[i] consists of lowercase English letters"
+      ],
+      "optimal_time": "O(C) where C is the total number of characters across all words",
+      "optimal_space": "O(1) extra beyond the graph (at most 26 letters)",
+      "required_edge_cases": [
+        "words that directly contradict each other's implied order (a cycle - no valid order exists)",
+        "a word that is a prefix of an earlier word in the list (invalid input per dictionary rules - no valid order)",
+        "a single word (no ordering constraints at all, any order of its distinct letters works)",
+        "letters that never appear adjacent in any consecutive word pair, so their relative order is never constrained",
+        "two consecutive words that are identical (no new ordering information, must not be mistaken for a self-loop)"
+      ],
+      "common_wrong_approaches": [
+        "compare every pair of words in the list for ordering clues instead of only adjacent pairs - adjacent words in a sorted list are the only ones guaranteed to reveal a direct letter-order constraint; comparing all pairs wastes work and can infer false constraints from words that differ for unrelated reasons",
+        "build the letter-order graph but skip topological-sort cycle detection, just outputting any order found - silently returns a wrong answer on contradictory input instead of correctly reporting no valid order exists"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}
