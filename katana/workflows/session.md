@@ -363,6 +363,22 @@ adversarial:
 node bin/katana-tools.cjs test <slug>
 ```
 
+Then add one differential test, alongside the edge-case tests, in the same *Test.java file
+using the Edit tool: a method named differential_random_<n>_cases that (a) implements a
+naive/brute-force reference solution as a private method or nested helper inside the test
+class, derived from the catalog record's restatement and signature -- correctness over
+elegance, not a second production implementation; (b) generates roughly 200 small random
+inputs respecting the record's constraints field, seeded deterministically (new Random(42) or
+equivalent) so the test is reproducible across runs; (c) asserts the solution's output matches
+the brute-force reference for every generated input; (d) on failure, reports only the first
+failing input, not all 200. This is ordinary JUnit content written into the generated test
+file -- it runs under the same `test <slug>` call already used in this step, not a separate
+checker, and touches no file under bin/lib/ (CLAUDE.md's "no programmatic problem checker"
+constraint is unaffected: this is test content the tutor authors by hand, the same mechanism
+as the edge-case placeholders). It will fail along with the edge-case placeholders when run
+now, since the solution is not yet implemented -- that is expected, and it is exercised for
+real the next time `test <slug>` runs, at S7_VERIFY.
+
 Tell the user the two file paths (solution, test) and that they code in their own IDE from here.
 
 Append `scaffolded`:

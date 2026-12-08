@@ -132,7 +132,10 @@ When they say they are done (or time is up):
    log). Let them answer in prose; do not require code.
 
 Now fill the test placeholders exactly as `session.md`'s `S4_SCAFFOLD` describes (real assertions
-from `signature` and `constraints`, with the `Edit` tool), then run the tests once:
+from `signature` and `constraints`, with the `Edit` tool), and add the same
+differential_random_<n>_cases randomized differential test S4_SCAFFOLD describes (a seeded
+~200-case brute-force comparison, reporting only the first failing input), then run the tests
+once:
 
 ```bash
 node bin/katana-tools.cjs test <slug>
