@@ -55,7 +55,8 @@ built-in type.
 Before any context load, classify the raw `$ARGUMENTS` string. It arrives in every shape — a
 problem reference never arrives typed, so it is classified here, once, before anything else runs:
 
-- **empty** — resume if one is in progress, otherwise ask what to work on
+- **empty or a next-problem request** — resume if one is in progress, otherwise ask `state read
+  --due` for one (`SESS-04`)
 - **list and number** — `blind75 #1`, `blind75 1`, `grind75#12`
 - **slug** — `two-sum`, `valid-anagram`
 - **problem name** — `Two Sum`, `Longest Substring Without Repeating Characters`
@@ -63,6 +64,12 @@ problem reference never arrives typed, so it is classified here, once, before an
 - **LeetCode URL** — `https://leetcode.com/problems/two-sum/`
 - **a pasted statement** — more than about 200 characters of prose, usually with an `Example` or
   `Constraints:` block recognisable on sight
+
+**Next-problem request:** classify as a next-problem request when the raw `$ARGUMENTS` string is
+empty AND no session is in progress (per `S0_INIT`'s existing resume check), OR the string matches
+a plain-English "what's next" / "recommend something" / "give me something to practice" phrasing.
+An **empty** `$ARGUMENTS` with no in-progress session is no longer ambiguous — it means "recommend
+one" (`SESS-04`), not "ask what to work on."
 
 **Echo the interpretation back in one line before doing anything else** — "Reading that as
 blind75 #1" or "Reading that as a pasted problem statement" — so a misparse costs one turn
@@ -111,6 +118,41 @@ record itself with an explicit `catalog query` call rather than trusting `init`'
 to already be populated.
 </step>
 
+<step name="S1A_RECOMMEND">
+SESS-04. Entered only when `parse_args` classified the input as a next-problem request and
+`S0_INIT` reported `resume.resume: false` — a resumed session skips straight to `S1_SELECT` as
+usual.
+
+```bash
+node bin/katana-tools.cjs state read --due
+```
+
+State the decision in one teacher sentence using the result's `reason` field — "Longest untouched
+pattern, so let's work that one" (never the raw JSON). **If `withhold_label` is `true`, do not
+name the pattern in this sentence** (`MAST-10`) — say only "a pattern you've practiced before" or
+"a new pattern" (using `acquisition`/`obs_solve == 0` to pick the phrasing), and reveal the name
+only in the post-attempt lecture at `S9_LECTURE`, exactly as a quiz-withheld answer is revealed
+there today. If `withhold_label` is `false`, name the pattern.
+
+Then narrow to one concrete problem:
+
+```bash
+node bin/katana-tools.cjs catalog query --ref "<the recommended pattern>"
+```
+
+This returns a `problems` drill set (same `matched_by: pattern` shape `S1_SELECT` already
+handles). Pick the problem in that set with the lowest `problems_solved_unaided` presence — i.e.
+prefer a slug that has never appeared in this pattern's `evidence` array from `state read
+--patterns`, falling back to the least-recently-touched if every problem has been attempted. Set
+`$ARGUMENTS` (in your own working context, not a shell variable) to that slug's reference and
+continue straight into `S1_SELECT` exactly as if the user had typed it — **do not append
+`problem_selected` here.** `S1_SELECT`'s own append below is where this lands, with
+`source: "recommended"` instead of `list`/`slug`/`pattern`/`title` (`ref: "state read --due"`).
+
+**No checkpoint of its own.** This step flows straight into `S1_SELECT`, reusing its own
+checkpoint call — do not add a second `session checkpoint --state S1A_RECOMMEND` call.
+</step>
+
 <step name="S1_SELECT">
 SESS-01/02/03, CAT-01. Resolve `$ARGUMENTS` to exactly one catalog record:
 
@@ -140,7 +182,9 @@ State which `matched_by` rule fired (`list`, `url`, `slug`, `pattern`, or `title
 **Stated once here and not restated at every site below: the slug and pattern carried by every
 per-problem append come from `session resume`, never from memory** (house rule 3).
 
-Append `problem_selected` with `{"ref":"...","source":"<matched_by>"}`:
+Append `problem_selected` with `{"ref":"...","source":"<matched_by>"}` — **except when this step
+was entered from `S1A_RECOMMEND`**, in which case `source` is `"recommended"` and `ref` is
+`"state read --due"` instead of the normal `matched_by`/`$ARGUMENTS` pair:
 
 ```bash
 node bin/katana-tools.cjs state append --type problem_selected --problem <slug> --patterns <pattern> --json '{"ref":"<ref>","source":"<matched_by>"}'
@@ -183,8 +227,9 @@ node bin/katana-tools.cjs session checkpoint --state S2_PRESENT --completed pres
 </step>
 
 <step name="S3_MODE">
-MODE-02, MODE-03. Follow `katana/references/mode-selection.md` (already loaded). Gather raw
-event-log evidence, not bands — bands do not exist until Phase 3 (D-21):
+MODE-02, MODE-03. Follow `katana/references/mode-selection.md` (already loaded) — its table is
+now band-based (`MODE-01`/`MODE-04`). Gather mastery bands, not raw evidence — Phase 3 computes a
+band per pattern (`MAST-05`):
 
 ```bash
 node bin/katana-tools.cjs state read --patterns
