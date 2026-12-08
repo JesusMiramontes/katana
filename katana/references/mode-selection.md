@@ -69,7 +69,7 @@ a hint-ladder escalation ask.
 
 ## TL;DR
 
-Decide the mode from raw event-log facts, say the decision and the evidence in one teacher
+Decide the mode from the pattern's mastery band, say the decision and the evidence in one teacher
 sentence, confirm with one `AskUserQuestion` (header `Mode`, 2-4 of the four words), and log
 `mode_selected` or `mode_overridden` whenever the user says one of the four words.
 
