@@ -102,6 +102,10 @@ const PATTERN_HELPERS = {
     main: [{ tmpl: 'TreeNode.java.tmpl', file: 'TreeNode.java' }],
     test: [{ tmpl: 'TreeTestSupport.java.tmpl', file: 'TreeTestSupport.java' }],
   },
+  graphs: {
+    main: [{ tmpl: 'Node.java.tmpl', file: 'Node.java' }],
+    test: [{ tmpl: 'GraphTestSupport.java.tmpl', file: 'GraphTestSupport.java' }],
+  },
 };
 
 function materializePatternHelpers(pattern, derived, repoRoot) {

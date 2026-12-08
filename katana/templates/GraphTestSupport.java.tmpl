@@ -1,0 +1,115 @@
+package {{PACKAGE}};
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+import java.util.Set;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Builds and compares undirected Node graphs from a LeetCode-style
+ * adjacency list (1-indexed node values; adjacencyList[i] lists the
+ * neighbors of the node with val i + 1), so edge-case tests can assert on
+ * plain int[][] instead of hand-wiring nodes.
+ * Generated once by the scaffolder; never regenerated or overwritten.
+ */
+public final class GraphTestSupport {
+
+    private GraphTestSupport() {}
+
+    public static Node fromAdjacencyList(int[][] adjacencyList) {
+        if (adjacencyList.length == 0) {
+            return null;
+        }
+        Map<Integer, Node> nodes = new HashMap<>();
+        for (int i = 0; i < adjacencyList.length; i++) {
+            nodes.put(i + 1, new Node(i + 1));
+        }
+        for (int i = 0; i < adjacencyList.length; i++) {
+            Node node = nodes.get(i + 1);
+            for (int neighborVal : adjacencyList[i]) {
+                node.neighbors.add(nodes.get(neighborVal));
+            }
+        }
+        return nodes.get(1);
+    }
+
+    public static int[][] toAdjacencyList(Node start) {
+        Map<Integer, List<Integer>> byVal = new HashMap<>();
+        Set<Integer> visited = new HashSet<>();
+        Queue<Node> queue = new LinkedList<>();
+        if (start != null) {
+            queue.add(start);
+            visited.add(start.val);
+        }
+        int maxVal = start == null ? 0 : start.val;
+        while (!queue.isEmpty()) {
+            Node node = queue.poll();
+            maxVal = Math.max(maxVal, node.val);
+            List<Integer> neighborVals = new ArrayList<>();
+            for (Node neighbor : node.neighbors) {
+                neighborVals.add(neighbor.val);
+                maxVal = Math.max(maxVal, neighbor.val);
+                if (visited.add(neighbor.val)) {
+                    queue.add(neighbor);
+                }
+            }
+            byVal.put(node.val, neighborVals);
+        }
+        int[][] out = new int[maxVal][];
+        for (int v = 1; v <= maxVal; v++) {
+            List<Integer> neighborVals = byVal.getOrDefault(v, new ArrayList<>());
+            int[] row = new int[neighborVals.size()];
+            for (int i = 0; i < row.length; i++) {
+                row[i] = neighborVals.get(i);
+            }
+            Arrays.sort(row);
+            out[v - 1] = row;
+        }
+        return out;
+    }
+
+    public static void assertGraphEquals(int[][] expectedAdjacencyList, Node actual) {
+        assertArrayEquals(expectedAdjacencyList, toAdjacencyList(actual));
+    }
+
+    /** Confirms a clone is structurally identical but shares no Node objects with the original. */
+    public static void assertIsDeepCopy(Node original, Node clone) {
+        assertGraphEquals(toAdjacencyList(original), clone);
+        Set<Node> originalNodes = new HashSet<>();
+        Queue<Node> queue = new LinkedList<>();
+        if (original != null) {
+            queue.add(original);
+            originalNodes.add(original);
+        }
+        while (!queue.isEmpty()) {
+            for (Node neighbor : queue.poll().neighbors) {
+                if (originalNodes.add(neighbor)) {
+                    queue.add(neighbor);
+                }
+            }
+        }
+        Set<Node> cloneNodes = new HashSet<>();
+        queue = new LinkedList<>();
+        if (clone != null) {
+            queue.add(clone);
+            cloneNodes.add(clone);
+        }
+        while (!queue.isEmpty()) {
+            for (Node neighbor : queue.poll().neighbors) {
+                if (cloneNodes.add(neighbor)) {
+                    queue.add(neighbor);
+                }
+            }
+        }
+        for (Node n : cloneNodes) {
+            assertTrue(!originalNodes.contains(n), "clone must not reuse an original node instance");
+        }
+    }
+}

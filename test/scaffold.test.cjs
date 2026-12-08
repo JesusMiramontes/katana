@@ -56,3 +56,18 @@ test('scaffold materializes shared TreeNode/TreeTestSupport once for tree proble
   const support = fs.readFileSync(path.join(testDir, 'TreeTestSupport.java'), 'utf8');
   assert.ok(!support.includes('ArrayDeque'), 'must use a null-permitting Queue, not ArrayDeque');
 });
+
+test('scaffold materializes shared Node/GraphTestSupport once for graph problems', (t) => {
+  if (!HAS_MVN) {
+    t.skip('mvn not on PATH');
+    return;
+  }
+  const dataRepo = tempDataRepo();
+  const r = katana(['scaffold', 'problem', '--slug', 'clone-graph'], { dataRepo });
+  assert.equal(r.json.scaffolded, true, JSON.stringify(r.json));
+
+  const mainDir = path.join(dataRepo, 'practice', 'src', 'main', 'java', 'katana', 'graphs');
+  const testDir = path.join(dataRepo, 'practice', 'src', 'test', 'java', 'katana', 'graphs');
+  assert.ok(fs.existsSync(path.join(mainDir, 'Node.java')));
+  assert.ok(fs.existsSync(path.join(testDir, 'GraphTestSupport.java')));
+});
