@@ -397,12 +397,7 @@ function cmdStateRead(args, raw) {
           continue;
         }
 
-        const days = daysSince(data.last_touched);
-        const decayedScore = (data.score ?? 0) - stalenessDecay(days);
-        let band = scoreToBand(decayedScore, data.obs_solve || 0);
-        const uncappedBand = band;
-        band = applyInterviewCap(band, data.last_interview, data.last_successful_attempt_ts);
-        const interviewCapped = band !== uncappedBand;
+        const { band, interviewCapped } = computePatternBand(data);
 
         const recallBand = scoreToBand(data.recall_score ?? 0, data.obs_recall || 0);
 
@@ -436,6 +431,20 @@ function daysSince(isoTs) {
 }
 
 /**
+ * Shared read-time sequence — daysSince -> stalenessDecay -> scoreToBand ->
+ * applyInterviewCap — factored so `cmdStateRead`'s `--patterns` branch and
+ * `computeDue` cannot silently diverge (WR-03; same precedent as foldProblemEvent
+ * above).
+ */
+function computePatternBand(data) {
+  const days = daysSince(data.last_touched);
+  const decayedScore = (data.score ?? 0) - stalenessDecay(days);
+  const uncappedBand = scoreToBand(decayedScore, data.obs_solve || 0);
+  const band = applyInterviewCap(uncappedBand, data.last_interview, data.last_successful_attempt_ts);
+  return { band, interviewCapped: band !== uncappedBand, days };
+}
+
+/**
  * state read --due: a weighted-random single-pattern recommendation over the full
  * DSA pattern universe (catalog/patterns.json — never backend-*), restricted to
  * one pattern during acquisition (MAST-09/MAST-10) and otherwise biased, never
@@ -455,16 +464,12 @@ function computeDue() {
       perPattern[pat] = { obsSolve: 0, band: 'unseen', daysSinceLastTouched: Infinity, interviewCapped: false };
       continue;
     }
-    const days = daysSince(data.last_touched);
-    const decayedScore = (data.score ?? 0) - stalenessDecay(days);
-    let band = scoreToBand(decayedScore, data.obs_solve || 0);
-    const uncappedBand = band;
-    band = applyInterviewCap(band, data.last_interview, data.last_successful_attempt_ts);
+    const { band, interviewCapped, days } = computePatternBand(data);
     perPattern[pat] = {
       obsSolve: data.obs_solve || 0,
       band,
       daysSinceLastTouched: days,
-      interviewCapped: band !== uncappedBand,
+      interviewCapped,
     };
   }
 
