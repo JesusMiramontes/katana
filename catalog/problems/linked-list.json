@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "pattern": "linked-list",
+  "problems": {
+    "reverse-linked-list": {
+      "slug": "reverse-linked-list",
+      "title": "Reverse Linked List",
+      "difficulty": "easy",
+      "patterns": [
+        "linked-list"
+      ],
+      "lists": {
+        "blind75": 19
+      },
+      "url": "https://leetcode.com/problems/reverse-linked-list/",
+      "restatement": "Given the head of a singly linked list, reverse the list in place and return the new head.",
+      "signature": "ListNode reverseList(ListNode head)",
+      "constraints": [
+        "0 <= number of nodes <= 5000",
+        "-5000 <= Node.val <= 5000"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1) iterative (O(n) call stack if done recursively)",
+      "required_edge_cases": [
+        "empty list (head is null)",
+        "single-node list",
+        "two-node list",
+        "list with duplicate values",
+        "already-checked tail becoming the new head (decoy: easy to lose the new head pointer)"
+      ],
+      "common_wrong_approaches": [
+        "copy node values into an array, reverse the array, then write values back into the original nodes - works but doesn't reverse the actual link structure, which is what the problem asks for, and uses O(n) extra space the in-place pointer rewrite avoids",
+        "recursive reversal without carefully returning and chaining the new head at each frame - correct in concept but frequently drops the final node's next pointer or forgets to null the old head's next, causing a cycle"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}

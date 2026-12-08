@@ -1,0 +1,73 @@
+package {{PACKAGE}};
+
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Queue;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+
+/**
+ * Builds and compares TreeNode trees from level-order Integer arrays (null
+ * marks a missing child), so edge-case tests can assert on plain arrays
+ * instead of hand-wiring nodes.
+ * Generated once by the scaffolder; never regenerated or overwritten.
+ */
+public final class TreeTestSupport {
+
+    private TreeTestSupport() {}
+
+    public static TreeNode fromLevelOrder(Integer[] values) {
+        if (values.length == 0 || values[0] == null) {
+            return null;
+        }
+        TreeNode root = new TreeNode(values[0]);
+        Queue<TreeNode> queue = new LinkedList<>();
+        queue.add(root);
+        int i = 1;
+        while (!queue.isEmpty() && i < values.length) {
+            TreeNode node = queue.poll();
+            if (i < values.length) {
+                Integer leftVal = values[i++];
+                if (leftVal != null) {
+                    node.left = new TreeNode(leftVal);
+                    queue.add(node.left);
+                }
+            }
+            if (i < values.length) {
+                Integer rightVal = values[i++];
+                if (rightVal != null) {
+                    node.right = new TreeNode(rightVal);
+                    queue.add(node.right);
+                }
+            }
+        }
+        return root;
+    }
+
+    public static Integer[] toLevelOrder(TreeNode root) {
+        List<Integer> out = new ArrayList<>();
+        Queue<TreeNode> queue = new LinkedList<>();
+        if (root != null) {
+            queue.add(root);
+        }
+        while (!queue.isEmpty()) {
+            TreeNode node = queue.poll();
+            if (node == null) {
+                out.add(null);
+                continue;
+            }
+            out.add(node.val);
+            queue.add(node.left);
+            queue.add(node.right);
+        }
+        int end = out.size();
+        while (end > 0 && out.get(end - 1) == null) {
+            end--;
+        }
+        return out.subList(0, end).toArray(new Integer[0]);
+    }
+
+    public static void assertTreeEquals(Integer[] expectedLevelOrder, TreeNode actual) {
+        assertArrayEquals(expectedLevelOrder, toLevelOrder(actual));
+    }
+}

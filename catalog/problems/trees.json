@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "pattern": "trees",
+  "problems": {
+    "invert-binary-tree": {
+      "slug": "invert-binary-tree",
+      "title": "Invert Binary Tree",
+      "difficulty": "easy",
+      "patterns": [
+        "trees"
+      ],
+      "lists": {
+        "blind75": 25
+      },
+      "url": "https://leetcode.com/problems/invert-binary-tree/",
+      "restatement": "Given the root of a binary tree, swap every node's left and right children, throughout the whole tree, and return the new root.",
+      "signature": "TreeNode invertTree(TreeNode root)",
+      "constraints": [
+        "0 <= number of nodes <= 100",
+        "-100 <= Node.val <= 100"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(h) recursion stack, where h is tree height (O(n) worst case on a skewed tree)",
+      "required_edge_cases": [
+        "empty tree (root is null)",
+        "single-node tree",
+        "a skewed chain tree (height equals node count)",
+        "a perfectly balanced tree",
+        "a tree whose left and right subtrees already hold identical values but differ in structure (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "swap only the root's immediate left and right children without recursing into the subtrees - fixes one level and leaves every deeper level unmirrored",
+        "read the tree into a new array/list and rebuild an entirely new tree from it in mirrored order - needlessly allocates a parallel tree when swapping the existing child pointers in place is O(n) time, O(h) space"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}

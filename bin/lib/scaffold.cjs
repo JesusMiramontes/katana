@@ -86,6 +86,48 @@ function fillTemplate(tmplContent, vars) {
   return out;
 }
 
+// ─── Shared domain helper classes ─────────────────────────────────────────
+// Some patterns (linked-list, trees, ...) need a shared node type plus a
+// test-side builder/comparator, rather than per-problem boilerplate. These
+// are generated once into the pattern's package and self-heal like pom.xml:
+// if the file already exists, it is never touched again, so a user's own
+// edits to it survive every later scaffold call.
+
+const PATTERN_HELPERS = {
+  'linked-list': {
+    main: [{ tmpl: 'ListNode.java.tmpl', file: 'ListNode.java' }],
+    test: [{ tmpl: 'ListTestSupport.java.tmpl', file: 'ListTestSupport.java' }],
+  },
+  trees: {
+    main: [{ tmpl: 'TreeNode.java.tmpl', file: 'TreeNode.java' }],
+    test: [{ tmpl: 'TreeTestSupport.java.tmpl', file: 'TreeTestSupport.java' }],
+  },
+};
+
+function materializePatternHelpers(pattern, derived, repoRoot) {
+  const helpers = PATTERN_HELPERS[pattern];
+  if (!helpers) return;
+
+  const mainDir = path.dirname(derived.solution);
+  const testDir = path.dirname(derived.test);
+
+  for (const h of helpers.main || []) {
+    const dest = path.join(mainDir, h.file);
+    if (fs.existsSync(dest)) continue;
+    const tmpl = fs.readFileSync(path.join(repoRoot, 'katana', 'templates', h.tmpl), 'utf-8');
+    fs.mkdirSync(mainDir, { recursive: true });
+    atomicWriteFileSync(dest, fillTemplate(tmpl, { PACKAGE: derived.package }));
+  }
+
+  for (const h of helpers.test || []) {
+    const dest = path.join(testDir, h.file);
+    if (fs.existsSync(dest)) continue;
+    const tmpl = fs.readFileSync(path.join(repoRoot, 'katana', 'templates', h.tmpl), 'utf-8');
+    fs.mkdirSync(testDir, { recursive: true });
+    atomicWriteFileSync(dest, fillTemplate(tmpl, { PACKAGE: derived.package }));
+  }
+}
+
 // ─── Scaffold command ──────────────────────────────────────────────────────
 
 function cmdScaffoldProblem(args, raw) {
@@ -114,6 +156,8 @@ function cmdScaffoldProblem(args, raw) {
   }
 
   const derived = derivePaths(record);
+
+  materializePatternHelpers(record.patterns[0], derived, repoRoot);
 
   let solutionExisted = false;
   if (fs.existsSync(derived.solution)) {
