@@ -34,6 +34,174 @@
       ],
       "curated_by": "user-approved",
       "curated_at": "2026-12-07"
+    },
+    "merge-two-sorted-lists": {
+      "slug": "merge-two-sorted-lists",
+      "title": "Merge Two Sorted Lists",
+      "difficulty": "easy",
+      "patterns": [
+        "linked-list"
+      ],
+      "lists": {
+        "blind75": 20
+      },
+      "url": "https://leetcode.com/problems/merge-two-sorted-lists/",
+      "restatement": "Given the heads of two sorted linked lists, merge them into one sorted list by splicing their existing nodes together, and return the head.",
+      "signature": "ListNode mergeTwoLists(ListNode list1, ListNode list2)",
+      "constraints": [
+        "0 <= number of nodes in each list <= 50",
+        "-100 <= Node.val <= 100",
+        "both lists are sorted in non-decreasing order"
+      ],
+      "optimal_time": "O(n + m)",
+      "optimal_space": "O(1) iterative, reusing existing nodes",
+      "required_edge_cases": [
+        "both lists empty",
+        "one list empty, the other non-empty",
+        "lists of very different lengths",
+        "lists containing equal values that must be ordered consistently",
+        "one list fully exhausted before the other (decoy: must append the remaining tail)"
+      ],
+      "common_wrong_approaches": [
+        "collect all values into an array, sort it, and build a brand-new list from the sorted values - correct but O((n+m) log(n+m)) and discards the existing nodes instead of splicing them",
+        "allocate new ListNode objects to build the merged list instead of relinking the input nodes - works but wastes O(n+m) extra allocation the splice avoids"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "reorder-list": {
+      "slug": "reorder-list",
+      "title": "Reorder List",
+      "difficulty": "medium",
+      "patterns": [
+        "linked-list"
+      ],
+      "lists": {
+        "blind75": 21
+      },
+      "url": "https://leetcode.com/problems/reorder-list/",
+      "restatement": "Given the head of a singly linked list, reorder its nodes in place into the pattern first, last, second, second-to-last, third, ... without changing the node values.",
+      "signature": "void reorderList(ListNode head)",
+      "constraints": [
+        "1 <= number of nodes <= 5 * 10^4",
+        "1 <= Node.val <= 1000"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "single-node list (already in the required order)",
+        "two-node list",
+        "odd number of nodes",
+        "even number of nodes (middle split differs from the odd case)",
+        "list already in the reordered pattern by coincidence (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "copy all node values into an array and rebuild the list from the array in the interleaved order - correct but O(n) extra space when find-middle + reverse-second-half + merge achieves O(1)",
+        "reverse the entire list first instead of only its second half, then try to interleave - produces the wrong order because the first half must stay in its original orientation"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "remove-nth-node-from-end-of-list": {
+      "slug": "remove-nth-node-from-end-of-list",
+      "title": "Remove Nth Node From End of List",
+      "difficulty": "medium",
+      "patterns": [
+        "linked-list"
+      ],
+      "lists": {
+        "blind75": 22
+      },
+      "url": "https://leetcode.com/problems/remove-nth-node-from-end-of-list/",
+      "restatement": "Given the head of a linked list and an integer n, remove the nth node counted from the end of the list in a single pass and return the head.",
+      "signature": "ListNode removeNthFromEnd(ListNode head, int n)",
+      "constraints": [
+        "1 <= number of nodes <= 30",
+        "0 <= Node.val <= 100",
+        "1 <= n <= number of nodes"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "removing the head node itself (n equals the list length)",
+        "removing the tail node (n = 1)",
+        "single-node list where that node must be removed",
+        "two-node list",
+        "n equal to exactly half the list length (decoy, no special casing actually needed)"
+      ],
+      "common_wrong_approaches": [
+        "walk the list once to count its length, then walk it again to the (length - n)th node to remove it - correct but two passes when a fast/slow pointer gap achieves it in one",
+        "use a fast pointer that starts n steps ahead without first advancing it n times from the true start (or off-by-one on the gap), which leaves the slow pointer stopping one node short of or past the correct predecessor"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "linked-list-cycle": {
+      "slug": "linked-list-cycle",
+      "title": "Linked List Cycle",
+      "difficulty": "easy",
+      "patterns": [
+        "linked-list"
+      ],
+      "lists": {
+        "blind75": 23
+      },
+      "url": "https://leetcode.com/problems/linked-list-cycle/",
+      "restatement": "Given the head of a linked list, determine whether the list contains a cycle, i.e. some node can be reached again by repeatedly following next pointers.",
+      "signature": "boolean hasCycle(ListNode head)",
+      "constraints": [
+        "0 <= number of nodes <= 10^4",
+        "-10^5 <= Node.val <= 10^5"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(1)",
+      "required_edge_cases": [
+        "empty list",
+        "single node with no self-loop",
+        "single node that points to itself (cycle of length 1)",
+        "cycle that starts partway through the list, not at the head",
+        "a long acyclic list that merely looks long enough to be suspicious (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "store every visited node in a HashSet and check for repeats, O(n) time but O(n) extra space when the two-pointer (Floyd's) technique achieves O(1)",
+        "cap the traversal at an arbitrary large number of steps and assume a cycle if that cap is reached - not a real detection, it is a guess that can both false-negative on long acyclic lists past the cap and is not how the fast/slow pointer proof works"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "merge-k-sorted-lists": {
+      "slug": "merge-k-sorted-lists",
+      "title": "Merge k Sorted Lists",
+      "difficulty": "hard",
+      "patterns": [
+        "linked-list"
+      ],
+      "lists": {
+        "blind75": 24
+      },
+      "url": "https://leetcode.com/problems/merge-k-sorted-lists/",
+      "restatement": "Given an array of k sorted linked lists, merge them all into one sorted linked list and return its head.",
+      "signature": "ListNode mergeKLists(ListNode[] lists)",
+      "constraints": [
+        "0 <= k <= 10^4",
+        "0 <= number of nodes in each list <= 500",
+        "-10^4 <= Node.val <= 10^4"
+      ],
+      "optimal_time": "O(N log k) where N is the total number of nodes",
+      "optimal_space": "O(k) for the heap",
+      "required_edge_cases": [
+        "empty array of lists",
+        "array containing only empty (null) lists",
+        "a single list in the array",
+        "lists of very different lengths, including some empty",
+        "all lists containing the same value at the head (decoy tie-breaking)"
+      ],
+      "common_wrong_approaches": [
+        "merge the lists two at a time sequentially (merge list 1 with 2, then with 3, ...), O(N*k) - correct but dominated by repeatedly rescanning already-merged nodes when a min-heap over all k heads gives O(N log k)",
+        "collect every node's value into one array, sort it, and rebuild a new list - correct but O(N log N) and discards the existing nodes instead of splicing them, and ignores the structure a heap-based k-way merge exploits"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
     }
   }
 }

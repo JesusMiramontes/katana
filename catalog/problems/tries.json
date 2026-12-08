@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "pattern": "tries",
+  "problems": {
+    "implement-trie-prefix-tree": {
+      "slug": "implement-trie-prefix-tree",
+      "title": "Implement Trie (Prefix Tree)",
+      "difficulty": "medium",
+      "patterns": [
+        "tries"
+      ],
+      "lists": {
+        "blind75": 36
+      },
+      "url": "https://leetcode.com/problems/implement-trie-prefix-tree/",
+      "restatement": "Implement a trie with insert, search, and startsWith operations that each run in time proportional to the length of the word or prefix involved.",
+      "signature": "class Trie { void insert(String word); boolean search(String word); boolean startsWith(String prefix); }",
+      "constraints": [
+        "1 <= word.length, prefix.length <= 2000",
+        "word and prefix consist of lowercase English letters",
+        "up to 3 * 10^4 total calls across insert/search/startsWith"
+      ],
+      "optimal_time": "O(L) per operation, where L is the word or prefix length",
+      "optimal_space": "O(total characters inserted)",
+      "required_edge_cases": [
+        "searching a word that is a prefix of an inserted word but was never itself inserted as a complete word",
+        "startsWith on a prefix that matches many inserted words",
+        "inserting the same word twice",
+        "searching in an empty trie",
+        "a word that is a proper prefix of another inserted word, tested with search() not startsWith() (decoy: must distinguish 'is a word' from 'is a prefix')"
+      ],
+      "common_wrong_approaches": [
+        "store all inserted words in a List or HashSet and use String.startsWith() for the prefix check - correct but O(n * L) per startsWith call across all stored words, instead of O(L) for a real trie",
+        "use a HashSet of all prefixes precomputed at insert time to speed up startsWith - makes startsWith fast but blows up space to O(L^2) per word and still doesn't give an efficient incremental insert"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "design-add-and-search-words-data-structure": {
+      "slug": "design-add-and-search-words-data-structure",
+      "title": "Design Add and Search Words Data Structure",
+      "difficulty": "medium",
+      "patterns": [
+        "tries"
+      ],
+      "lists": {
+        "blind75": 37
+      },
+      "url": "https://leetcode.com/problems/design-add-and-search-words-data-structure/",
+      "restatement": "Design a data structure that supports adding words and searching for a word where the search pattern may include '.' as a wildcard that matches any single letter.",
+      "signature": "class WordDictionary { void addWord(String word); boolean search(String word); }",
+      "constraints": [
+        "1 <= word.length <= 25",
+        "word in addWord consists of lowercase English letters",
+        "word in search consists of lowercase English letters and '.'",
+        "up to 3 * 10^4 total calls"
+      ],
+      "optimal_time": "O(L) for addWord; up to O(26^d * L) worst case for search with d wildcards, O(L) typical",
+      "optimal_space": "O(total characters added)",
+      "required_edge_cases": [
+        "search pattern consisting entirely of '.' characters",
+        "search pattern longer or shorter than any added word",
+        "a '.' wildcard at the very first position",
+        "multiple wildcards in the same search call",
+        "a word added twice, searched once (decoy: must not double count or break)"
+      ],
+      "common_wrong_approaches": [
+        "store added words in a List and check each one against the pattern with a regex or manual wildcard match, O(n * L) per search - correct but ignores the trie structure that prunes shared prefixes",
+        "build the trie but implement search as a plain iterative walk without branching recursion on '.' - fails as soon as a wildcard appears, since the walk cannot try more than one child at a position"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "word-search-ii": {
+      "slug": "word-search-ii",
+      "title": "Word Search II",
+      "difficulty": "hard",
+      "patterns": [
+        "tries"
+      ],
+      "lists": {
+        "blind75": 38
+      },
+      "url": "https://leetcode.com/problems/word-search-ii/",
+      "restatement": "Given a 2D board of letters and a list of words, find all words from the list that can be formed by a path of adjacent cells on the board, each cell used at most once per word.",
+      "signature": "List<String> findWords(char[][] board, String[] words)",
+      "constraints": [
+        "1 <= board rows, cols <= 12",
+        "1 <= words.length <= 3 * 10^4",
+        "1 <= words[i].length <= 10",
+        "all board cells and words use lowercase English letters"
+      ],
+      "optimal_time": "O(rows * cols * 4^L) bounded by trie-pruned DFS, where L is the max word length",
+      "optimal_space": "O(total characters in words) for the trie, plus O(L) recursion depth",
+      "required_edge_cases": [
+        "a word not present anywhere on the board",
+        "two words sharing a common prefix",
+        "a word that revisits the same cell twice along its path (must be rejected)",
+        "a 1x1 board",
+        "a board path that matches a long prefix of a word but never completes it (decoy: must prune, not just fail late)"
+      ],
+      "common_wrong_approaches": [
+        "run the single-word Word Search DFS independently for every word in the list, O(words.length * rows * cols * 4^L) - correct but repeats shared-prefix work across words that a trie dedups",
+        "search for all words on the board without marking visited cells during the DFS path, or without un-marking them on backtrack - reuses a cell within the same word or incorrectly block later legitimate paths"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    }
+  }
+}
