@@ -128,6 +128,13 @@ test('(MAST-07) stalenessDecay is exported and returns a bounded positive decay 
   assert.ok(decay <= 30);
 });
 
+test('(INT-05/WR-01) applyInterviewCap never promotes an unseen or attempted band', () => {
+  const { applyInterviewCap } = require('../bin/lib/state.cjs');
+  const collapsed = { signal: 'no_hire', ts: '2026-01-01T00:00:00.000Z' };
+  assert.equal(applyInterviewCap('unseen', collapsed, null), 'unseen');
+  assert.equal(applyInterviewCap('attempted', collapsed, null), 'attempted');
+});
+
 test('(MAST-09/10) state read --due restricts to the single in-progress pattern during acquisition', () => {
   const dataRepo = tempDataRepo();
   katana(['state', 'append', '--type', 'attempt_finished', '--problem', 'p1',
