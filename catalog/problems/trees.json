@@ -34,6 +34,341 @@
       ],
       "curated_by": "user-approved",
       "curated_at": "2026-12-07"
+    },
+    "maximum-depth-of-binary-tree": {
+      "slug": "maximum-depth-of-binary-tree",
+      "title": "Maximum Depth of Binary Tree",
+      "difficulty": "easy",
+      "patterns": [
+        "trees"
+      ],
+      "lists": {
+        "blind75": 26
+      },
+      "url": "https://leetcode.com/problems/maximum-depth-of-binary-tree/",
+      "restatement": "Given the root of a binary tree, find the number of nodes along the longest path from the root down to a leaf.",
+      "signature": "int maxDepth(TreeNode root)",
+      "constraints": [
+        "0 <= number of nodes <= 10^4",
+        "-100 <= Node.val <= 100"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(h) recursion stack, where h is tree height (O(n) worst case on a skewed tree)",
+      "required_edge_cases": [
+        "empty tree (root is null, depth 0)",
+        "single-node tree (depth 1)",
+        "a skewed chain tree (depth equals node count)",
+        "a perfectly balanced tree",
+        "a tree where one subtree is much deeper than the other (decoy: must take the max, not sum or average)"
+      ],
+      "common_wrong_approaches": [
+        "sum the depths of the left and right subtrees instead of taking the max of the two plus one - overcounts whenever the tree branches at all",
+        "do a level-order (BFS) traversal and count levels, storing every node's level in a map, O(n) time but O(n) extra bookkeeping when the recursive max-of-children is simpler and still O(n) time, O(h) space"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "same-tree": {
+      "slug": "same-tree",
+      "title": "Same Tree",
+      "difficulty": "easy",
+      "patterns": [
+        "trees"
+      ],
+      "lists": {
+        "blind75": 27
+      },
+      "url": "https://leetcode.com/problems/same-tree/",
+      "restatement": "Given the roots of two binary trees, determine whether they are structurally identical and have the same node values at every position.",
+      "signature": "boolean isSameTree(TreeNode p, TreeNode q)",
+      "constraints": [
+        "0 <= number of nodes in each tree <= 100",
+        "-10^4 <= Node.val <= 10^4"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(h) recursion stack, where h is the smaller tree's height",
+      "required_edge_cases": [
+        "both trees empty (equal)",
+        "one tree empty, the other not (unequal)",
+        "same values but different shapes, e.g. one has a left child where the other has a right child",
+        "same shape but one differing value deep in the tree",
+        "trees that are identical except for one subtree mirrored (decoy: mirrored is not the same)"
+      ],
+      "common_wrong_approaches": [
+        "serialize both trees to a string (e.g. preorder with no null markers) and compare the strings - can falsely report equal on different shapes that produce the same flattened sequence",
+        "compare only the two root values without recursing into children - passes on any pair of trees that merely start with the same root value"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "subtree-of-another-tree": {
+      "slug": "subtree-of-another-tree",
+      "title": "Subtree of Another Tree",
+      "difficulty": "easy",
+      "patterns": [
+        "trees"
+      ],
+      "lists": {
+        "blind75": 28
+      },
+      "url": "https://leetcode.com/problems/subtree-of-another-tree/",
+      "restatement": "Given the roots of two binary trees, determine whether the second tree appears anywhere within the first as an exact subtree starting at some node.",
+      "signature": "boolean isSubtree(TreeNode root, TreeNode subRoot)",
+      "constraints": [
+        "1 <= number of nodes in root <= 2000",
+        "1 <= number of nodes in subRoot <= 1000",
+        "-10^4 <= Node.val <= 10^4"
+      ],
+      "optimal_time": "O(n + m) via serializing both trees with null markers and string matching (KMP/Z-algorithm or rolling hash)",
+      "optimal_space": "O(n + m)",
+      "required_edge_cases": [
+        "subRoot equal to the entire root tree",
+        "subRoot matching a leaf of root",
+        "subRoot not present anywhere in root",
+        "a node in root with the same value as subRoot's root but a different subtree shape (decoy)",
+        "root containing two separate candidate matches by value, only one of which matches structurally"
+      ],
+      "common_wrong_approaches": [
+        "check only whether subRoot root value exists anywhere in root, without verifying the full subtree matches structurally and by value below that point",
+        "naive approach: call the same-tree check at every node of root, O(n*m) worst case - correct and the usual first interview answer, but not optimal; serializing both trees (with null markers to avoid false positives) and string-matching gets to O(n+m)"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "lowest-common-ancestor-of-a-binary-search-tree": {
+      "slug": "lowest-common-ancestor-of-a-binary-search-tree",
+      "title": "Lowest Common Ancestor of a Binary Search Tree",
+      "difficulty": "medium",
+      "patterns": [
+        "trees"
+      ],
+      "lists": {
+        "blind75": 29
+      },
+      "url": "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/",
+      "restatement": "Given a binary search tree and two of its nodes, find their lowest common ancestor — the deepest node that has both as descendants (a node can be its own descendant).",
+      "signature": "TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q)",
+      "constraints": [
+        "2 <= number of nodes <= 10^5",
+        "-10^9 <= Node.val <= 10^9",
+        "all values are unique",
+        "p and q are both guaranteed to exist in the tree and are different nodes"
+      ],
+      "optimal_time": "O(h), where h is tree height (O(log n) average, O(n) worst case on a skewed BST)",
+      "optimal_space": "O(1) iterative (O(h) if done recursively)",
+      "required_edge_cases": [
+        "p is an ancestor of q (the answer is p itself)",
+        "q is an ancestor of p (the answer is q itself)",
+        "p and q are on opposite sides of the root (answer is the root)",
+        "p and q are both in the left subtree only",
+        "a skewed BST where the split point is far from the root (decoy: must not assume balance)"
+      ],
+      "common_wrong_approaches": [
+        "find the full path from root to p and from root to q, then compare the two paths to find where they diverge, O(h) time but O(h) extra space for storing both paths when a single downward walk suffices",
+        "treat it as a general binary tree LCA problem (search both subtrees everywhere) instead of using the BST ordering to decide which single direction to descend, O(n) instead of O(h)"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "binary-tree-level-order-traversal": {
+      "slug": "binary-tree-level-order-traversal",
+      "title": "Binary Tree Level Order Traversal",
+      "difficulty": "medium",
+      "patterns": [
+        "trees"
+      ],
+      "lists": {
+        "blind75": 30
+      },
+      "url": "https://leetcode.com/problems/binary-tree-level-order-traversal/",
+      "restatement": "Given the root of a binary tree, return the values of its nodes grouped level by level, from top to bottom and left to right within each level.",
+      "signature": "List<List<Integer>> levelOrder(TreeNode root)",
+      "constraints": [
+        "0 <= number of nodes <= 2000",
+        "-1000 <= Node.val <= 1000"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(n) (the queue, and the output)",
+      "required_edge_cases": [
+        "empty tree (return an empty list)",
+        "single-node tree (one level with one value)",
+        "a perfectly balanced tree with multiple full levels",
+        "a skewed tree where every level has exactly one node",
+        "a level whose nodes have children at uneven depths on each side (decoy: level boundaries must still be tracked correctly)"
+      ],
+      "common_wrong_approaches": [
+        "a depth-first traversal that appends values into a single flat list while tracking depth, then groups afterward with extra bookkeeping - works but is more complex and allocation-heavy than tracking the BFS queue's per-level size directly",
+        "BFS without snapshotting the queue's size at the start of each level - interleaves nodes from different levels into the same output group"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "validate-binary-search-tree": {
+      "slug": "validate-binary-search-tree",
+      "title": "Validate Binary Search Tree",
+      "difficulty": "medium",
+      "patterns": [
+        "trees"
+      ],
+      "lists": {
+        "blind75": 31
+      },
+      "url": "https://leetcode.com/problems/validate-binary-search-tree/",
+      "restatement": "Given the root of a binary tree, determine whether it satisfies the binary search tree property: every node's value is strictly greater than all values in its left subtree and strictly less than all values in its right subtree.",
+      "signature": "boolean isValidBST(TreeNode root)",
+      "constraints": [
+        "1 <= number of nodes <= 10^4",
+        "-2^31 <= Node.val <= 2^31 - 1"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(h) recursion stack, where h is tree height",
+      "required_edge_cases": [
+        "single-node tree (always valid)",
+        "a node whose value only violates the constraint from a non-immediate ancestor, not its direct parent (decoy: the classic trap)",
+        "duplicate values appearing anywhere (invalid, since the property requires strict inequality)",
+        "a left-skewed tree that is validly decreasing",
+        "values at the extreme ends of the allowed value range"
+      ],
+      "common_wrong_approaches": [
+        "check only that each node's value is greater than its left child and less than its right child, without passing down the valid (min, max) range from all ancestors - misses violations against a grandparent or higher ancestor",
+        "perform an in-order traversal collecting all values into a list, then check the list is sorted - correct but O(n) extra space for the list when carrying a running previous-value variable during the traversal achieves O(h)"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "kth-smallest-element-in-a-bst": {
+      "slug": "kth-smallest-element-in-a-bst",
+      "title": "Kth Smallest Element in a BST",
+      "difficulty": "medium",
+      "patterns": [
+        "trees"
+      ],
+      "lists": {
+        "blind75": 32
+      },
+      "url": "https://leetcode.com/problems/kth-smallest-element-in-a-bst/",
+      "restatement": "Given the root of a binary search tree and an integer k, find the kth smallest value stored in the tree.",
+      "signature": "int kthSmallest(TreeNode root, int k)",
+      "constraints": [
+        "1 <= number of nodes <= 10^4",
+        "0 <= Node.val <= 10^4",
+        "1 <= k <= number of nodes"
+      ],
+      "optimal_time": "O(h + k)",
+      "optimal_space": "O(h), where h is tree height",
+      "required_edge_cases": [
+        "k = 1 (the smallest value)",
+        "k equal to the total number of nodes (the largest value)",
+        "single-node tree with k = 1",
+        "a left-skewed tree (in-order traversal degenerates to a linear walk)",
+        "duplicate values are not possible in a BST, but values clustered near each other should still rank correctly (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "collect every value via a full in-order traversal into a list, then index into position k-1, O(n) time and space even when k is small",
+        "do a full traversal of every node (preorder or postorder) and sort the collected values afterward, O(n log n) - ignores that in-order traversal of a BST is already sorted, which is what makes the stop-early O(h+k) approach possible"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "construct-binary-tree-from-preorder-and-inorder-traversal": {
+      "slug": "construct-binary-tree-from-preorder-and-inorder-traversal",
+      "title": "Construct Binary Tree from Preorder and Inorder Traversal",
+      "difficulty": "medium",
+      "patterns": [
+        "trees"
+      ],
+      "lists": {
+        "blind75": 33
+      },
+      "url": "https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/",
+      "restatement": "Given the preorder and inorder traversal sequences of a binary tree with unique values, reconstruct and return the tree.",
+      "signature": "TreeNode buildTree(int[] preorder, int[] inorder)",
+      "constraints": [
+        "1 <= preorder.length == inorder.length <= 3000",
+        "all values are unique",
+        "preorder and inorder both describe the same valid binary tree"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(n) (the value-to-index map, plus O(h) recursion)",
+      "required_edge_cases": [
+        "single-node tree",
+        "a tree that is entirely left-skewed",
+        "a tree that is entirely right-skewed",
+        "a root whose left subtree is empty but right subtree is not",
+        "a value appearing near the middle of the inorder array but at the very start of preorder (decoy: tests the split logic)"
+      ],
+      "common_wrong_approaches": [
+        "for each recursive call, linearly scan the inorder array to find the current root's position, O(n) per call and O(n^2) overall - correct but dominated by repeated scanning when a precomputed value-to-index HashMap gives O(1) lookups",
+        "try to build the tree from inorder and postorder-style reasoning without correctly using preorder's first element as the next root at each step - loses track of which value is actually the current subtree's root"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "binary-tree-maximum-path-sum": {
+      "slug": "binary-tree-maximum-path-sum",
+      "title": "Binary Tree Maximum Path Sum",
+      "difficulty": "hard",
+      "patterns": [
+        "trees"
+      ],
+      "lists": {
+        "blind75": 34
+      },
+      "url": "https://leetcode.com/problems/binary-tree-maximum-path-sum/",
+      "restatement": "Given the root of a binary tree, find the maximum sum achievable along any path, where a path connects any two nodes via parent-child edges and need not pass through the root or a leaf.",
+      "signature": "int maxPathSum(TreeNode root)",
+      "constraints": [
+        "1 <= number of nodes <= 3 * 10^4",
+        "-1000 <= Node.val <= 1000"
+      ],
+      "optimal_time": "O(n)",
+      "optimal_space": "O(h) recursion stack, where h is tree height",
+      "required_edge_cases": [
+        "single-node tree (answer is that node's value)",
+        "all negative values (best path is the single least-negative node)",
+        "a path that bends through a node using both children, not a straight line down (the key subtlety of this problem)",
+        "a deep negative subtree that should be excluded from the best path through its parent",
+        "a tree where the best path does not include the root at all (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "only consider root-to-leaf paths - the actual answer can start and end anywhere and bend at a node, so this misses the true maximum whenever an interior path beats every root-to-leaf one",
+        "when returning the best downward contribution from a subtree, forget to clamp negative contributions to zero - lets a negative branch poison the running sum a parent would otherwise correctly exclude"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
+    },
+    "serialize-and-deserialize-binary-tree": {
+      "slug": "serialize-and-deserialize-binary-tree",
+      "title": "Serialize and Deserialize Binary Tree",
+      "difficulty": "hard",
+      "patterns": [
+        "trees"
+      ],
+      "lists": {
+        "blind75": 35
+      },
+      "url": "https://leetcode.com/problems/serialize-and-deserialize-binary-tree/",
+      "restatement": "Design an algorithm that converts a binary tree into a single string and another that reconstructs the exact original tree from that string, including its shape.",
+      "signature": "String serialize(TreeNode root) / TreeNode deserialize(String data)",
+      "constraints": [
+        "0 <= number of nodes <= 10^4",
+        "-1000 <= Node.val <= 1000"
+      ],
+      "optimal_time": "O(n) for both serialize and deserialize",
+      "optimal_space": "O(n) for the string plus O(h) recursion",
+      "required_edge_cases": [
+        "empty tree (root is null)",
+        "single-node tree",
+        "a tree where a node has only a left child, no right child",
+        "a tree where a node has only a right child, no left child",
+        "negative values and values that could be confused with a delimiter character if not escaped carefully (decoy)"
+      ],
+      "common_wrong_approaches": [
+        "serialize only the non-null node values with no explicit null markers (e.g. a plain inorder listing) - loses the tree's shape, since many different trees share the same set of values without markers to pin down where children are missing",
+        "use level-order (BFS) serialization but store it as a dense array indexed by position without delimiting entries or handling missing children explicitly - works for a complete tree but needs very careful index math for sparse/skewed trees and is more error-prone than a straightforward preorder with null markers"
+      ],
+      "curated_by": "user-approved",
+      "curated_at": "2026-12-07"
     }
   }
 }
