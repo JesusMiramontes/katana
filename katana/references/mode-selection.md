@@ -2,8 +2,8 @@
 
 The Phase 1 resolution of "flexible but guided" (`MODE-02`, `MODE-03`): propose-then-confirm,
 stated with raw event-log evidence, with override recognised from plain English at any point.
-Phase 3 swaps the evidence clause for a mastery band; the sentence shape and the turn shape
-survive that swap unchanged (D-21).
+Phase 3 swapped the evidence clause for a mastery band (`MAST-01..12`); the sentence shape and
+the turn shape survived that swap unchanged (D-21).
 
 ## What is?
 
@@ -17,26 +17,24 @@ The four modes are exactly `teach`, `quiz`, `attempt`, `reveal`.
 
 ### Propose-then-confirm (D-20)
 
-1. **Gather raw event-log evidence, not bands** — bands do not exist until Phase 3 (D-21):
+1. **Gather mastery bands, not raw evidence** — Phase 3 computes a band per pattern (`MAST-05`):
    `node bin/katana-tools.cjs state read --patterns` (canonical invocation shape) plus
    `node bin/katana-tools.cjs state read --problem <slug>`. The usable facts are prior attempts
    on this problem, anything logged against its patterns, and the prior hint depth.
-2. **Decide the mode yourself**, with this Phase 1 table:
+2. **Decide the mode yourself**, with this table:
 
    | evidence | mode |
    |---|---|
-   | nothing logged against any of the problem's patterns | `teach` |
-   | the pattern has logged attempts but this problem has none | `quiz` then `attempt` |
+   | every one of the problem's patterns has `obs_solve == 0` (no prior exposure) | `teach` |
+   | at least one pattern has `band` `attempted` or `guided`, and this problem has no attempts yet | `quiz` then `attempt` |
    | this problem was solved before at hint depth 3 or deeper | `quiz` then `attempt` |
-   | this problem was solved unaided before | `attempt` |
+   | this problem was solved unaided before, or its pattern's `band` is `independent`/`durable` | `attempt` |
    | three or more failed attempts on this problem | `reveal` then `teach` |
 
-   This is the same sentence shape Phase 3 will fill with bands, so nothing has to be rewritten
-   when `MODE-01`/`MODE-04` land.
 3. **State the decision with the evidence inline, in one sentence a teacher would say.** The
    canonical example:
 
-   > "Nothing logged against sliding-window, so: teach, then you code."
+   > "`sliding-window` is unseen, so: teach, then you code."
 
    Then ask the user to confirm or name another — one `AskUserQuestion`, once per problem,
    `header: "Mode"` (4 characters, inside the 12-character limit), 2 to 4 options drawn from the
@@ -64,8 +62,8 @@ a hint-ladder escalation ask.
   verdict with no reason attached.
 - An override is recognised the instant one of the four mode words appears in the user's own
   phrasing, anywhere in the problem, and is logged every time.
-- Bands belong to Phase 3 only; naming one here before `MODE-01`/`MODE-04` land would be inventing
-  evidence that does not exist until Phase 3.
+- Bands are real as of Phase 3 (`MAST-05`); the mode sentence now names the specific band that
+  drove the decision, never a bare evidence dump.
 - One `AskUserQuestion` call, once per problem — asking again mid-problem is what makes a session
   feel aimless (`PITFALLS.md` Pitfall 10).
 
