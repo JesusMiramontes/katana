@@ -2,9 +2,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const { katana, tempDataRepo } = require('./helpers.cjs');
 
-test('scaffold materializes shared ListNode/ListTestSupport once for linked-list problems', () => {
+// scaffold problem forks mvn to prove the stub compiles (CODE-03); these
+// tests are meaningless without it, so skip rather than fail when it's absent.
+const HAS_MVN = spawnSync('mvn', ['-v'], { stdio: 'ignore' }).error === undefined;
+
+test('scaffold materializes shared ListNode/ListTestSupport once for linked-list problems', (t) => {
+  if (!HAS_MVN) {
+    t.skip('mvn not on PATH');
+    return;
+  }
   const dataRepo = tempDataRepo();
   const r1 = katana(['scaffold', 'problem', '--slug', 'reverse-linked-list'], { dataRepo });
   assert.equal(r1.json.scaffolded, true, JSON.stringify(r1.json));
@@ -28,7 +37,11 @@ test('scaffold materializes shared ListNode/ListTestSupport once for linked-list
   );
 });
 
-test('scaffold materializes shared TreeNode/TreeTestSupport once for tree problems, with a null-safe level-order builder', () => {
+test('scaffold materializes shared TreeNode/TreeTestSupport once for tree problems, with a null-safe level-order builder', (t) => {
+  if (!HAS_MVN) {
+    t.skip('mvn not on PATH');
+    return;
+  }
   const dataRepo = tempDataRepo();
   const r = katana(['scaffold', 'problem', '--slug', 'invert-binary-tree'], { dataRepo });
   assert.equal(r.json.scaffolded, true, JSON.stringify(r.json));
