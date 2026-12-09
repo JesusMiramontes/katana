@@ -855,6 +855,16 @@ aggregates added in plan 02-02, so there is no second command:
 node bin/katana-tools.cjs state recompute
 ```
 
+```bash
+node bin/katana-tools.cjs knowledge index
+```
+
+This regenerates `dataRepo/knowledge/INDEX.md` from the note just promoted at `S9_LECTURE` (and
+every earlier note on disk); it has to run before the commit below so the commit's
+`git -C ... add practice knowledge state` picks up the regenerated file in the same commit —
+`knowledge` is already one of the three directories that command stages, so no change to the
+git add arguments themselves is needed.
+
 Then **one commit in the data repo** containing the solution, the test, the note, and the state.
 The data-repo path is the `paths.data_repo` value `init session` returned at `S0_INIT` — say that
 here explicitly, so it has exactly one named source and nothing guesses. **Substitute that
