@@ -912,7 +912,37 @@ every earlier note on disk); it has to run before the commit below so the commit
 `knowledge` is already one of the three directories that command stages, so no change to the
 git add arguments themselves is needed.
 
-Then **one commit in the data repo** containing the solution, the test, the note, and the state.
+**Overwrite the note's frontmatter from the event log, not from whatever the lecturer wrote.**
+The lecturer composed `attempt`/`outcome`/`max_hint_depth`/`verdict` at `S9_LECTURE`, before this
+step's `attempt_finished` event existed — those four fields were necessarily a provisional guess,
+and a provisional guess is exactly how a note drifts from its own event log (e.g. a note reading
+`solved_unaided` when its `attempt_finished` event and commit message both say
+`solved_with_hints`). The event log is authoritative now that the attempt is recorded and
+recomputed; this call makes the note agree with it, in place and idempotently — the same engine a
+separate one-time repair run uses across every existing note:
+
+```bash
+node bin/katana-tools.cjs repair-frontmatter --problem <slug>
+```
+
+Run this unconditionally, even when the note looks right already — it is a no-op write when the
+four fields already match the event log. It runs **before** the commit below so the correction
+lands in the same commit as everything else, never as a separate dirty-tree fixup afterward.
+
+**Archive the session before committing, not after.** Archiving later — at the very end of the
+session, which is where this used to happen — deletes `state/session/current.json` and
+`state/session/CONTINUE-HERE.md` and creates `state/sessions/<session>.json` *after* this step's
+commit has already run, which is exactly what leaves the data repo's `git status` dirty at the
+end of every session (a tracked deletion plus an untracked new file, neither committed). Doing it
+here instead means the archive's file changes land in the very same commit:
+
+```bash
+node bin/katana-tools.cjs session archive
+```
+
+Then **one commit in the data repo** containing the solution, the test, the note, and the state —
+including the just-created `state/sessions/<session>.json` and the just-removed
+`state/session/current.json`/`CONTINUE-HERE.md`.
 The data-repo path is the `paths.data_repo` value `init session` returned at `S0_INIT` — say that
 here explicitly, so it has exactly one named source and nothing guesses. **Substitute that
 concrete absolute path into the `git -C` argument when you compose the call**, the same idiom
@@ -941,11 +971,12 @@ If the pre-commit hook rejects the commit, show the hook's message and fix the c
 bypassing it — the hook is PRES-03's enforcement, and a pasted statement that leaked into the note
 or the solution is exactly what it exists to catch.
 
-Append nothing after the commit; add `committed` to `completed_steps` and checkpoint:
-
-```bash
-node bin/katana-tools.cjs session checkpoint --state S12_RECORD --completed attempt_finished,committed
-```
+**No checkpoint call after this step.** The archive call above has already deleted
+`current.json` — the exact file `session checkpoint` would write to — so there is nothing left to
+checkpoint, and calling it here would silently recreate a fresh, near-empty `current.json`
+moments after the session was archived. Everything up to and including `attempt_finished` is
+already durable inside the just-archived `state/sessions/<session>.json`; there is no live
+session file left to add a `committed` token to.
 </step>
 
 <step name="S13_NEXT">
@@ -953,14 +984,17 @@ End-of-session summary — print a study card to the terminal, never written to 
 this repo or the data repo (printing to chat is not a file write; D-10 governs committed
 files). At most 12 lines total, built only from facts already verified by reading them back
 (PITFALLS.md line 377 — a confident summary of an action that silently failed is worse than
-a terse one that is accurate). Compose it in this order:
+a terse one that is accurate). **`S12_RECORD` has already archived the session and deleted
+`current.json`, so `session resume` returns `resume: false` here** — every path below comes from
+your own working context, carried forward from the step that first produced it, the same idiom
+`S0_INIT`'s `data_repo` value already uses across the whole session. Compose it in this order:
 
-1. The problem note's absolute path — the promoted destination from `S9_LECTURE`, not the
-   scratch path.
+1. The problem note's absolute path — the promoted destination `validate-md --promote` returned
+   at `S9_LECTURE` step 3, not the scratch path.
 2. The relevant pattern chapter's absolute path — `dataRepo/knowledge/patterns/<pattern>.md`.
-3. The user's solution file's absolute path — `current.json.files.solution` from `session
-   resume`.
-4. The test file's absolute path — `current.json.files.test` from `session resume`.
+3. The user's solution file's absolute path — the `solution` path `scaffold problem` returned at
+   `S4_SCAFFOLD` (the same path already passed to `session checkpoint --files` there).
+4. The test file's absolute path — the `test` path from that same `S4_SCAFFOLD` result.
 5. `dataRepo/knowledge/INDEX.md`'s absolute path (regenerated and committed at `S12_RECORD`
    earlier in this same step sequence).
 6. The note's "## TL;DR" line, read back from the promoted note and shown inline verbatim,
@@ -977,14 +1011,6 @@ All paths are absolute and printed as plain chat text — this is the one place 
 workflow where the data-repo's absolute path is deliberately shown to the user rather than
 withheld; D-10 forbids it appearing in a file committed to this public repo, which printing
 to the terminal is not.
-
-Then archive the session:
-
-```bash
-node bin/katana-tools.cjs session archive
-```
-
-This removes `current.json` and `CONTINUE-HERE.md` and persists the session to `state/sessions/`.
 
 Then suggest `/clear` followed by `/katana-session` for the next problem (house rule 4) — a fresh
 problem deserves a fresh context, not the tail end of a decayed one.
