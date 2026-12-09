@@ -31,6 +31,7 @@
  *   test     <slug>
  *   validate-md <path>
  *               --promote <scratch path> --to <dest path>
+ *   repair-frontmatter [--problem <slug>]
  *   textbook merge --pattern <slug> --problem <slug> --title <text> --block <path> [--takeaway <text>]
  *             init-stubs [--pattern <slug>]
  *   knowledge index
@@ -269,6 +270,19 @@ function runCommand(command, args, raw) {
       } catch (err) {
         if (err.code === 'MODULE_NOT_FOUND') {
           error('Subcommand not yet implemented: validate-md (missing ./lib/markdown.cjs)');
+        }
+        throw err;
+      }
+      break;
+    }
+
+    case 'repair-frontmatter': {
+      try {
+        const frontmatter = require('./lib/frontmatter.cjs');
+        frontmatter.cmdRepairFrontmatter(args, raw);
+      } catch (err) {
+        if (err.code === 'MODULE_NOT_FOUND') {
+          error('Subcommand not yet implemented: repair-frontmatter (missing ./lib/frontmatter.cjs)');
         }
         throw err;
       }
