@@ -19,6 +19,8 @@ const fs = require('fs');
 const path = require('path');
 const core = require('./core.cjs');
 const paths = require('./paths.cjs');
+const { OUTCOME_TYPES } = require('./state.cjs');
+const { VERDICTS } = require('./maven.cjs');
 
 // ─── The five sections (single source of truth) ────────────────────────────
 
@@ -202,6 +204,26 @@ function nextHeadingLine(headingsByLine, line) {
  * code. The worst failure here is a false `valid: true` on a governed file
  * (the same convention bin/lib/maven.cjs's verdict mapping documents).
  */
+// A deliberately minimal frontmatter reader — only flat `key: value` lines, with the
+// 1-based line number each came from, for FRONTMATTER_ENUM's finding.line. Not the full
+// patterns-array-aware parser bin/lib/knowledge.cjs owns; this module has no reason to
+// duplicate that one, and importing it would create a markdown.cjs -> knowledge.cjs ->
+// markdown.cjs cycle.
+function parseFlatFrontmatter(raw) {
+  const text = String(raw).replace(/\r\n/g, '\n');
+  const lines = text.split('\n');
+  if (lines[0] !== '---') return null;
+  let closeIdx = 1;
+  while (closeIdx < lines.length && lines[closeIdx] !== '---') closeIdx++;
+  if (closeIdx >= lines.length) return null;
+  const fm = {};
+  for (let i = 1; i < closeIdx; i++) {
+    const m = /^(\w+):\s*(.*)$/.exec(lines[i]);
+    if (m) fm[m[1]] = { value: m[2].trim(), line: i + 1 };
+  }
+  return fm;
+}
+
 function validateContent(raw, destPath) {
   const { governed, fileClass } = classifyPath(destPath);
 
@@ -353,6 +375,42 @@ function validateContent(raw, destPath) {
         line: keyTakeaways.line,
         detail: `'## Key takeaways' has ${bulletCount} bullets, must be ${cap.min} to ${cap.max}`,
       });
+    }
+  }
+
+  if (fileClass === 'problem-note') {
+    const fm = parseFlatFrontmatter(raw);
+    if (fm) {
+      if (fm.outcome && !OUTCOME_TYPES.includes(fm.outcome.value)) {
+        findings.push({
+          code: 'FRONTMATTER_ENUM',
+          line: fm.outcome.line,
+          detail: `frontmatter 'outcome: ${fm.outcome.value}' is not one of: ${OUTCOME_TYPES.join(', ')}`,
+        });
+      }
+      if (fm.verdict && !VERDICTS.includes(fm.verdict.value)) {
+        findings.push({
+          code: 'FRONTMATTER_ENUM',
+          line: fm.verdict.line,
+          detail: `frontmatter 'verdict: ${fm.verdict.value}' is not one of: ${VERDICTS.join(', ')}`,
+        });
+      }
+    }
+  }
+
+  if (fileClass === 'pattern-textbook') {
+    const PERSONAL_PRONOUN_RE = /\b(i|i'm|i've|i'll|my|mine|you|you're|you've|you'll|your|yours)\b/i;
+    const MISTAKE_WORD_RE = /\b(mistake|mistakes|forgot|forgets|wrong|bug|bugs|missed|misses|error|errors)\b/i;
+    for (let idx = 0; idx < lines.length; idx++) {
+      const line = lines[idx];
+      if (line === undefined) continue;
+      if (PERSONAL_PRONOUN_RE.test(line) && MISTAKE_WORD_RE.test(line)) {
+        findings.push({
+          code: 'PERSONAL_PHRASING',
+          line: idx + 1,
+          detail: `line reads as a personally-attributed mistake ("${line.trim()}") — generalize as a trap, e.g. "Common trap: ..."`,
+        });
+      }
     }
   }
 

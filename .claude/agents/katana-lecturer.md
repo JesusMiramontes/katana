@@ -79,7 +79,13 @@ orchestrator validates before anything is installed.
      **8 non-blank lines** (the `knowledge/patterns/*.md` per-sub-section budget, D-R03) -
      covering the invariant, the dominating operation and why it gives the stated complexity,
      and the specific mistake made this attempt if there was one, mirroring the worked example in
-     `katana/templates/pattern-textbook.md`;
+     `katana/templates/pattern-textbook.md`. Phrase any mistake as a generalized trap, never
+     attributed to this session or to "you" or "I" - write "Common trap: assuming X" or "Mistake:
+     advancing by one instead of Y", never "you advanced by one" or "I made this mistake".
+     `validate-md`'s `PERSONAL_PHRASING` finding rejects first/second-person mistake phrasing in
+     this file class; personal attribution belongs only in the per-problem session note's own
+     "Mistakes and counterexamples" sub-section (step 3 above), never in the textbook contribution
+     returned here;
    - at most **one** new `## Key takeaways` bullet, and only when the problem taught a genuinely
      new transferable trigger - a second example of a trigger already listed belongs in the
      sub-section, not in the takeaways.
@@ -99,6 +105,9 @@ The lecture is short but complete.
   every test with a correct but non-optimal approach (e.g. nested loops instead of the catalog's
   hash-map pattern), and the note must describe *that* mechanism honestly. Never attribute a
   technique to the student that the solution file does not show.
+- Never attribute a mistake to "you" or "I" in the textbook contribution - a mistake is a
+  generalized trap in this file, phrased in third person or as an imperative, with the personal
+  account staying in the per-problem note alone.
 - When the implemented approach differs from the catalog's curated optimal one, say so plainly in
   `## Info` or `## Key takeaways` - name both the technique used and its complexity, then name the
   optimal alternative as a forward-looking takeaway ("next time, reach for a hash map here for

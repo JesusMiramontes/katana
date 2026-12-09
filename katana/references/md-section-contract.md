@@ -117,6 +117,8 @@ The validator emits one of these finding codes per violation:
 | `TAKEAWAY_COUNT` | `Key takeaways` bullet count is outside the file class's min/max |
 | `SETEXT_H2` | a `---` under a line of text is read by CommonMark as a setext `H2` |
 | `EMPTY_SECTION` | a section has zero non-blank lines |
+| `FRONTMATTER_ENUM` | a `problem-note`'s `outcome` or `verdict` frontmatter value is not a member of the closed enum (`bin/lib/state.cjs`'s outcome types, `bin/lib/maven.cjs`'s `VERDICTS`) |
+| `PERSONAL_PHRASING` | a `pattern-textbook` line attributes a mistake to "I"/"you" instead of a generalized trap |
 
 The governed/exempt list above **is** the validator's exclusion set and is quoted by the script
 rather than re-derived: an exempt path returns `{"governed": false, "valid": true, "findings":
