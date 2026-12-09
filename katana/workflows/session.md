@@ -484,8 +484,13 @@ CODE-04. The user codes outside Claude entirely — this step is a wait state. R
 signals in whatever the user says next:
 
 - "run it" / "test it" / any request to verify → go to `S7_VERIFY`
-- a plain-English ask for help ("I'm stuck", "give me something", "what pattern is this") →
-  go to `S6_HINT`
+- a plain-English ask for help, **including a bare one-word "help" or "stuck" with no
+  surrounding sentence** ("I'm stuck", "help", "stuck", "give me something", "what pattern is
+  this") → go to `S6_HINT`. **Never answer a help/stuck utterance with no reply at all.** If the
+  exact wording does not cleanly match any example above but plainly asks for assistance, still
+  go to `S6_HINT` rather than guessing it means nothing; on genuine ambiguity, say so in one
+  sentence and offer an explicit 3-option menu -- hint, run the test, or reveal the solution --
+  rather than producing an empty turn.
 - a mode word → an override, handled inline as described at `S3_MODE`, then return here
 
 Checkpoint `--next "<what the user is working on>"` whenever the conversation turns, so a
@@ -820,6 +825,12 @@ node bin/katana-tools.cjs textbook merge --pattern <pattern> --problem <slug> --
   was written**: relay the `findings` to the user, ask the lecturer for a shorter block, and
   retry. **Never edit the textbook by hand** to work around a failed merge.
 
+**Report the merge outcome in one line only** -- "inserted a new `<pattern>` section" or "updated
+the existing `<pattern>` section" -- and never paste the lecturer's returned textbook block, nor
+the merged pattern-chapter file, into the chat. The textbook content is for the merge tool, not
+for the conversation; printing it here, or printing it again anywhere later in the session, is
+the duplicate-print bug this sentence exists to prevent.
+
 If `takeaway_skipped` is `cap-reached`, say so — the pattern's takeaway list is at its cap of 12
 and the new bullet was deliberately not added rather than an older one deleted.
 
@@ -1063,6 +1074,13 @@ Each line names its source.
   user's answer can bias it (GRADE-05).
 - Skipping `S8_REVIEW`'s interview-polish step because every dimension scored 4 or 5 — polish
   runs always, scores or no scores.
+- Replying to a bare "help" or "stuck" message with no response at all -- `S5_ATTEMPT` routes it
+  to `S6_HINT`, or, on genuine ambiguity, offers an explicit hint/run-it/reveal menu; it never
+  produces an empty turn.
+- Printing the lecturer's returned textbook block, or the merged pattern-chapter file, into the
+  chat more than once (or at all, beyond the one-line merge confirmation) -- `S9_LECTURE` step 4's
+  merge report is the only place textbook content is ever surfaced, and even there only as a
+  one-line action summary.
 - Letting the polish step's trade-off commentary or follow-up question change a `dimensions`
   value — polish is color commentary after scoring is final, never a fourth dimension.
 </anti_patterns>
