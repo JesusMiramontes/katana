@@ -688,6 +688,29 @@ re-score the verdict: the `dimensions` values appended below are exactly the lev
 returned, unchanged by anything said here. If every dimension scored 4 or 5, skip this paragraph
 and move straight to the append.
 
+**Interview polish — runs always, regardless of scores, and never changes a `dimensions`
+value.** Immediately after the coaching paragraph above (or in its place, when every dimension
+scored 4 or 5), add at most 4 lines of polish observation:
+
+1. Compare the user's actual solution against the 1-2 most common alternative implementations
+   for this problem, naming a concrete, specific trade-off (e.g. `ArrayDeque` vs legacy `Stack`,
+   the boxing cost of `Deque<Character>` vs a primitive `char[]` stack, early-exit vs scanning to
+   the end, an extra copy like `toCharArray()`). **If the user's approach is already the
+   best-practice idiom** for this problem, say so explicitly ("your approach is already the
+   standard idiom here") instead of inventing a gap — never fabricate a trade-off to fill the
+   slot.
+2. Ask exactly one follow-up question an interviewer could plausibly ask next (a constraint
+   change, a variation, or a production angle — the same flavor `interview.md`'s `I5_FOLLOWUPS`
+   step 3 draws from).
+
+This step never re-opens or changes the `dimensions` values appended below — it is color
+commentary after scoring is final, not a fourth dimension. Keep the polish observation in your
+own working context (not a scratch file) for `S9_LECTURE`: if it adds information not already
+present in the catalog record or the reviewer's citations, hand it to the lecturer as a
+candidate addition for the note's "### Mistakes and counterexamples" or "### Reference
+solution" sub-section — the lecturer decides whether it is new information or a duplicate, and
+either way this step itself never writes to the note.
+
 Both `<slug>` and `<pattern>` below resolve from `node bin/katana-tools.cjs session resume` (house
 rule 3), never from conversational memory. Append `review_recorded`:
 
@@ -726,7 +749,11 @@ recover this; if a failure happened earlier and its input/expected/actual is no 
 available (e.g. after a /clear mid-session resumed from session resume), say so to the
 lecturer in the prompt rather than fabricating one. Omit this list entirely when the session
 had no failing attempt — this is the only source for "### Mistakes and counterexamples",
-since no failing input is ever written to disk anywhere in the session.
+since no failing input is ever written to disk anywhere in the session. Also supply, in the
+same prompt text, the `S8_REVIEW` interview-polish observation from this session (the trade-off
+comparison and the one follow-up question), explicitly flagged as optional content: fold it into
+"### Mistakes and counterexamples" or "### Reference solution" only if it adds information not
+already present in the catalog record or the reviewer's citations, never as a duplicate.
 
 State explicitly in the spawn prompt that the agent writes the per-problem note to the
 **scratch path given below** — not to `knowledge/problems/<slug>.md` — and **returns the
@@ -1008,4 +1035,8 @@ Each line names its source.
 - Stating any part of the sealed complexity assessment in the conversation before the user
   answers at `S7_VERIFY` step 5 — the sealed JSON exists so the verdict is committed before the
   user's answer can bias it (GRADE-05).
+- Skipping `S8_REVIEW`'s interview-polish step because every dimension scored 4 or 5 — polish
+  runs always, scores or no scores.
+- Letting the polish step's trade-off commentary or follow-up question change a `dimensions`
+  value — polish is color commentary after scoring is final, never a fourth dimension.
 </anti_patterns>
