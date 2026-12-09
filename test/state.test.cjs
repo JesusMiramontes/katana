@@ -157,6 +157,52 @@ test('(MAST-08) weightedRandomPick is non-deterministic while still biased', () 
   assert.ok(seen.has('b'));
 });
 
+test('(gap 1) last_outcome/last_max_hint_depth track the most recent attempt, distinct from best_outcome', () => {
+  const dataRepo = tempDataRepo();
+  katana(['state', 'append', '--type', 'attempt_finished', '--problem', 'fixture-problem',
+    '--patterns', 'arrays-hashing',
+    '--json', '{"outcome":"solved_with_hints","max_hint_depth":2,"duration_sec":500}'], { dataRepo });
+  katana(['state', 'append', '--type', 'attempt_finished', '--problem', 'fixture-problem',
+    '--patterns', 'arrays-hashing',
+    '--json', '{"outcome":"abandoned","max_hint_depth":4,"duration_sec":300}'], { dataRepo });
+  katana(['state', 'recompute'], { dataRepo });
+  const r = katana(['state', 'read', '--problem', 'fixture-problem'], { dataRepo });
+  assert.equal(r.json.best_outcome, 'solved_with_hints');
+  assert.equal(r.json.last_outcome, 'abandoned');
+  assert.equal(r.json.last_max_hint_depth, 4);
+});
+
+test('(gap 1) last_verdict tracks the most recent test_run', () => {
+  const dataRepo = tempDataRepo();
+  katana(['state', 'append', '--type', 'test_run', '--problem', 'fixture-problem',
+    '--patterns', 'arrays-hashing',
+    '--json', '{"verdict":"FAIL","tests":2,"failures":1,"errors":0,"skipped":0}'], { dataRepo });
+  katana(['state', 'append', '--type', 'test_run', '--problem', 'fixture-problem',
+    '--patterns', 'arrays-hashing',
+    '--json', '{"verdict":"PASS","tests":2,"failures":0,"errors":0,"skipped":0}'], { dataRepo });
+  katana(['state', 'recompute'], { dataRepo });
+  const r = katana(['state', 'read', '--problem', 'fixture-problem'], { dataRepo });
+  assert.equal(r.json.last_verdict, 'PASS');
+});
+
+test('(gap 1) a problem with no events still returns last_outcome/last_max_hint_depth/last_verdict as null', () => {
+  const dataRepo = tempDataRepo();
+  const r = katana(['state', 'read', '--problem', 'never-touched'], { dataRepo });
+  assert.equal(r.json.last_outcome, null);
+  assert.equal(r.json.last_max_hint_depth, null);
+  assert.equal(r.json.last_verdict, null);
+});
+
+test('(gap 1) OUTCOME_TYPES is exported as the frozen list of outcome keys', () => {
+  const { OUTCOME_TYPES } = require('../bin/lib/state.cjs');
+  assert.ok(Array.isArray(OUTCOME_TYPES));
+  assert.ok(OUTCOME_TYPES.includes('solved_unaided'));
+  assert.ok(OUTCOME_TYPES.includes('solved_with_hints'));
+  assert.ok(OUTCOME_TYPES.includes('revealed'));
+  assert.ok(OUTCOME_TYPES.includes('abandoned'));
+  assert.ok(Object.isFrozen(OUTCOME_TYPES));
+});
+
 test('a data repo that is not a git repo is refused', () => {
   const os = require('os');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'katana-nogit-'));
