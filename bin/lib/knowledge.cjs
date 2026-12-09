@@ -1,12 +1,12 @@
 /**
  * Knowledge — the mechanical generator of `<dataRepo>/knowledge/INDEX.md`.
  *
- * This module deliberately reads nothing from `events.jsonl` or `mastery.json` — it reads
- * only the note files already on disk under `<dataRepo>/knowledge/problems/*.md`, so it can
- * never disagree with what a human actually sees when they open a note, and it cannot be
- * broken by a future change to the mastery formula (unlike `state.cjs`'s band computation,
- * this file has no formula to keep in sync). No LLM call, no `Bash`, no network — `fs` and
- * the shared `markdown.cjs` scanner only.
+ * This module reads the note files on disk under `<dataRepo>/knowledge/problems/*.md` for
+ * everything except `outcome`/`max_hint_depth` — those two columns are derived from
+ * `events.jsonl` via `state.replayProblem()` instead of trusted from the note's own
+ * frontmatter, because that frontmatter is exactly the thing a provisional lecturer write can
+ * leave drifted from what actually happened (gap 2 of 261209-n2i). No LLM call, no `Bash`, no
+ * network — `fs` and the shared `markdown.cjs` scanner only.
  *
  * `knowledge/INDEX.md` is NOT a governed path under `markdown.cjs`'s `classifyPath` — it
  * matches none of the `knowledge/problems/`, `knowledge/patterns/`, `knowledge/progress.md`
@@ -19,6 +19,7 @@ const path = require('path');
 const core = require('./core.cjs');
 const paths = require('./paths.cjs');
 const markdown = require('./markdown.cjs');
+const state = require('./state.cjs');
 
 // ─── Note-file discovery ────────────────────────────────────────────────────
 
@@ -77,6 +78,28 @@ function firstTldrLine(raw) {
   return '';
 }
 
+/** The first sentence of a line — up to and including the first ., !, or ? followed by
+ * whitespace or end-of-string. Falls back to the whole (trimmed) line if no terminator
+ * is found. */
+function firstSentence(line) {
+  const trimmed = String(line).trim();
+  const m = /^(.*?[.!?])(\s|$)/.exec(trimmed);
+  return m ? m[1] : trimmed;
+}
+
+/** Cap at maxLen characters, cutting at the last word boundary at or before the cap and
+ * appending a single '…' — never mid-word, never a second punctuation mark before the
+ * ellipsis. Text already at or under maxLen is returned unchanged with no ellipsis. */
+function truncateTldr(text, maxLen = 120) {
+  const s = String(text).trim();
+  if (s.length <= maxLen) return s;
+  let cut = s.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(' ');
+  if (lastSpace > 0) cut = cut.slice(0, lastSpace);
+  cut = cut.replace(/[.,;:!?]+$/, '');
+  return cut + '…';
+}
+
 // ─── Table-cell escaping ────────────────────────────────────────────────────
 
 function escapeCell(s) {
@@ -111,7 +134,8 @@ function buildIndex() {
   }
 
   const problemsDir = path.join(paths.knowledgeDir(), 'problems');
-  const groups = new Map(); // pattern -> [{ slug, fm }]
+  const groups = new Map(); // pattern -> [{ slug, fm, tldr, outcome, maxHintDepth }]
+  const events = state.readEvents();
 
   for (const file of files) {
     const raw = fs.readFileSync(path.join(problemsDir, file), 'utf-8');
@@ -120,10 +144,13 @@ function buildIndex() {
 
     const slug = file.replace(/\.md$/, '');
     const pattern = fm.patterns && fm.patterns.length > 0 ? fm.patterns[0] : 'unclassified';
-    const tldr = firstTldrLine(raw);
+    const tldr = truncateTldr(firstSentence(firstTldrLine(raw)));
+    const acc = state.replayProblem(events, slug);
+    const outcome = acc ? acc.last_outcome : null;
+    const maxHintDepth = acc ? acc.last_max_hint_depth : null;
 
     if (!groups.has(pattern)) groups.set(pattern, []);
-    groups.get(pattern).push({ slug, fm, tldr });
+    groups.get(pattern).push({ slug, fm, tldr, outcome, maxHintDepth });
   }
 
   const sortedPatterns = Array.from(groups.keys()).sort();
@@ -137,8 +164,8 @@ function buildIndex() {
     parts.push('|---|---|---|---|---|');
     for (const entry of entries) {
       const title = entry.fm.title || entry.slug;
-      const outcome = escapeCell(entry.fm.outcome || '');
-      const maxHintDepth = escapeCell(entry.fm.max_hint_depth || '');
+      const outcome = escapeCell(entry.outcome || '');
+      const maxHintDepth = escapeCell(entry.maxHintDepth != null ? entry.maxHintDepth : '');
       const date = escapeCell(entry.fm.date || '');
       const tldr = escapeCell(entry.tldr);
       parts.push(`| [${title}](problems/${entry.slug}.md) | ${outcome} | ${maxHintDepth} | ${date} | ${tldr} |`);
@@ -173,4 +200,6 @@ module.exports = {
   buildIndex,
   parseFrontmatter,
   firstTldrLine,
+  firstSentence,
+  truncateTldr,
 };
