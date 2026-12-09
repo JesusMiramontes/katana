@@ -125,6 +125,26 @@ test('(gap 2) knowledge index derives outcome from the event log, overriding a w
   assert.doesNotMatch(row, /solved_unaided/);
 });
 
+test('(gap 2) a problem with no attempt_finished event in the log renders "not recorded", never a blank cell', () => {
+  const dataRepo = tempDataRepo();
+  fs.mkdirSync(path.join(dataRepo, 'knowledge', 'problems'), { recursive: true });
+
+  writeNote(dataRepo, 'two-sum', {
+    title: 'Two Sum',
+    pattern: 'arrays-hashing',
+    outcome: 'solved_unaided', // frontmatter value with no backing event
+    tldr: 'Hash the complement as you scan once.',
+  });
+
+  const r = katana(['knowledge', 'index'], { dataRepo });
+  assert.equal(r.code, 0);
+
+  const content = fs.readFileSync(path.join(dataRepo, 'knowledge', 'INDEX.md'), 'utf8');
+  const row = content.split('\n').find((l) => l.includes('two-sum.md'));
+  assert.match(row, /\| not recorded \| not recorded \|/);
+  assert.doesNotMatch(row, /solved_unaided/);
+});
+
 test('(gap 2) TL;DR over 120 chars is truncated to the first sentence at a word boundary with an ellipsis', () => {
   const dataRepo = tempDataRepo();
   fs.mkdirSync(path.join(dataRepo, 'knowledge', 'problems'), { recursive: true });

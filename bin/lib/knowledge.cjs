@@ -164,8 +164,8 @@ function buildIndex() {
     parts.push('|---|---|---|---|---|');
     for (const entry of entries) {
       const title = entry.fm.title || entry.slug;
-      const outcome = escapeCell(entry.outcome || '');
-      const maxHintDepth = escapeCell(entry.maxHintDepth != null ? entry.maxHintDepth : '');
+      const outcome = escapeCell(entry.outcome || 'not recorded');
+      const maxHintDepth = escapeCell(entry.maxHintDepth != null ? entry.maxHintDepth : 'not recorded');
       const date = escapeCell(entry.fm.date || '');
       const tldr = escapeCell(entry.tldr);
       parts.push(`| [${title}](problems/${entry.slug}.md) | ${outcome} | ${maxHintDepth} | ${date} | ${tldr} |`);
