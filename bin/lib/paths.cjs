@@ -140,6 +140,10 @@ function patternTextbookPath(pattern) {
   return path.join(knowledgeDir(), 'patterns', pattern + '.md');
 }
 
+function knowledgeIndexPath() {
+  return path.join(knowledgeDir(), 'INDEX.md');
+}
+
 // The catalog stays in the PUBLIC repo — D-25.
 function catalogDir() {
   return path.join(repoRoot(), 'catalog');
@@ -234,6 +238,7 @@ module.exports = {
   knowledgeDir,
   problemNotePath,
   patternTextbookPath,
+  knowledgeIndexPath,
   catalogDir,
   catalogPatternsPath,
   catalogProblemsPath,

@@ -33,6 +33,7 @@
  *               --promote <scratch path> --to <dest path>
  *   textbook merge --pattern <slug> --problem <slug> --title <text> --block <path> [--takeaway <text>]
  *             init-stubs [--pattern <slug>]
+ *   knowledge index
  *   env      doctor
  *            fix --id <finding-id>
  *
@@ -284,6 +285,21 @@ function runCommand(command, args, raw) {
       } catch (err) {
         if (err.code === 'MODULE_NOT_FOUND') {
           error('Subcommand not yet implemented: ' + command + ' (missing ./lib/textbook.cjs)');
+        }
+        throw err;
+      }
+      break;
+    }
+
+    case 'knowledge': {
+      const verb = args[1];
+      try {
+        const knowledge = require('./lib/knowledge.cjs');
+        if (verb === 'index') knowledge.cmdKnowledgeIndex(args, raw);
+        else error('Usage: katana-tools knowledge index');
+      } catch (err) {
+        if (err.code === 'MODULE_NOT_FOUND') {
+          error('Subcommand not yet implemented: ' + command + ' (missing ./lib/knowledge.cjs)');
         }
         throw err;
       }
