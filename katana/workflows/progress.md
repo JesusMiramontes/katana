@@ -101,6 +101,12 @@ scratch file, and retry the promotion — never show the user a report that fail
 contract.
 
 On success, show the rendered narrative in the chat as well as confirming the promoted file path.
+
+Also state `dataRepo/knowledge/INDEX.md`'s absolute path as a secondary jump-off point — this
+report stays the narrative summary; `INDEX.md` is the mechanical per-problem table it points to
+for a deeper look. Do not regenerate `INDEX.md` here; it is only ever regenerated at
+`S12_RECORD` in `session.md`, never from this workflow.
+
 End the workflow; do not offer to start a problem (house rule 4).
 </step>
 

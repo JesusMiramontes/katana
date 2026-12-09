@@ -134,6 +134,17 @@ name the pattern in this sentence** (`MAST-10`) — say only "a pattern you've p
 only in the post-attempt lecture at `S9_LECTURE`, exactly as a quiz-withheld answer is revealed
 there today. If `withhold_label` is `false`, name the pattern.
 
+Optional recall cue (skippable, never blocking). If `withhold_label` is `false` and this
+state read --due result's `obs_solve` is greater than 0 — the same threshold the mastery
+engine itself uses to mean "not a cold/unseen pattern" — say one extra line before
+continuing: "Quick recall before you start: /katana-quiz <pattern> (or skim <abs path to
+pattern chapter>)", with `<abs path to pattern chapter>` composed from the data-repo path
+already known from `S0_INIT` as `dataRepo/knowledge/patterns/<pattern>.md`. Skip this line
+entirely when `withhold_label` is `true` (naming the pattern here would leak exactly what
+`MAST-10` is withholding) or when `obs_solve` is 0 (nothing exists yet to recall). This line
+never blocks the session — it is informational only, said once, with no `AskUserQuestion` and
+no wait for a response before continuing to narrow the problem.
+
 Then narrow to one concrete problem:
 
 ```bash
@@ -881,11 +892,34 @@ node bin/katana-tools.cjs session checkpoint --state S12_RECORD --completed atte
 </step>
 
 <step name="S13_NEXT">
-End-of-session summary that **states what was actually written, with paths and counts**
-(PITFALLS.md line 377): the two Java paths (solution, test), the note path and its line count, the
-number of events appended this session, and the commit hash from `S12_RECORD`. Verify each by
-reading it back rather than assuming it happened — a confident summary of an action that silently
-failed is a worse outcome than a terse one that is accurate.
+End-of-session summary — print a study card to the terminal, never written to any file in
+this repo or the data repo (printing to chat is not a file write; D-10 governs committed
+files). At most 12 lines total, built only from facts already verified by reading them back
+(PITFALLS.md line 377 — a confident summary of an action that silently failed is worse than
+a terse one that is accurate). Compose it in this order:
+
+1. The problem note's absolute path — the promoted destination from `S9_LECTURE`, not the
+   scratch path.
+2. The relevant pattern chapter's absolute path — `dataRepo/knowledge/patterns/<pattern>.md`.
+3. The user's solution file's absolute path — `current.json.files.solution` from `session
+   resume`.
+4. The test file's absolute path — `current.json.files.test` from `session resume`.
+5. `dataRepo/knowledge/INDEX.md`'s absolute path (regenerated and committed at `S12_RECORD`
+   earlier in this same step sequence).
+6. The note's "## TL;DR" line, read back from the promoted note and shown inline verbatim,
+   not paraphrased.
+7. Only if a test failed at any point this session (including a user-added test): the main
+   mistake in one line, naming the failing input and its expected vs. actual output — the
+   same facts already relayed at `S7_VERIFY`, not a new diagnosis. Omit this line entirely on a
+   session with no failing attempt; never write a "no mistakes" filler line.
+8. One re-solve cue in the tutor's own words, sized from the final outcome — e.g. "re-solve
+   from a blank file in 15-20 min" for `solved_unaided`, a longer window for
+   `solved_with_hints`, and "re-attempt from scratch before re-reading the note" for `revealed`.
+
+All paths are absolute and printed as plain chat text — this is the one place in the whole
+workflow where the data-repo's absolute path is deliberately shown to the user rather than
+withheld; D-10 forbids it appearing in a file committed to this public repo, which printing
+to the terminal is not.
 
 Then archive the session:
 
