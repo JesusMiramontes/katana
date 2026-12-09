@@ -189,6 +189,10 @@ function cmdStateAppend(args, raw) {
 
 const OUTCOME_RANK = { abandoned: 0, revealed: 1, solved_with_hints: 2, solved_unaided: 3 };
 
+// Exported so bin/lib/markdown.cjs's FRONTMATTER_ENUM check and bin/lib/frontmatter.cjs's
+// repair command both validate/derive against this one list rather than a second literal.
+const OUTCOME_TYPES = Object.freeze(Object.keys(OUTCOME_RANK));
+
 // ─── Mastery engine constants (MAST-04..12, INT-05, Phase 3) ───────────────────
 
 const K = 0.35; // EWMA responsiveness — MAST-04's "decaying weight" is intrinsic to this formula
@@ -207,6 +211,12 @@ function emptyProblemAcc() {
     best_outcome: null,
     min_hint_depth: null,
     last_hint_depth: null,
+    // The *most recent* attempt's/test's values, distinct from best_outcome's
+    // all-time-best — a note's frontmatter must describe what actually happened
+    // most recently, not the best it ever went (the drift bug this plan fixes).
+    last_outcome: null,
+    last_max_hint_depth: null,
+    last_verdict: null,
     note: null,
     // quiz_* fields are deliberately NOT folded into best_outcome, min_hint_depth or
     // avg_hint_depth — MAST-12 requires "can solve" and "can recall" to stay separate
@@ -241,6 +251,12 @@ function foldProblemEvent(acc, e) {
     if (acc.best_outcome === null || (OUTCOME_RANK[e.outcome] ?? -1) > (OUTCOME_RANK[acc.best_outcome] ?? -1)) {
       acc.best_outcome = e.outcome;
     }
+    acc.last_outcome = e.outcome;
+    acc.last_max_hint_depth = e.max_hint_depth ?? null;
+  }
+
+  if (e.event === 'test_run') {
+    acc.last_verdict = e.verdict;
   }
 
   if (e.event === 'lecture_written' && e.note_path) {
@@ -705,12 +721,16 @@ module.exports = {
   cmdStateRead,
   cmdStateRecompute,
   EVENT_TYPES,
+  OUTCOME_TYPES,
   readEvents,
   appendEvent,
   // Exported so the two replay paths (replayProblem above, cmdStateRecompute) can be
   // asserted equal mechanically — see the block comment above foldProblemEvent.
   foldProblemEvent,
   emptyProblemAcc,
+  // Exported so bin/lib/frontmatter.cjs and bin/lib/knowledge.cjs can derive a single
+  // slug's last_outcome/last_max_hint_depth/last_verdict without re-deriving the fold.
+  replayProblem,
   // Exported individually for direct unit-testing, same precedent as foldProblemEvent above.
   performanceValue,
   recallPerformanceValue,
