@@ -581,10 +581,16 @@ mechanical result above.
 
 **The complexity tail — runs only on a `PASS`.** On `FAIL` or `NOT-VERIFIED` skip straight to the
 existing routing below; there is no point stating the complexity of code that does not work. On
-`PASS`, before appending `test_run`, work through these six steps in exactly this order — **the
-ordering is the requirement** (`GRADE-05`): stating your verdict after the user's removes both of
-the failures this exists to prevent — sycophantic agreement with whatever they said, and a
-fabricated class nobody checked.
+`PASS`, before appending `test_run`, work through these steps in exactly this order — **the
+ordering is the requirement** (`GRADE-05`), via a **sealed-commitment protocol**: the tutor's own
+assessment is derived and written to disk, unseen by the user, before the user is asked for
+theirs, and never revised afterward. This is the same ask-first-then-reveal shape
+`katana/workflows/interview.md`'s `I5_FOLLOWUPS` → `I6_SCORE`/`I7_DEBRIEF` already uses for the
+candidate's complexity answer — there the "sealing" is structural (a blind subagent review);
+here it is a scratch file, because this step runs in the main conversation, not through a
+subagent. Stating a verdict after the user's, or stating any part of it out loud before it is
+sealed, both reopen the two failures this protocol exists to prevent — sycophantic agreement
+with whatever they said, and a fabricated class nobody checked.
 
 1. **Read `katana/references/java-operation-costs.md` with the `Read` tool, every single time you
    reach this point.** It is deliberately absent from the skill's `<execution_context>`, for the
@@ -593,13 +599,27 @@ fabricated class nobody checked.
    failure this file exists to prevent.
 2. Read the user's solution file. Its path is `current.json`'s `files.solution` — obtain it from
    `node bin/katana-tools.cjs session resume`, never from conversational memory (house rule 3).
-3. State, in this order and with no hedging and no "approximately": **time**, **space**, then
-   **the single dominating operation and the file and line it is on**.
-4. Look that operation up in the cost table and name what the table says about it.
-5. Compare your class against `record.optimal_time` and `record.optimal_space`. **On disagreement
-   say so plainly and name which side the gap is on** (D-13) — e.g. "the catalog's curated optimum
-   is O(n); what you wrote is O(n log n), and the gap is the sort on line 12."
-6. **Only then** ask the user what they think the complexity is.
+3. Work out, privately and with no hedging and no "approximately": **time**, **space**, and
+   **the single dominating operation with the file and line it is on**, looked up against the
+   cost table, and compared against `record.optimal_time` / `record.optimal_space` with the gap
+   named on whichever side it falls (D-13). **Say none of this in the conversation yet.**
+4. Seal it to disk before saying anything, with the `Write` tool, at
+   `<dataRepo>/state/scratch/complexity-<slug>-<timestamp>.json` (`<dataRepo>` is the same
+   `paths.data_repo` value noted at `S0_INIT`; `<timestamp>` is `YYYYMMDD-HHMMSS` UTC) — the
+   write-through scratch exception house rule 1 names (`state/scratch/` is "never committed," not
+   "never hand-edited"). The JSON carries `{"time":"...","space":"...","dominating_operation":
+   "... (file:line)","cost_table_note":"...","catalog_optimal_time":"...",
+   "catalog_optimal_space":"...","gap":"..."}`. This file is the commitment; once written it is
+   never edited or regenerated for this attempt.
+5. **Only now** ask the user, in one message, what they think the time complexity, space
+   complexity, and dominating operation are. Say nothing else about your own assessment in this
+   message.
+6. After the user answers, read the sealed JSON back with the `Read` tool and reveal it verbatim
+   in this order: your sealed time, space, and dominating operation (with its file:line), what
+   the cost table says, and the comparison against the catalog's optimum. Then compare your
+   sealed verdict against the user's answer and name any disagreement plainly, on whichever side
+   it falls — do not soften it because the user already answered, and do not revise the sealed
+   file to match either answer after the fact.
 
 This statement is a teaching utterance, not the scored verdict (D-12). `katana-code-reviewer` will
 re-derive complexity independently at `S8_REVIEW` without knowing what was said here, and **that**
@@ -985,4 +1005,7 @@ Each line names its source.
 - Naming the root cause or the fix for a failing test -- including a user-added test --
   without running `hint can-raise` first; a diagnosis is hint content like any other and must
   clear the same gate (HINT-03/D-16).
+- Stating any part of the sealed complexity assessment in the conversation before the user
+  answers at `S7_VERIFY` step 5 — the sealed JSON exists so the verdict is committed before the
+  user's answer can bias it (GRADE-05).
 </anti_patterns>

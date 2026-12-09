@@ -124,7 +124,9 @@ When they say they are done (or time is up):
 
 1. Ask them to walk through one example by hand, and which edge cases they would test.
 2. Ask the time and space complexity of the code as written, if not already stated for the final
-   code.
+   code (the same ask-first-then-reveal shape `session.md`'s `S7_VERIFY` sealed-commitment protocol uses
+   — here the "reveal" is the blind reviewer at `I6_SCORE` plus the debrief at
+   `I7_DEBRIEF`, never the interviewer's own opinion stated earlier).
 3. Ask **one follow-up and one extension**, chosen to fit the problem: e.g. a constraint change
    (input does not fit in memory, input is a stream, input is sorted, values are huge), a
    variation (return all pairs instead of one, k instead of 2), or a production angle a senior
