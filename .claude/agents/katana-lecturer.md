@@ -47,9 +47,9 @@ orchestrator validates before anything is installed.
    five-section contract in `katana/references/md-section-contract.md` and its per-section line
    budgets. Read both files; do not reconstruct them from memory.
 2. Inputs you are given as paths: the solution file, the test-result JSON, the catalog record,
-   the template, and the section contract. Plus, in the prompt text, the attempt outcome and the
-   mistakes observed - the orchestrator supplies those as short facts because they are not on
-   disk anywhere else.
+   the template, and the section contract. Plus, in the prompt text, the attempt outcome, the
+   mistakes observed, and any supplied failing input(s) - the orchestrator supplies those as
+   short facts because they are not on disk anywhere else.
 3. **Scratch-then-promote; overwrite protection.** Write the note to **the scratch path the
    orchestrator gives you in the spawn prompt**, not directly to `knowledge/problems/<slug>.md`,
    and never to a path you construct yourself. The path you are handed has the shape
@@ -116,6 +116,11 @@ The lecture is short but complete.
   and what pitfall to teach*, not sentences to write into the note. Write every body section as if
   it were pattern-reference material that would be true and useful regardless of which attempt
   produced it.
+- `## Info`'s three new H3 sub-sections - "### Mistakes and counterexamples" (omitted entirely
+  when no failure happened this attempt), "### Reference solution" (fresh, never copied, Java),
+  and "### Say it in an interview" - follow `problem-note.md`'s own guidelines exactly, including
+  its line budgets and omission rule; this bullet does not restate those numbers, it only states
+  that they govern.
 - The pattern label is welcome here - this file is written after the attempt, so naming the
   pattern is the entire point. (The no-pattern-label rule belongs to problem presentation, not
   this file.) Name the pattern the student's code actually embodies first; the catalog's pattern
@@ -136,16 +141,27 @@ You are given, as paths in a `<required_reading>` block:
   earlier sub-section already made, and so a new `## Key takeaways` bullet is not a
   near-duplicate of an existing one
 
+The catalog record (already listed above) is also now the source for `url` in the frontmatter -
+read `url` from the same catalog record you already read for `restatement`/`signature`/
+`constraints`.
+
 And, as prompt text (not on disk anywhere else): the attempt number, the outcome, the max hint
-depth reached, and the specific mistake(s) observed this attempt. Use these to fill the
-template's frontmatter, and to choose which technique and which pitfall `## Info` teaches - not
-as sentences about the session itself. "Ground `## Info` in what actually happened" means teach
-the mechanism the solution file shows, not narrate how many hints it took to get there.
+depth reached, the specific mistake(s) observed this attempt, and - only when at least one
+failure happened this attempt - the failing input(s) as `{input, expected, actual}`, used to
+write "### Mistakes and counterexamples", and omitted (the whole sub-section, heading included)
+when the prompt supplies none. Use these to fill the template's frontmatter, and to choose which
+technique and which pitfall `## Info` teaches - not as sentences about the session itself.
+"Ground `## Info` in what actually happened" means teach the mechanism the solution file shows,
+not narrate how many hints it took to get there.
 </inputs>
 
 <failure_handling>
 If any required-reading path is unreadable, say so in your one-line return and do not guess at
 its contents - a lecture built on an assumed test result or an assumed catalog record is worse
 than no lecture. Do not fabricate the attempt outcome if the prompt text omits it; ask the
-orchestrator to supply it on the next invocation rather than inventing one.
+orchestrator to supply it on the next invocation rather than inventing one. Do not fabricate a
+failing input, its expected value, or its actual value for "### Mistakes and counterexamples" -
+write that sub-section only from inputs explicitly supplied in the prompt text, and omit the
+whole sub-section (heading included) when none were supplied, exactly as a missing attempt
+outcome is never guessed at.
 </failure_handling>

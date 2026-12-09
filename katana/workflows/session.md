@@ -686,8 +686,16 @@ scratch path written at `S8_REVIEW`), the catalog record, `katana/templates/prob
 `katana/references/md-section-contract.md`, `katana/templates/pattern-textbook.md`, and the
 existing textbook at `<dataRepo>/knowledge/patterns/<pattern>.md` (resolve `<dataRepo>` with
 `node bin/katana-tools.cjs paths --pick data_repo`; never write the resolved path into this file).
-In the prompt text — not on disk anywhere else — supply the attempt number, the outcome, the max
-hint depth reached, and the specific mistake(s) observed this attempt.
+In the prompt text — not on disk anywhere else — supply the attempt number, the outcome,
+the max hint depth reached, the specific mistake(s) observed this attempt, and — only when
+at least one test failed at any point this session, including a user-added test — the
+failing input(s) as {input, expected, actual} tuples, drawn from what was already reported to
+the user at S7_VERIFY earlier in this same conversation. Never re-run test <slug> just to
+recover this; if a failure happened earlier and its input/expected/actual is no longer
+available (e.g. after a /clear mid-session resumed from session resume), say so to the
+lecturer in the prompt rather than fabricating one. Omit this list entirely when the session
+had no failing attempt — this is the only source for "### Mistakes and counterexamples",
+since no failing input is ever written to disk anywhere in the session.
 
 State explicitly in the spawn prompt that the agent writes the per-problem note to the
 **scratch path given below** — not to `knowledge/problems/<slug>.md` — and **returns the
@@ -711,8 +719,8 @@ a governed file to be rejected **before** it is written rather than after (ROADM
 which a post-hoc check on an already-installed file cannot satisfy. The orchestrator validates and
 installs; that is what makes the requirement literally true (D-09, D-R02).
 
-Keep the "paths only" discipline and the prompt-text-only supply of attempt number, outcome, max
-hint depth and observed mistakes.
+Keep the "paths only" discipline and the prompt-text-only supply of attempt number, outcome,
+max hint depth, observed mistakes, and any failing inputs.
 
 **3. Promote the note — validate, then install.** After the lecturer returns, install its scratch
 note at its real destination with the validating promoter:
