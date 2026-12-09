@@ -101,6 +101,83 @@ test('knowledge index reports a missing pattern chapter rather than crashing', (
   assert.match(content, /Chapter: not written yet/);
 });
 
+test('(gap 2) knowledge index derives outcome from the event log, overriding a wrong note frontmatter value', () => {
+  const dataRepo = tempDataRepo();
+  fs.mkdirSync(path.join(dataRepo, 'knowledge', 'problems'), { recursive: true });
+
+  writeNote(dataRepo, 'two-sum', {
+    title: 'Two Sum',
+    pattern: 'arrays-hashing',
+    outcome: 'solved_unaided', // deliberately wrong frontmatter value
+    tldr: 'Hash the complement as you scan once.',
+  });
+
+  katana(['state', 'append', '--type', 'attempt_finished', '--problem', 'two-sum',
+    '--patterns', 'arrays-hashing',
+    '--json', '{"outcome":"solved_with_hints","max_hint_depth":2,"duration_sec":300}'], { dataRepo });
+
+  const r = katana(['knowledge', 'index'], { dataRepo });
+  assert.equal(r.code, 0);
+
+  const content = fs.readFileSync(path.join(dataRepo, 'knowledge', 'INDEX.md'), 'utf8');
+  const row = content.split('\n').find((l) => l.includes('two-sum.md'));
+  assert.match(row, /solved_with_hints/);
+  assert.doesNotMatch(row, /solved_unaided/);
+});
+
+test('(gap 2) TL;DR over 120 chars is truncated to the first sentence at a word boundary with an ellipsis', () => {
+  const dataRepo = tempDataRepo();
+  fs.mkdirSync(path.join(dataRepo, 'knowledge', 'problems'), { recursive: true });
+
+  const longTldr = 'This is a deliberately long TL;DR sentence that goes well past the one hundred and twenty character cutoff point so truncation kicks in. A second sentence that must never appear.';
+  writeNote(dataRepo, 'two-sum', {
+    title: 'Two Sum',
+    pattern: 'arrays-hashing',
+    outcome: 'solved_unaided',
+    tldr: longTldr,
+  });
+
+  const r = katana(['knowledge', 'index'], { dataRepo });
+  assert.equal(r.code, 0);
+  const content = fs.readFileSync(path.join(dataRepo, 'knowledge', 'INDEX.md'), 'utf8');
+  const row = content.split('\n').find((l) => l.includes('two-sum.md'));
+  assert.doesNotMatch(row, /second sentence/);
+  assert.match(row, /…/);
+  const { firstSentence, truncateTldr } = require('../bin/lib/knowledge.cjs');
+  const expected = truncateTldr(firstSentence(longTldr));
+  assert.match(row, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+});
+
+test('(gap 2) a short single-sentence TL;DR renders verbatim with no ellipsis', () => {
+  const dataRepo = tempDataRepo();
+  fs.mkdirSync(path.join(dataRepo, 'knowledge', 'problems'), { recursive: true });
+
+  writeNote(dataRepo, 'two-sum', {
+    title: 'Two Sum',
+    pattern: 'arrays-hashing',
+    outcome: 'solved_unaided',
+    tldr: 'Hash the complement as you scan once.',
+  });
+
+  const r = katana(['knowledge', 'index'], { dataRepo });
+  const content = fs.readFileSync(path.join(dataRepo, 'knowledge', 'INDEX.md'), 'utf8');
+  const row = content.split('\n').find((l) => l.includes('two-sum.md'));
+  assert.match(row, /Hash the complement as you scan once\./);
+  assert.doesNotMatch(row, /…/);
+});
+
+test('(gap 2) firstSentence/truncateTldr unit behavior', () => {
+  const { firstSentence, truncateTldr } = require('../bin/lib/knowledge.cjs');
+  assert.equal(firstSentence('First one. Second one.'), 'First one.');
+  assert.equal(firstSentence('No terminator here'), 'No terminator here');
+  const exact120 = 'a'.repeat(120);
+  assert.equal(truncateTldr(exact120), exact120);
+  const over120 = 'a'.repeat(130);
+  const result = truncateTldr(over120);
+  assert.ok(result.endsWith('…'));
+  assert.ok(result.length <= 121);
+});
+
 test('a malformed note file (no frontmatter) is skipped, not fatal', () => {
   const dataRepo = tempDataRepo();
   fs.mkdirSync(path.join(dataRepo, 'knowledge', 'problems'), { recursive: true });
