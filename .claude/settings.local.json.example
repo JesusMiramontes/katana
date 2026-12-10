@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(//absolute/path/to/katana-practice/state/scratch/**)",
+      "Edit(//absolute/path/to/katana-practice/practice/src/test/**)",
+      "Read(//absolute/path/to/katana-practice/**)"
+    ],
+    "additionalDirectories": [
+      "//absolute/path/to/katana-practice"
+    ]
+  }
+}

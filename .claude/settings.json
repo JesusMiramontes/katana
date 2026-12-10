@@ -1,22 +1,21 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
       "Bash(node bin/katana-tools.cjs:*)",
       "Bash(node ./bin/katana-tools.cjs:*)",
       "Bash(node $CLAUDE_PROJECT_DIR/bin/katana-tools.cjs:*)",
-      "Bash(cat:*)",
-      "Bash(/usr/libexec/java_home:*)",
-      "Bash(date -u +%s)",
-      "Bash(curl -sL https://docs.oracle.com/:*)",
-      "Bash(git -C:*)",
-      "Read",
-      "Write",
-      "Edit",
-      "Glob",
-      "Grep",
-      "Task",
-      "TodoWrite",
-      "AskUserQuestion"
-    ]
+      "Bash(date -u +%s)"
+    ],
+    "deny": [
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.gnupg/**)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Bash(curl:*)",
+      "Bash(wget:*)"
+    ],
+    "blockReadsOutsideWorkingDirectories": true
   }
 }
