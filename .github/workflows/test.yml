@@ -1,0 +1,47 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      # The scaffold tests fork mvn to prove the generated stub compiles. If the
+      # runner image ever drops Maven they would skip, not fail, so assert its
+      # presence loudly here and assert "skipped 0" below.
+      - name: Show Maven and JDK
+        run: |
+          mvn -v
+          java -version
+
+      - name: Run the test suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap test/*.test.cjs | tee /tmp/test.tap
+
+      # node --test exits 0 when subtests skip, so the exit code above is not
+      # sufficient (D-29 / D-37.1). The TAP summary line is the assertion.
+      - name: Fail if any test was skipped
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -qE '^# skipped 0$' /tmp/test.tap
