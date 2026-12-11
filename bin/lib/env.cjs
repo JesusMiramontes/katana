@@ -189,7 +189,7 @@ function cmdEnvDoctor(raw) {
         'The configured data repo path is invalid',
         dr.detail,
         false,
-        'fix the underlying condition (path must be absolute, exist, be a directory, be a git repo, and live outside the public repo), then re-run env doctor',
+        'fix the underlying condition (path must be absolute, exist, be a directory, be a git repo, and not be / or your home directory), then re-run env doctor',
         dr.detail
       ));
     }
