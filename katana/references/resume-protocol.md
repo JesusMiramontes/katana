@@ -19,7 +19,7 @@ Enums quoted from `bin/lib/session.cjs`.
 
 | state | event appended | completed_steps token added |
 |---|---|---|
-| `S0_INIT` | `session_started` (only when `resume` was false) | `session_started` |
+| `S0_INIT` | `session_started` (only when `resume` was false), `session_resumed` (only when `resume` was true) | `session_started` (new sessions only) |
 | `S1_SELECT` | `problem_selected` | `problem_selected` |
 | `S2_PRESENT` | (none) | `presented` |
 | `S3_MODE` | `mode_selected` or `mode_overridden` | `mode_selected` |
@@ -32,6 +32,9 @@ Enums quoted from `bin/lib/session.cjs`.
 | `S9_LECTURE` | `lecture_written` | `lecture_written`, `textbook_merged` |
 | `S10_RECALL` | `quiz_graded` | `recall_quizzed` |
 | `S12_RECORD` | `attempt_finished` | `attempt_finished`, then `committed` |
+
+`session_resumed` is the single row entry in this table that adds no `completed_steps` token — a
+resumed session's position is unchanged by recording the resume itself.
 
 ### The idempotence table
 

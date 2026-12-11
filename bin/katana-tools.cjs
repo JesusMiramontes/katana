@@ -46,7 +46,9 @@ const HELP = {
                         { verb: 'complete-step', description: 'mark one step token complete on the current session' },
                         { verb: 'archive',       description: 'move the finished session out of state/session into state/sessions' }],
   state:               [{ verb: 'append',        description: 'append one event to events.jsonl (closed event vocabulary)' },
-                        { verb: 'read',          description: 'read a projection: --problem <slug> | --patterns | --due' },
+                        // --session-stats was already accepted by cmdStateRead's own usage string;
+                        // this HELP description previously omitted it (08-05 drift fix).
+                        { verb: 'read',          description: 'read a projection: --problem <slug> | --patterns | --due | --session-stats' },
                         { verb: 'recompute',     description: 'rebuild mastery.json by replaying events.jsonl' }],
   hint:                [{ verb: 'show',          description: 'report the current hint rung and its ceiling' },
                         { verb: 'can-raise',     description: 'answer whether the ceiling permits a deeper hint' },

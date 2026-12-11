@@ -35,6 +35,98 @@ test('append rejects a payload that shadows an envelope key', () => {
   assert.match(r.stderr, /envelope key/);
 });
 
+// ─── claude_session_id stamping (the environment-read, never shell-expanded) ──
+
+const VALID_UUID = '4f8b1c2e-9a3d-4e5f-8a1b-2c3d4e5f6a7b';
+
+function readLastEvent(dataRepo) {
+  const lines = fs.readFileSync(path.join(dataRepo, 'state', 'events.jsonl'), 'utf8').trim().split('\n');
+  return JSON.parse(lines[lines.length - 1]);
+}
+
+// Runs fn() with CLAUDE_CODE_SESSION_ID set in this process's env for the duration of the
+// call (katana()'s helper copies process.env per call), restoring the prior value after.
+function withClaudeSessionId(value, fn) {
+  const had = Object.prototype.hasOwnProperty.call(process.env, 'CLAUDE_CODE_SESSION_ID');
+  const prior = process.env.CLAUDE_CODE_SESSION_ID;
+  if (value === undefined) delete process.env.CLAUDE_CODE_SESSION_ID;
+  else process.env.CLAUDE_CODE_SESSION_ID = value;
+  try {
+    return fn();
+  } finally {
+    if (had) process.env.CLAUDE_CODE_SESSION_ID = prior;
+    else delete process.env.CLAUDE_CODE_SESSION_ID;
+  }
+}
+
+test('append accepts session_resumed, the sixteenth event type', () => {
+  const dataRepo = tempDataRepo();
+  const r = katana(['state', 'append', '--type', 'session_resumed'], { dataRepo });
+  assert.equal(r.code, 0, `exit code: ${r.stderr}`);
+  assert.equal(readLastEvent(dataRepo).event, 'session_resumed');
+});
+
+test('a valid CLAUDE_CODE_SESSION_ID is stamped onto session_started', () => {
+  const dataRepo = tempDataRepo();
+  withClaudeSessionId(VALID_UUID, () => {
+    const r = katana(['state', 'append', '--type', 'session_started'], { dataRepo });
+    assert.equal(r.code, 0, `exit code: ${r.stderr}`);
+  });
+  assert.equal(readLastEvent(dataRepo).claude_session_id, VALID_UUID);
+});
+
+test('a valid CLAUDE_CODE_SESSION_ID is stamped onto session_resumed', () => {
+  const dataRepo = tempDataRepo();
+  withClaudeSessionId(VALID_UUID, () => {
+    const r = katana(['state', 'append', '--type', 'session_resumed'], { dataRepo });
+    assert.equal(r.code, 0, `exit code: ${r.stderr}`);
+  });
+  assert.equal(readLastEvent(dataRepo).claude_session_id, VALID_UUID);
+});
+
+test('an unset CLAUDE_CODE_SESSION_ID omits the key entirely, never null or empty', () => {
+  const dataRepo = tempDataRepo();
+  withClaudeSessionId(undefined, () => {
+    katana(['state', 'append', '--type', 'session_started'], { dataRepo });
+  });
+  const event = readLastEvent(dataRepo);
+  assert.equal(Object.prototype.hasOwnProperty.call(event, 'claude_session_id'), false,
+    'claude_session_id must be absent, not null/empty, when the environment supplies none');
+});
+
+test('a malformed CLAUDE_CODE_SESSION_ID omits the key and the append still succeeds', () => {
+  const dataRepo = tempDataRepo();
+  let r;
+  withClaudeSessionId('../../etc/passwd', () => {
+    r = katana(['state', 'append', '--type', 'session_started'], { dataRepo });
+  });
+  assert.equal(r.code, 0, `exit code: ${r.stderr}`);
+  const event = readLastEvent(dataRepo);
+  assert.equal(Object.prototype.hasOwnProperty.call(event, 'claude_session_id'), false,
+    'a path-traversal-shaped value must never reach the log');
+});
+
+test('claude_session_id is not stamped on event types outside session_started/session_resumed', () => {
+  const dataRepo = tempDataRepo();
+  withClaudeSessionId(VALID_UUID, () => {
+    katana(['state', 'append', '--type', 'test_run'], { dataRepo });
+  });
+  const event = readLastEvent(dataRepo);
+  assert.equal(Object.prototype.hasOwnProperty.call(event, 'claude_session_id'), false,
+    'only session_started and session_resumed may carry claude_session_id');
+});
+
+test('an explicit --json claude_session_id wins over the environment value', () => {
+  const dataRepo = tempDataRepo();
+  const explicit = '00000000-0000-0000-0000-000000000000';
+  withClaudeSessionId(VALID_UUID, () => {
+    katana(['state', 'append', '--type', 'session_started', '--json',
+      JSON.stringify({ claude_session_id: explicit })], { dataRepo });
+  });
+  assert.equal(readLastEvent(dataRepo).claude_session_id, explicit,
+    'an explicit --json value is a deliberate override of the ambient environment value');
+});
+
 test('backend quiz events land under their own backend-* pattern key', () => {
   const dataRepo = tempDataRepo();
   katana(['state', 'append', '--type', 'quiz_graded', '--patterns', 'backend-concurrency',
@@ -326,6 +418,57 @@ test('sessionStats on an empty log reports zero in every bucket', () => {
   assert.equal(stats.unclassified.n, 0, 'empty log: unclassified n');
   assert.equal(stats.quick.median_active_min, null, 'empty log: no quick median');
   assert.equal(stats.quick.note, 'insufficient evidence', 'empty log: evidence-floor note');
+});
+
+test('sessionStats output is pinned: a sixteenth event type changes no bucket and no median formula', () => {
+  const { sessionStats } = require('../bin/lib/state.cjs');
+
+  // Three quick sessions (clears the n=3 floor, real median) plus one full session
+  // (stays below the floor, 'insufficient evidence'). s-1 carries a session_resumed
+  // event mid-session that splits an otherwise-idle 20-minute gap into two 10-minute
+  // gaps; its bucket membership is fixed by mode_selected's explicit quick:true key,
+  // never by the presence of session_resumed.
+  const withResumed = [
+    ev('s-1', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-1', 2, 'session_resumed', 10),
+    ev('s-1', 3, 'session_ended', 20), // 10 (0->10) + 10 (10->20) = 20 active minutes
+    ev('s-2', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-2', 2, 'test_run', 10),
+    ev('s-2', 3, 'session_ended', 20), // 20 active minutes
+    ev('s-3', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-3', 2, 'test_run', 15),
+    ev('s-3', 3, 'session_ended', 30), // 30 active minutes
+    ev('s-4', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: false }),
+    ev('s-4', 2, 'session_ended', 10), // full, n=1, below the floor
+  ];
+  const stats = sessionStats(withResumed);
+  assert.equal(stats.quick.n, 3, 'three quick sessions, session_resumed does not change bucket counts');
+  assert.equal(stats.quick.median_active_min, 20, 'odd-n median of [20, 20, 30] is the middle value');
+  assert.equal(stats.quick.note, null, 'no note once the floor is met');
+  assert.equal(stats.full.n, 1, 'one full session, below the n=3 floor');
+  assert.equal(stats.full.median_active_min, null, 'no median below the floor');
+  assert.equal(stats.full.note, 'insufficient evidence', 'evidence-floor note unchanged');
+  assert.equal(stats.idle_gap_minutes, 15, 'IDLE_GAP_MINUTES value is unchanged');
+  assert.equal(
+    stats.limitation,
+    'Gaps longer than 15 minutes are excluded as idle, which also drops genuine long thinking.',
+    'the published limitation string is unchanged'
+  );
+
+  // Same log, s-1's session_resumed event removed: the bucket (quick, by the same
+  // mode_selected key) is identical, but s-1's lone remaining gap is 0->20, a
+  // 20-minute jump over the 15-minute idle threshold, so it is dropped entirely —
+  // s-1's active-minutes contribution falls from 20 to 0. sessionStats does not
+  // switch on event type; this difference is purely the removed line changing the
+  // gap sum, exactly as the plan's own reasoning predicts, and it never moves s-1
+  // out of the quick bucket.
+  const withoutResumed = withResumed.filter((e) => !(e.session === 's-1' && e.event === 'session_resumed'));
+  const statsWithout = sessionStats(withoutResumed);
+  assert.equal(statsWithout.quick.n, 3, 'removing session_resumed does not move s-1 out of quick');
+  assert.equal(
+    statsWithout.quick.median_active_min, 20,
+    's-1 active minutes drops to 0 (20 is idle-dropped), giving [0, 20, 30] whose median is still 20'
+  );
 });
 
 test('the quick flag round-trips from session checkpoint through session resume', () => {

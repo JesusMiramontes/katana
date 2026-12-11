@@ -17,6 +17,7 @@ const paths = require('./paths.cjs');
 
 const EVENT_TYPES = Object.freeze([
   'session_started',
+  'session_resumed',
   'problem_selected',
   'mode_selected',
   'mode_overridden',
@@ -34,6 +35,14 @@ const EVENT_TYPES = Object.freeze([
 ]);
 
 const ENVELOPE_KEYS = ['v', 'ts', 'session', 'seq', 'event'];
+
+// The Claude Code session id is only knowable from inside a live Claude Code
+// process. Read it here rather than expanding $CLAUDE_CODE_SESSION_ID in the
+// workflow's command string: every workflow call then stays a plain
+// `node bin/katana-tools.cjs ...` invocation with nothing for the permission
+// parser to balk at, and there is no transcription step.
+const CLAUDE_SESSION_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const STAMP_CLAUDE_SESSION_ON = Object.freeze(['session_started', 'session_resumed']);
 
 // The per-attempt completed_steps tokens that `hints.cjs` clears on reset; kept
 // here as a shared constant source would be session.cjs, but is not re-exported
@@ -154,6 +163,13 @@ function appendEvent({ type, problem, patterns, json }) {
   const existing = readEvents().filter((e) => e.session === session);
   const seq = existing.length + 1;
 
+  // claude_session_id: written from the environment, never fabricated. Precedence:
+  // an explicit --json claude_session_id wins over the environment value, because a
+  // caller passing one is doing so deliberately and the field is not an envelope key
+  // so the shadow check above does not stop them — hence this spreads BEFORE payload.
+  const envSessionId = process.env.CLAUDE_CODE_SESSION_ID ?? '';
+  const stampClaudeSession = STAMP_CLAUDE_SESSION_ON.includes(type) && CLAUDE_SESSION_ID_RE.test(envSessionId);
+
   const record = {
     v: 1,
     ts: new Date().toISOString(),
@@ -162,6 +178,7 @@ function appendEvent({ type, problem, patterns, json }) {
     event: type,
     ...(problem !== null ? { problem } : {}),
     ...(patternList.length > 0 ? { patterns: patternList } : {}),
+    ...(stampClaudeSession ? { claude_session_id: envSessionId } : {}),
     ...payload,
   };
 

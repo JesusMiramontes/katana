@@ -108,6 +108,20 @@ Do not ask whether to resume. **`session resume` reports `quick`; honour it rath
 the trigger** — a resumed session's quick-mode decision was already made and checkpointed at
 `S3_MODE`, and re-running the proposal here would ask a question the user already answered.
 
+Before jumping, append the resume itself:
+
+```bash
+node bin/katana-tools.cjs state append --type session_resumed
+```
+
+No checkpoint follows this append — resuming completes no step, and `current.json` already holds
+the position, so this is the one `state append` in the workflow deliberately *not* paired with a
+checkpoint. The append records which Claude Code session is now driving the katana session — `/clear`
+mints a new one, so one katana session can span several transcripts — letting a later per-session
+cost report join them all. The command carries no environment-variable expansion of any kind: the CLI reads its own
+environment internally, so this stays a plain `node bin/katana-tools.cjs` call with nothing new for
+the permission parser to approve.
+
 If it is `false`, append `session_started` and then **checkpoint immediately** — the append and
 the checkpoint have to be adjacent, because a crash between them leaves no `current.json`, so the
 next invocation reports `resume: false` and appends a second `session_started` into a log whose
