@@ -445,4 +445,4 @@ function cmdEnvFix(args, raw) {
   output(result, raw);
 }
 
-module.exports = { cmdEnvDoctor, cmdEnvFix, FINDING_IDS };
+module.exports = { cmdEnvDoctor, cmdEnvFix, FINDING_IDS, tryDataRepo };
