@@ -16,3 +16,10 @@ practice/target/
 
 # GSD planning notes - local only
 .planning/
+
+# Claude Code — per-user permission rules written by /katana-setup (D-06); must stay
+# untracked, or its allow rules wait for workspace trust instead of applying immediately
+.claude/settings.local.json
+
+# GSD-generated project context — local only (D-24)
+CLAUDE.local.md
