@@ -1,0 +1,245 @@
+# Keeping an LLM tutor honest: four guardrails and what failed
+
+**AI tutors are bad at teaching DSA, and not because they are dumb.** When I practised LeetCode
+with a chat assistant, it made mistakes, buried the useful part in text I didn't need, or handed
+me the answer before I had earned it. Katana keeps the assistant but moves the rules out of the
+conversation and onto disk, where they cannot be talked around.
+
+<a id="hint-gate"></a>
+## The hint gate — can't skip to the answer
+
+**Why it exists**
+**Asking the AI is too easy.** You tell yourself you already know the answer and you are just
+being lazy, but every time you ask instead of think, your brain skips the exercise, and skipped
+exercise atrophies. The gate makes the next hint cost a real attempt.
+
+**The mechanism** (excerpt pulled 2026-12-10 from `bin/lib/hints.cjs:79-99`)
+```js
+function findEvidence(cur, rungRaisedAtMs) {
+  // Evidence kind 1: a test_run event for this problem with ts > rung_raised_at.
+  const state = require('./state.cjs');
+  const events = state.readEvents();
+  const testRuns = events.filter((e) => e.event === 'test_run' && e.problem === cur.problem);
+  for (let i = testRuns.length - 1; i >= 0; i--) {
+    const e = testRuns[i];
+    const ts = Date.parse(e.ts);
+    if (!Number.isNaN(ts) && ts > rungRaisedAtMs) {
+      return { kind: 'test_run', at: e.ts };
+    }
+  }
+
+  // Evidence kind 2: the solution file's mtime is newer than rung_raised_at.
+  const solutionPath = cur.files && cur.files.solution;
+  if (solutionPath && fs.existsSync(solutionPath)) {
+    const stat = fs.statSync(solutionPath);
+    if (stat.mtimeMs > rungRaisedAtMs) {
+      return { kind: 'solution_mtime', at: new Date(stat.mtimeMs).toISOString() };
+    }
+  }
+
+  return null;
+}
+```
+
+The gate that calls this function re-checks itself rather than trusting whatever the model
+already believes — the comment at `bin/lib/hints.cjs:202` on the raise path reads:
+
+```js
+// Never trust a caller-supplied "it's fine" — re-run the gate internally.
+```
+
+**What actually happened**
+A real session on `valid-parentheses`, from the event log, three consecutive lines on
+2026-12-09:
+
+- `20:06:14` — rung 4 ("pseudocode") is granted, evidence kind `solution_mtime`.
+- `20:07:35` — 81 seconds later, a second request at rung 4 is gated. The event log records the
+  gate's own refusal text verbatim: *"No attempt recorded since rung 4 was granted at 20:06 —
+  modify the solution file or run `katana-tools test valid-parentheses`, then ask again."*
+- `20:16:33` — ten minutes later, rung 5 ("code") is granted, with fresh `solution_mtime`
+  evidence — the user had actually gone back and touched the file.
+
+A second, earlier data point: on `two-sum`, 2026-10-08, a rung-2 request was gated 36 seconds
+after rung 2 had just been granted.
+
+Across the log's 14 `hint_used` events, 5 carry a `jumped_from` / `skipped` pair — the ladder is
+used non-linearly in practice (a stuck session can ask to skip straight to "sketch the
+approach" from "leading question", for example), which the gate allows as long as the disk
+evidence is there.
+
+**What's still open**
+**It can be gamed.** It was never meant to be incorruptible. It is support, not enforcement;
+what you get out of it still depends on the student.
+
+<a id="test-verdict"></a>
+## The test verdict — model can't declare it correct
+
+**Why it exists**
+**A model is biased toward congratulating you.** It tends to confirm whatever you tell it,
+including "my code works". JUnit has no such bias, so the verdict comes from the test run and
+never from the model.
+
+**The mechanism** (excerpt pulled 2026-12-10 from `bin/lib/maven.cjs:137-160`)
+```js
+  const parsed = parseSurefireReport(derived.report);
+
+  // Verdict mapping: there is no code path from tests === 0 to
+  // PASS. The grader seeing zero failures and saying "correct" on a run that
+  // never executed is the worst failure in this system. Evaluated strictly in this order.
+  let verdict;
+  let reason;
+  if (!parsed.present) {
+    if (result.exitCode !== 0) {
+      verdict = 'NOT-VERIFIED';
+      reason = 'compile-error';
+    } else {
+      verdict = 'NOT-VERIFIED';
+      reason = 'no-report';
+    }
+  } else if (parsed.tests === 0) {
+    verdict = 'NOT-VERIFIED';
+    reason = 'zero-tests';
+  } else if (parsed.failures > 0 || parsed.errors > 0) {
+    verdict = 'FAIL';
+    reason = 'assertions-failed';
+  } else {
+    verdict = 'PASS';
+    reason = 'all-passed';
+  }
+```
+
+Two supporting details that make the mapping hold in practice, not just on paper: the stale
+surefire report is deleted *before* every run (`bin/lib/maven.cjs:97-103`), so a previous run's
+green report can never be misread as this run's verdict; and the verdict value itself is frozen
+to exactly `['PASS', 'FAIL', 'NOT-VERIFIED']` — `NOT-VERIFIED` is a first-class outcome the type
+system can return, not an error string bolted on afterward.
+
+**What actually happened**
+There is no zero-test occurrence anywhere in the event log — every one of the log's 9 `test_run`
+events comes from a session that actually executed tests. So this guardrail's evidence is not a
+field incident; it is a **deliberate reproduction**, built permanently as a test:
+[`test/maven-verdict.test.cjs`](../test/maven-verdict.test.cjs). It scaffolds a real problem,
+overwrites the generated test class so it declares zero `@Test` methods, runs
+`katana-tools test <slug>` for real, and asserts the verdict is `NOT-VERIFIED` — never `PASS` —
+on a run that compiled cleanly but executed nothing. Anyone can run it themselves with
+`node --test test/maven-verdict.test.cjs`.
+
+**What's still open**
+**It trusts surefire's report files completely.** If a test framework misreported, Katana would
+believe it. That is a dependency I chose on purpose: I would rather trust JUnit than a model.
+
+<a id="blind-reviewer"></a>
+## The blind reviewer — coach doesn't grade itself
+
+**Why it exists**
+**To avoid bias.** The agent that coached you through a problem should not be the one that
+grades it.
+
+**The mechanism** (excerpt pulled 2026-12-10 from `.claude/agents/katana-code-reviewer.md:19-36`)
+```
+<role>
+You are the Katana code reviewer. You judge one Java solution against its mechanical test result
+and its curated catalog record.
+
+Spawned by `katana-session` at S8_REVIEW. You return a verdict as text. You write no files.
+...
+You receive exactly three input paths - the solution file, the test-result JSON, the catalog
+record - plus two reference paths that are your own tools, not inputs:
+`katana/references/review-rubric.md` and `katana/references/java-operation-costs.md`, the fifth
+path. Nothing else. No conversation content, ever. You have no access to the tutoring
+conversation, you do not know how many hints were given, and you must not ask for that
+information. This is deliberate: a reviewer who knows the student was helped inflates the grade.
+Your blindness is the feature.
+</role>
+```
+
+The blindness isn't just a stated intention — it's enforced by a literal denylist at the prompt
+boundary (`.claude/agents/katana-code-reviewer.md:83-101`), which explicitly names and rejects:
+
+- "hint depth, or any statement of how many hints were given"
+- "the hint transcript, or any excerpt of it"
+- "any conversation excerpt from the tutoring session"
+- "any statement of how much help the user received"
+
+If any of those somehow appears in the reviewer's prompt, its own instructions tell it to say so
+and ignore it, and proceed from only the three input paths plus its own rubric.
+
+**What actually happened**
+The reviewer has run for real 11 times (`review_recorded` events in the log). But the strongest
+honest thing to say about this guardrail is about how its own calibration was checked, not about
+a session it got wrong. `katana/fixtures/rubric-calibration/CALIBRATION.md` documents six
+calibration runs — two runs each over three test cases (an optimal solution, a correct-but-slow
+one, and one that only passes the happy path) — and admits its own method up front:
+
+> this plan's executor had no subagent-spawn tool available … This is the closest available
+> proxy to a real two-session subagent spawn given the tool constraint, but it is not literally
+> two separate Claude Code `Task`-tool invocations in separate context windows … a maintainer
+> with the `Task` tool available should re-run the same six spawns for real.
+
+And a second weakness, visible right in the results table: all six runs returned `PASS`, and for
+all three cases, run 1 and run 2 agreed exactly on verdict and all three dimension scores — no
+case diverged. That is weak evidence of reproducibility (nothing was ever close enough to
+disagree), not strong evidence of it.
+
+**What's still open**
+**The calibration is still early.** So far one agent has run the reviewer's procedure twice on
+three cases, which is a starting point rather than proof. The next step is a real evaluation
+harness: independent reviewer runs, more cases, and published agreement numbers.
+
+<a id="event-log"></a>
+## The event log — history survives compaction
+
+**Why it exists**
+**Conversation memory fills up fast**, and what falls out of it is either lost for good or
+replaced by something the AI hallucinates. Disk does neither.
+
+**The mechanism** (skimmed 2026-12-10 from `bin/lib/state.cjs`)
+```js
+/**
+ * State — the append-only event log and its derived snapshot.
+ *
+ * `events.jsonl` is the source of truth: one JSON object per line, appended with no
+ * lock and never rewritten. `mastery.json` is a fully regenerable derived cache,
+ * written only atomically under the state lock, with the prior version copied to
+ * `state/backups/` first.
+ */
+```
+
+Every session action — a hint granted, a test run, a review recorded, an attempt finished — is
+one appended line. Nothing downstream (the mastery bands, the per-problem notes, the progress
+report) is itself the record; all of it can be, and sometimes has to be, rebuilt by replaying the
+log from the start.
+
+**What actually happened**
+Two real incidents, both from replaying the log against what had been written elsewhere.
+
+First, a frontmatter repair (commit `a7834eb`, 2026-12-09) found and fixed three different kinds
+of wrongness in three problem notes, all caught by replaying the event log against what the notes
+claimed:
+
+1. `linked-list-cycle`'s note claimed `outcome: solved_unaided`, while the log showed three hint
+   rungs were actually used on that attempt — a self-flattering error, caught by the log.
+2. `valid-parentheses`'s note had `outcome: solved-with-hints` (a hyphen) instead of
+   `solved_with_hints` (an underscore) — a typo that would have silently excluded that record
+   from any outcome-keyed aggregation.
+3. `valid-anagram`'s note had a *verdict* (`PASS`) written into the *outcome* column, conflating
+   two columns that mean different things.
+
+The same repair pass also surfaced the honest residue it could *not* fix: the very first
+`attempt_finished` event ever written to this log has no `problem` field —
+`{"event":"attempt_finished","outcome":"solved_with_hints","max_hint_depth":3,"duration_sec":1200}`
+— while every later one has it. A replay-derived repair can't attribute this project's own first
+solved problem, because the earliest schema simply didn't carry that field yet. The log did its
+job: it refused to invent an attribution it couldn't derive, and in doing so exposed a real
+schema gap in its own earliest events.
+
+Second, the generated `knowledge/progress.md` report (last written 2026-12-08) went stale while
+the log did not. At the moment it was written, it asserted *"Only one pattern has any recorded
+activity: arrays-hashing"* and *"0 solved unaided."* The log at that same moment already held 8
+`attempt_finished` events across 5 patterns — arrays-hashing, sliding-window, linked-list
+(including one solved unaided), stack, and trees — three of them dated after the report file was
+written. The generated view drifted out of date; the append-only log underneath it did not.
+
+**What's still open**
+**The log is right, but the views built on it drift.** My progress report went stale, and my
+first event is missing its problem name forever. The fix is regenerating views at record time.
