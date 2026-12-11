@@ -55,6 +55,10 @@ does not make late *schema* changes free.
 | `review_recorded` | `verdict` (`PASS`/`FAIL`/`NOT-VERIFIED`) |
 | `lecture_written` | `note_path` |
 
+`test_run`'s `verdict` may also be `TIMEOUT` (the test process was killed on a wall clock, with
+`reason` either `fork-timeout` or `maven-hung`). The reviewer collapses it to `NOT-VERIFIED`;
+only the mechanical layer distinguishes it.
+
 The remaining four types (`quiz_graded`, `cards_pushed`, `interview_scored`,
 `session_ended`) are accepted by the validator but not emitted in Phase 1. A later phase
 does not need a schema change to start emitting them — only a payload-shape decision

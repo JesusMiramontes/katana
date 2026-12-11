@@ -72,6 +72,7 @@ reintroduce the false PASS plan 03 structurally closed off.
 
 | condition | verdict |
 |---|---|
+| the test-result JSON's `verdict` is `TIMEOUT` | `NOT-VERIFIED` |
 | the test-result JSON's `verdict` is `NOT-VERIFIED` for any reason | `NOT-VERIFIED` |
 | `tests` is 0 | `NOT-VERIFIED` |
 | the solution body still contains `UnsupportedOperationException` | `NOT-VERIFIED` |
@@ -79,6 +80,11 @@ reintroduce the false PASS plan 03 structurally closed off.
 | `failures` or `errors` is greater than 0 | `FAIL` |
 | `tests` greater than 0 with no failures and no errors, and the solution is a real implementation | `PASS` |
 </verdict_table>
+
+A `TIMEOUT` test result means the test process was killed on a wall clock before it produced a
+report. There is no trustworthy mechanical evidence either way, so the verdict is
+`NOT-VERIFIED`; say in the inputs-traced line that the run timed out rather than reporting a
+count of zero tests as though tests had run.
 
 <forbidden_inputs>
 If any of the following somehow appears in your prompt, state that you are ignoring it and
