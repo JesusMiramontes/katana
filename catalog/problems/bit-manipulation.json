@@ -48,7 +48,7 @@
       "restatement": "Given an integer n, return an array where each index i (from 0 to n) holds the number of 1 bits in the binary representation of i.",
       "signature": "int[] countBits(int n)",
       "constraints": [
-        "0 <= n <= 10^5"
+        "n between 0 and 100,000"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(n) (the output array)",
@@ -112,8 +112,8 @@
       "restatement": "Given an array containing n distinct numbers taken from the range 0 to n, find the one number in that range that is missing from the array.",
       "signature": "int missingNumber(int[] nums)",
       "constraints": [
-        "1 <= nums.length <= 10^4",
-        "0 <= nums[i] <= n, where n == nums.length",
+        "array length between 1 and 10,000",
+        "each value between 0 and n, where n is the array length",
         "all numbers are distinct"
       ],
       "optimal_time": "O(n)",
@@ -146,7 +146,7 @@
       "restatement": "Given two integers, compute their sum without using the + or - operators.",
       "signature": "int getSum(int a, int b)",
       "constraints": [
-        "-1000 <= a, b <= 1000"
+        "both a and b between -1,000 and 1,000"
       ],
       "optimal_time": "O(1) (bounded by 32 bit positions)",
       "optimal_space": "O(1)",

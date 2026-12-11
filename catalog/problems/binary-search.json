@@ -16,7 +16,7 @@
       "restatement": "Given a sorted array that has been rotated an unknown number of times with all elements distinct, find the minimum element.",
       "signature": "int findMin(int[] nums)",
       "constraints": [
-        "1 <= nums.length <= 5000",
+        "array length between 1 and 5,000",
         "all elements are unique",
         "the array was originally sorted in ascending order before being rotated"
       ],
@@ -50,7 +50,7 @@
       "restatement": "Given a sorted array rotated at an unknown pivot, with all elements distinct, find the index of a target value, or -1 if it is not present.",
       "signature": "int search(int[] nums, int target)",
       "constraints": [
-        "1 <= nums.length <= 5000",
+        "array length between 1 and 5,000",
         "all elements are unique",
         "the array was originally sorted in ascending order before being rotated"
       ],

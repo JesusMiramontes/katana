@@ -16,8 +16,8 @@
       "restatement": "Given a list of words from an alien language, already sorted according to that language's unknown letter order, determine one valid ordering of the letters, or report that no valid order exists.",
       "signature": "String alienOrder(String[] words)",
       "constraints": [
-        "1 <= words.length <= 100",
-        "1 <= words[i].length <= 100",
+        "words length between 1 and 100",
+        "each word length between 1 and 100",
         "words[i] consists of lowercase English letters"
       ],
       "optimal_time": "O(C) where C is the total number of characters across all words",

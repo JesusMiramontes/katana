@@ -16,8 +16,8 @@
       "restatement": "Given the daily prices of a stock, find the maximum profit from buying on one day and selling on a later day. Return 0 if no profit is possible.",
       "signature": "int maxProfit(int[] prices)",
       "constraints": [
-        "1 <= prices.length <= 10^5",
-        "0 <= prices[i] <= 10^4"
+        "prices length between 1 and 100,000",
+        "each price between 0 and 10,000"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(1)",
@@ -51,7 +51,7 @@
       "restatement": "Given a string, find the length of the longest contiguous substring that has no repeated characters.",
       "signature": "int lengthOfLongestSubstring(String s)",
       "constraints": [
-        "0 <= s.length <= 5 * 10^4",
+        "s length between 0 and 50,000",
         "s consists of English letters, digits, symbols and spaces"
       ],
       "optimal_time": "O(n)",
@@ -84,9 +84,9 @@
       "restatement": "Given a string and a number of allowed character replacements k, find the length of the longest substring that can be made to contain only one repeated character after at most k replacements.",
       "signature": "int characterReplacement(String s, int k)",
       "constraints": [
-        "1 <= s.length <= 10^5",
+        "s length between 1 and 100,000",
         "s consists of uppercase English letters",
-        "0 <= k <= s.length"
+        "k between 0 and the length of s"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(1) (fixed 26-letter count array)",
@@ -118,7 +118,7 @@
       "restatement": "Given two strings s and t, find the shortest contiguous substring of s that contains every character of t, including duplicates, in any order. Return an empty string if none exists.",
       "signature": "String minWindow(String s, String t)",
       "constraints": [
-        "1 <= s.length, t.length <= 10^5",
+        "both s and t have length between 1 and 100,000",
         "s and t consist of uppercase and lowercase English letters"
       ],
       "optimal_time": "O(|s| + |t|)",
