@@ -16,7 +16,7 @@
       "restatement": "Given a string of bracket characters, determine whether every opening bracket is closed by the same type of bracket in the correct order.",
       "signature": "boolean isValid(String s)",
       "constraints": [
-        "1 <= s.length <= 10^4",
+        "string length between 1 and 10,000",
         "s consists only of the characters '()[]{}'"
       ],
       "optimal_time": "O(n)",

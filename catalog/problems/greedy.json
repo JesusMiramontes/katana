@@ -16,8 +16,8 @@
       "restatement": "Given an integer array, find the contiguous subarray with the largest sum and return that sum.",
       "signature": "int maxSubArray(int[] nums)",
       "constraints": [
-        "1 <= nums.length <= 10^5",
-        "-10^4 <= nums[i] <= 10^4"
+        "array length between 1 and 100,000",
+        "each value between -10,000 and 10,000"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(1)",
@@ -49,8 +49,8 @@
       "restatement": "Given an array where each element is the maximum jump length from that position, determine whether it is possible to reach the last index starting from the first.",
       "signature": "boolean canJump(int[] nums)",
       "constraints": [
-        "1 <= nums.length <= 10^4",
-        "0 <= nums[i] <= 10^5"
+        "array length between 1 and 10,000",
+        "each value between 0 and 100,000"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(1)",
