@@ -2,26 +2,31 @@
 
 ## What is?
 
-The closed set of 15 event types that may ever be appended to `state/events.jsonl`, and
+The closed set of 16 event types that may ever be appended to `state/events.jsonl`, and
 the `v:1` envelope every line is wrapped in. This is the schema spec `bin/lib/state.cjs`
 validates against and every later phase quotes rather than reinvents.
 
 ## Info
 
-### The closed set — exactly 15 types, no others accepted
+### The closed set — exactly 16 types, no others accepted
 
 ```
-session_started · problem_selected · mode_selected · mode_overridden ·
+session_started · session_resumed · problem_selected · mode_selected · mode_overridden ·
 statement_fetched · hint_used · scaffolded · test_run · attempt_finished ·
 review_recorded · lecture_written · quiz_graded · cards_pushed ·
 interview_scored · session_ended
 ```
 
 `state append --type <event>` rejects anything outside this list before any filesystem
-call (`MAST-03`). The set is frozen now, in Phase 1, even though four of the fifteen
+call (`MAST-03`). The set is frozen now, in Phase 1, even though four of the sixteen
 types (`quiz_graded`, `cards_pushed`, `interview_scored`, `session_ended`) are not
 emitted until later phases — replaying the log makes late *formula* changes free, but it
-does not make late *schema* changes free.
+does not make late *schema* changes free. `session_resumed` is the one type added since:
+one katana session can span several Claude Code transcripts, so the resume boundary needs
+to be a recordable event. Its payload field `claude_session_id` — the Claude Code session
+id, present only on `session_started` and `session_resumed`, written by the CLI from its
+own environment and omitted entirely when that environment supplies none or an invalid
+one — is documented in full under "Phase-1-emitted payloads" below.
 
 ### The envelope — every line of `events.jsonl` is one JSON object with these keys
 
@@ -34,7 +39,7 @@ does not make late *schema* changes free.
 - `ts` — ISO timestamp, set by the script at append time, never by the caller.
 - `session` — the session id this event belongs to (`s-YYYYMMDD-HHMM`).
 - `seq` — monotonic within a session (count of existing lines for that session, plus 1).
-- `event` — one of the 15 types above.
+- `event` — one of the 16 types above.
 - Everything else is payload, merged in at the top level from `--json`. Payload keys
   may never shadow an envelope key (`v`, `ts`, `session`, `seq`, `event`) — `state append`
   rejects any `--json` object that tries.
@@ -43,7 +48,8 @@ does not make late *schema* changes free.
 
 | event | payload keys |
 |---|---|
-| `session_started` | — |
+| `session_started` | `claude_session_id` (optional, see above) |
+| `session_resumed` | `claude_session_id` (optional, see above) |
 | `problem_selected` | `ref` (the raw user reference), `source` (`list`/`slug`/`pattern`/`pasted`) |
 | `mode_selected` | `mode` (`teach`/`quiz`/`attempt`/`reveal`), `evidence` (string), `quick` (bool, default false) |
 | `mode_overridden` | `mode`, `from`, `quick` (bool, default false) |
@@ -107,20 +113,21 @@ Two consequences:
   line; every reader discards an unparseable trailing line and keeps all earlier lines.
 - `mastery.json` is a **derived cache**, fully regenerable by replaying the log.
 - `state read` is always a projection, never a dump.
-- The 15-type vocabulary is closed and frozen in Phase 1; adding a 16th type later is a
-  schema change and must not be done casually.
+- The 16-type vocabulary is closed and frozen; `session_resumed` is the one addition made
+  beyond the original fifteen, and adding a 17th type later is still a schema change, not
+  to be done casually.
 - `gated: true` hint_used events are a distinct, auditable record of a refused escalation
   request — they are never counted as a hint when deriving depth signals.
 
 ## TL;DR
 
-`events.jsonl` is an append-only log of 15 fixed event types wrapped in a `v:1` envelope.
+`events.jsonl` is an append-only log of 16 fixed event types wrapped in a `v:1` envelope.
 `mastery.json` is a replay of that log, never a second source of truth. A refused hint
 escalation is logged (`gated: true`) but never counted as a hint.
 
 ## ELI5
 
 Think of `events.jsonl` like a diary you only add new pages to, never erase or rewrite.
-Every page is one of 15 allowed kinds of entry. `mastery.json` is just a summary someone
+Every page is one of 16 allowed kinds of entry. `mastery.json` is just a summary someone
 wrote by reading the whole diary — lost, it's rebuilt by reading the diary again. Asking
 for a bigger hint before trying gets written down too, but marked so it never counts as one.
