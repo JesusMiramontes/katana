@@ -63,7 +63,7 @@ const EXEMPT_TESTS = Object.freeze([
   (p) => /\/katana\/fixtures\//.test(p),                           // hand-written calibration inputs
   (p) => path.basename(p) === 'README.md',
   (p) => path.basename(p) === 'CLAUDE.md',
-  (p) => /\/\.planning\//.test(p),                                 // planning artifacts
+  (p) => /\/\.planning\//.test(p),                                 // local-only GSD planning dir (gitignored)
   (p) => /\/catalog\//.test(p),                                    // hand-authored catalog data
   (p) => /\/hooks\//.test(p),
   (p) => /\/bin\//.test(p),

@@ -2,10 +2,10 @@
  * Core — Shared utilities for katana-tools: crash-safe writes, a file lock,
  * bounded stdout output, child-process spawning, and input validation.
  *
- * These mechanisms are copied essentially verbatim from GSD's bin/lib/core.cjs
- * (see .planning/phases/01-teaching-loop-spine/01-PATTERNS.md), including their
- * explanatory comments — those comments record why the obvious simpler version
- * is wrong.
+ * These mechanisms are copied essentially verbatim from GSD's bin/lib/core.cjs,
+ * including their explanatory comments — those comments record why the obvious
+ * simpler version is wrong. See THIRD_PARTY_NOTICES.md for the upstream MIT
+ * notice and what exactly was taken.
  */
 
 const fs = require('fs');

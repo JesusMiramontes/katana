@@ -25,13 +25,11 @@ Both the pattern slug and the problem slug pass through `core.assertSlug` before
 any concatenation, and both resulting paths pass through
 `paths.resolveUnder(paths.practiceDir(), ...)` — the path-traversal mitigation.
 
-**Deliberate divergence from `$GRIND` (the user's prior repo).** The user's
-existing pre-Katana Java practice repo (PROJECT.md's "Prior work") puts solution
-methods directly on the test class, in the default package — see
-`src/test/java/ValidAnagramTest.java`,
-where `isAnagram`, `isAnagramV2` and `isAnagramV3` are all methods defined
-*inside* `ValidAnagramTest`. Katana deliberately does not follow that habit.
-Two mechanical reasons force the split:
+**Deliberate divergence from a common practice-repo habit.** Personal DSA
+practice repos often put solution methods directly on the test class, in the
+default package — one test class holding `solve`, `solveV2` and `solveV3` as
+sibling methods. Katana deliberately does not follow that habit. Two
+mechanical reasons force the split:
 
 1. `-Dtest=<Class>Test` (the only verification path Katana ever invokes, per
    `CODE-05`) needs a distinct test class to select by name.
@@ -42,9 +40,9 @@ Two mechanical reasons force the split:
 
 So: one solution class per problem, under its pattern package, with a comment
 inviting variants (`solve`, `solveV2`, ...) — and a separate test class, in the
-same package, that calls into it. This changes the user's muscle memory from
-`$GRIND`, which is why it is called out explicitly here rather than left
-implicit.
+same package, that calls into it. The split is called out explicitly here
+because it contradicts a widespread habit, and an unexplained divergence
+invites a contributor to "fix" it.
 
 **The adversarial test shape.** One `@Test` method per entry in the catalog
 record's `required_edge_cases`, not one large test method with many assertions.
