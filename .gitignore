@@ -3,10 +3,10 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
-# Katana — local-only config pointing at the private data repo (D-10)
+# Katana — local-only config pointing at the private data repo
 .katana.local.json
 
-# Katana — never commit a pasted third-party statement or a raw mvn log (D-12, PRES-03)
+# Katana — never commit a pasted third-party statement or a raw mvn log
 state/scratch/**
 state/.lock
 practice/target/
@@ -21,9 +21,9 @@ practice/target/
 # GSD planning notes - local only
 .planning/
 
-# Claude Code — per-user permission rules written by /katana-setup (D-06); must stay
+# Claude Code — per-user permission rules written by /katana-setup; must stay
 # untracked, or its allow rules wait for workspace trust instead of applying immediately
 .claude/settings.local.json
 
-# GSD-generated project context — local only (D-24)
+# GSD-generated project context — local only
 CLAUDE.local.md

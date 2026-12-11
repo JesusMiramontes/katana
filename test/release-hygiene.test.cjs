@@ -270,3 +270,18 @@ test('the prose guard actually fires on a planted ID, over a temp fixture only',
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// T-06-18 follow-up (06-REVIEW WR-01): .gitignore is committed to the same public repo
+// but was outside the PUBLIC_PROSE scan's reach — its own comments had carried internal
+// decision IDs the guard exists to catch elsewhere. Scanned separately rather than
+// folded into PUBLIC_PROSE because its total size is far below that list's 2000-char
+// non-vacuous-pass floor, which exists for prose documents, not a short rules file.
+test('.gitignore comments carry no internal decision ID', () => {
+  const findings = scanProse([path.join(ROOT, '.gitignore')], INTERNAL_ID);
+  assert.deepEqual(
+    findings,
+    [],
+    `.gitignore contains an internal ID: ${JSON.stringify(findings)}. It is committed to the ` +
+    `public repo like any other file — describe the reason for a rule in plain words.`
+  );
+});
