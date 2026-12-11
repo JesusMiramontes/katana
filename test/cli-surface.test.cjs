@@ -3,8 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { katana, tempDataRepo } = require('./helpers.cjs');
+const { katana, tempDataRepo, ROOT } = require('./helpers.cjs');
 const core = require('../bin/lib/core.cjs');
+const { HELP } = require('../bin/katana-tools.cjs');
 
 // ─── record commit ──────────────────────────────────────────────────────────
 
@@ -183,4 +184,82 @@ test('read-file: a >50KB spilled payload is printed in full and never re-spilled
   } finally {
     fs.unlinkSync(target);
   }
+});
+
+// ─── --help / bare invocation / HELP drift (ONB-04) ────────────────────────
+
+const DISPATCHER_SRC = fs.readFileSync(path.join(ROOT, 'bin', 'katana-tools.cjs'), 'utf8');
+const DISPATCHER_BODY = DISPATCHER_SRC.slice(DISPATCHER_SRC.indexOf('function runCommand'));
+const DISPATCHER_NOUNS = [...DISPATCHER_BODY.matchAll(/^    case '([a-z-]+)':/gm)].map((m) => m[1]);
+const DISPATCHER_VERBS = [...DISPATCHER_BODY.matchAll(/verb === '([a-z-]+)'/g)].map((m) => m[1]);
+
+// Verbless nouns have no `verb === '<verb>'` comparison in the dispatcher at
+// all — they are allowlisted explicitly rather than inferred, so a future
+// verbless noun can't silently widen (or shrink) this list by accident.
+const VERBLESS = ['test', 'validate-md', 'repair-frontmatter', 'read-file'];
+
+test('--help exits 0, prints the table to stdout, and writes nothing to stderr', () => {
+  const r = katana(['--help']);
+  assert.equal(r.code, 0, `exit code: ${r.stderr}`);
+  assert.ok(r.stdout.length > 0, 'stdout is non-empty');
+  assert.equal(r.stderr, '', 'stderr is empty');
+});
+
+test('bare invocation prints the same table to stderr and exits 1', () => {
+  const r = katana([]);
+  assert.equal(r.code, 1, 'exit code');
+  assert.match(r.stderr, /record commit/, 'stderr contains the table');
+  assert.equal(r.stdout, '', 'stdout is empty');
+});
+
+test('-h and the bare help noun render the same table as --help', () => {
+  const want = katana(['--help']);
+  const shortFlag = katana(['-h']);
+  const bareNoun = katana(['help']);
+  assert.equal(shortFlag.stdout, want.stdout, '-h matches --help');
+  assert.equal(bareNoun.stdout, want.stdout, 'bare "help" matches --help');
+});
+
+test('every dispatcher noun and verb has a HELP entry', () => {
+  for (const n of DISPATCHER_NOUNS) {
+    assert.ok(Object.prototype.hasOwnProperty.call(HELP, n), `dispatcher noun '${n}' has no HELP entry`);
+  }
+  for (const v of DISPATCHER_VERBS) {
+    const found = Object.values(HELP).some((entries) => entries.some((e) => e.verb === v));
+    assert.ok(found, `dispatcher verb '${v}' has no HELP entry under any noun`);
+  }
+});
+
+test('every HELP entry is reachable in the dispatcher source', () => {
+  for (const noun of Object.keys(HELP)) {
+    for (const entry of HELP[noun]) {
+      if (entry.verb === '') {
+        assert.ok(
+          VERBLESS.includes(noun),
+          `HELP lists a verbless entry for '${noun}' but it is not in the VERBLESS allowlist`
+        );
+      } else {
+        assert.ok(
+          DISPATCHER_VERBS.includes(entry.verb),
+          `HELP lists '${noun} ${entry.verb}' but the dispatcher never compares it`
+        );
+      }
+    }
+  }
+});
+
+test('the Node-version guard appears above the first require', () => {
+  // This cannot be tested by actually running on an old Node — CI's matrix is
+  // Node 22 and 24, both satisfying the floor, and CI asserts zero skips, so
+  // there is no platform on which "too old" could be exercised directly. What
+  // actually regresses is source order (a later edit moving a require above
+  // the guard), so that is the property this test pins.
+  assert.ok(
+    DISPATCHER_SRC.indexOf('process.versions.node') < DISPATCHER_SRC.indexOf('require('),
+    'the Node guard must appear before the first require('
+  );
+  assert.ok(
+    DISPATCHER_SRC.includes('Katana needs Node >= 22, you have '),
+    'the exact Node-floor message string must be present'
+  );
 });

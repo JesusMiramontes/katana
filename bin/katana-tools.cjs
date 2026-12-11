@@ -409,4 +409,12 @@ function runCommand(command, args, raw) {
   }
 }
 
-main();
+// Only run the CLI when this file is the process entry point. Guarded so
+// test/cli-surface.test.cjs can `require` this module for HELP/renderHelp
+// without main() parsing the test runner's own argv and calling
+// process.exit() out from under it.
+if (require.main === module) {
+  main();
+}
+
+module.exports = { HELP };
