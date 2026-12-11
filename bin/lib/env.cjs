@@ -76,6 +76,38 @@ function expectedSettingsRules(realDataRepo) {
   };
 }
 
+/**
+ * Set-union read-modify-write of the per-user permission rules for a given
+ * data repo path into settings.local.json. Shared by `env fix --id
+ * CLAUDE_SETTINGS_LOCAL_MISSING` and `record migrate` (D-04 step 4) so the
+ * merge logic — which must never discard rules the user (or Claude Code
+ * itself, via "Yes, and don't ask again") saved on their own — lives in
+ * exactly one place.
+ */
+function writeSettingsLocalRules(dataRepoPath) {
+  const real = fs.realpathSync(dataRepoPath);
+  const expected = expectedSettingsRules(real);
+  const target = settingsLocalPath();
+  const settings = readJson(target, {});
+  settings.permissions = settings.permissions || {};
+  settings.permissions.allow = settings.permissions.allow || [];
+  settings.permissions.additionalDirectories = settings.permissions.additionalDirectories || [];
+  let added = 0;
+  for (const rule of expected.allow) {
+    if (!settings.permissions.allow.includes(rule)) {
+      settings.permissions.allow.push(rule);
+      added++;
+    }
+  }
+  if (!settings.permissions.additionalDirectories.includes(expected.additionalDirectory)) {
+    settings.permissions.additionalDirectories.push(expected.additionalDirectory);
+    added++;
+  }
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  atomicWriteFileSync(target, JSON.stringify(settings, null, 2) + '\n');
+  return { target, added };
+}
+
 function sha256OfFile(filePath) {
   if (!fs.existsSync(filePath)) return null;
   const content = fs.readFileSync(filePath);
@@ -454,32 +486,13 @@ function cmdEnvFix(args, raw) {
         result = { id, fixed: false, requires_user: true, command: null, detail: probe.detail };
         break;
       }
-      const real = fs.realpathSync(probe.value);
-      const expected = expectedSettingsRules(real);
-      const target = settingsLocalPath();
-      const settings = readJson(target, {});
-      settings.permissions = settings.permissions || {};
-      settings.permissions.allow = settings.permissions.allow || [];
-      settings.permissions.additionalDirectories = settings.permissions.additionalDirectories || [];
-      let added = 0;
-      for (const rule of expected.allow) {
-        if (!settings.permissions.allow.includes(rule)) {
-          settings.permissions.allow.push(rule);
-          added++;
-        }
-      }
-      if (!settings.permissions.additionalDirectories.includes(expected.additionalDirectory)) {
-        settings.permissions.additionalDirectories.push(expected.additionalDirectory);
-        added++;
-      }
-      fs.mkdirSync(path.dirname(target), { recursive: true });
-      atomicWriteFileSync(target, JSON.stringify(settings, null, 2) + '\n');
+      const { target, added } = writeSettingsLocalRules(probe.value);
       result = {
         id,
         fixed: true,
         requires_user: false,
         command: null,
-        detail: 'wrote ' + added + ' data-repo rules into .claude/settings.local.json',
+        detail: 'wrote ' + added + ' data-repo rules into ' + target,
       };
       break;
     }
@@ -505,4 +518,4 @@ function cmdEnvFix(args, raw) {
   output(result, raw);
 }
 
-module.exports = { cmdEnvDoctor, cmdEnvFix, FINDING_IDS, tryDataRepo };
+module.exports = { cmdEnvDoctor, cmdEnvFix, FINDING_IDS, tryDataRepo, writeSettingsLocalRules };

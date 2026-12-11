@@ -24,8 +24,20 @@ function repoRoot() {
 
 // ─── Local config ──────────────────────────────────────────────────────────────
 
+/**
+ * The path to .katana.local.json. KATANA_LOCAL_CONFIG_PATH is a test-only
+ * override, mirroring the existing KATANA_SETTINGS_LOCAL_PATH seam in env.cjs,
+ * so the test suite never rewrites the developer's own gitignored config.
+ * Without this seam, `record migrate`'s config-rewrite step would corrupt the
+ * developer's real .katana.local.json (and, transitively, settings.local.json)
+ * every time the migrate test suite runs.
+ */
+function localConfigPath() {
+  return process.env.KATANA_LOCAL_CONFIG_PATH || path.join(repoRoot(), '.katana.local.json');
+}
+
 function readLocalConfig() {
-  const configPath = path.join(repoRoot(), '.katana.local.json');
+  const configPath = localConfigPath();
   if (!fs.existsSync(configPath)) return {};
   try {
     return JSON.parse(fs.readFileSync(configPath, 'utf-8'));
@@ -280,6 +292,7 @@ function cmdPathsShow(raw) {
 
 module.exports = {
   repoRoot,
+  localConfigPath,
   resolveDataRepo,
   dataRepo,
   stateDir,

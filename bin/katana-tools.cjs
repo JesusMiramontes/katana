@@ -63,7 +63,8 @@ const HELP = {
                         { verb: 'init-stubs',    description: 'create empty pattern textbook stubs' }],
   knowledge:           [{ verb: 'index',         description: 'regenerate the knowledge index from the event log' }],
   record:              [{ verb: 'commit',        description: 'stage and commit the problem in the data repo' },
-                        { verb: 'init',          description: 'create the data repo directory and git init it' }],
+                        { verb: 'init',          description: 'create the data repo directory and git init it' },
+                        { verb: 'migrate',       description: 'copy the data dir with its history to an external path, then rename the original aside' }],
   'read-file':         [{ verb: '',              description: 'read one file from the katana spill directory' }],
   env:                 [{ verb: 'doctor',        description: 'report every environment finding in one pass' },
                         { verb: 'fix',           description: 'apply or return the fix for one finding: --id <finding-id>' }],
@@ -364,7 +365,8 @@ function runCommand(command, args, raw) {
         const record = require('./lib/record.cjs');
         if (verb === 'commit') record.cmdRecordCommit(args, raw);
         else if (verb === 'init') record.cmdRecordInit(args, raw);
-        else error('Usage: katana-tools record <commit|init>');
+        else if (verb === 'migrate') record.cmdRecordMigrate(args, raw);
+        else error('Usage: katana-tools record <commit|init|migrate>');
       } catch (err) {
         if (err.code === 'MODULE_NOT_FOUND') {
           error('Subcommand not yet implemented: ' + command + ' (missing ./lib/record.cjs)');
