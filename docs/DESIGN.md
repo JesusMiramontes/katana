@@ -79,40 +79,49 @@ what you get out of it still depends on the student.
 including "my code works". JUnit has no such bias, so the verdict comes from the test run and
 never from the model.
 
-**The mechanism** (excerpt pulled 2026-12-10 from `bin/lib/maven.cjs:137-160`)
+**The mechanism** (excerpt pulled 2026-12-11 from `bin/lib/maven.cjs:117-141`)
 ```js
-  const parsed = parseSurefireReport(derived.report);
-
-  // Verdict mapping: there is no code path from tests === 0 to
-  // PASS. The grader seeing zero failures and saying "correct" on a run that
-  // never executed is the worst failure in this system. Evaluated strictly in this order.
-  let verdict;
-  let reason;
+// ─── Verdict mapping ────────────────────────────────────────────────────
+//
+// The one place a verdict is produced. There is no code path from
+// tests === 0 to PASS. The grader seeing zero failures and saying "correct"
+// on a run that never executed is the worst failure in this system.
+// Both timeout branches are evaluated before the
+// compile-error branch, because mapping a timeout to
+// NOT-VERIFIED/compile-error is actively misleading.
+//
+// fork-timeout means surefire killed its own forked JVM: the primary
+// mechanism, which leaks nothing. maven-hung means the Node-level backstop
+// fired because `mvn` itself never got as far as owning a fork (dependency
+// resolution, a wedged JVM) — this carries a real, bounded orphan risk that
+// fork-timeout does not, so the two reasons must never be conflated.
+function decideVerdict({ exitCode, parsed, dumpPresent, mavenTimedOut }) {
   if (!parsed.present) {
-    if (result.exitCode !== 0) {
-      verdict = 'NOT-VERIFIED';
-      reason = 'compile-error';
-    } else {
-      verdict = 'NOT-VERIFIED';
-      reason = 'no-report';
-    }
-  } else if (parsed.tests === 0) {
-    verdict = 'NOT-VERIFIED';
-    reason = 'zero-tests';
-  } else if (parsed.failures > 0 || parsed.errors > 0) {
-    verdict = 'FAIL';
-    reason = 'assertions-failed';
-  } else {
-    verdict = 'PASS';
-    reason = 'all-passed';
+    if (mavenTimedOut) return { verdict: 'TIMEOUT', reason: 'maven-hung' };
+    if (exitCode !== 0 && dumpPresent) return { verdict: 'TIMEOUT', reason: 'fork-timeout' };
+    if (exitCode !== 0) return { verdict: 'NOT-VERIFIED', reason: 'compile-error' };
+    return { verdict: 'NOT-VERIFIED', reason: 'no-report' };
   }
+  if (parsed.tests === 0) return { verdict: 'NOT-VERIFIED', reason: 'zero-tests' };
+  if (parsed.failures > 0 || parsed.errors > 0) return { verdict: 'FAIL', reason: 'assertions-failed' };
+  return { verdict: 'PASS', reason: 'all-passed' };
+}
 ```
 
 Two supporting details that make the mapping hold in practice, not just on paper: the stale
 surefire report is deleted *before* every run (`bin/lib/maven.cjs:97-103`), so a previous run's
 green report can never be misread as this run's verdict; and the verdict value itself is frozen
-to exactly `['PASS', 'FAIL', 'NOT-VERIFIED']` — `NOT-VERIFIED` is a first-class outcome the type
-system can return, not an error string bolted on afterward.
+to exactly `['PASS', 'FAIL', 'NOT-VERIFIED', 'TIMEOUT']`. A fourth value joined the other three
+because a solution whose running time grows exponentially used to hang the test run with no
+limit at all and no artifact left behind to read. The wall-clock limit is Maven's own
+(`-Dsurefire.timeout`, default 120 seconds, configurable), chosen over killing the process from
+Node because Node can only kill the direct child process it spawned and would leak the forked
+test JVM underneath it. The signal that a run timed out is, like every other verdict here, a
+file surefire leaves behind in the reports directory — never a string on standard output — for
+the same reason the pass/fail verdict has always come from the report file rather than from
+console text. The blind reviewer deliberately collapses `TIMEOUT` to `NOT-VERIFIED`: the
+mechanical layer distinguishes a hung run from an unverifiable one, but the judgement layer does
+not, because there is no trustworthy evidence either way.
 
 **What actually happened**
 There is no zero-test occurrence anywhere in the event log — every one of the log's 9 `test_run`
@@ -122,7 +131,11 @@ field incident; it is a **deliberate reproduction**, built permanently as a test
 overwrites the generated test class so it declares zero `@Test` methods, runs
 `katana-tools test <slug>` for real, and asserts the verdict is `NOT-VERIFIED` — never `PASS` —
 on a run that compiled cleanly but executed nothing. Anyone can run it themselves with
-`node --test test/maven-verdict.test.cjs`.
+`node --test test/maven-verdict.test.cjs`. The companion reproduction in the same file, "a
+spinning solution reports TIMEOUT/fork-timeout, and a later passing run does not", scaffolds a
+solution that loops forever, runs it for real, and asserts the verdict comes back `TIMEOUT` and
+never `PASS` — and that a later, real, passing run on the same problem is unaffected by the
+earlier hang.
 
 **What's still open**
 **It trusts surefire's report files completely.** If a test framework misreported, Katana would
