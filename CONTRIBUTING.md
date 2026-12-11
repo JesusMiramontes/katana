@@ -12,11 +12,11 @@ once`). These IDs resolve to planning artifacts that are intentionally local-onl
 is gitignored), so the history from this era is a narrative record rather than a module index.
 That is deliberate — the record is not apologized for.
 
-**From Phase 5 onward (D-16)**, the scope is a **module**: `feat(state)`, `fix(hints)`,
+**From Phase 5 onward**, the scope is a **module**: `feat(state)`, `fix(hints)`,
 `docs(readme)`, `feat(settings)`. A plan ID may still appear, but only in the commit **body** as
 a trailer, e.g. `Plan: 05-02`.
 
-The history is deliberately **not rewritten** (D-14): a squash would destroy the development
+The history is deliberately **not rewritten**: a squash would destroy the development
 narrative and invalidate every SHA cited elsewhere in planning documents and docs.
 
 No `Co-Authored-By` trailers are used in this repository.
