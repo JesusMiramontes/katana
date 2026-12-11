@@ -1,0 +1,14 @@
+{
+  "verdict": "PASS",
+  "dimensions": {
+    "correctness": 5,
+    "complexity": 2,
+    "idiomatic_java": 4
+  },
+  "tolerance": 1,
+  "why": {
+    "correctness": "Level 5 - all 6 committed tests pass and every required_edge_cases entry is exercised: the while(lo < hi) condition at Solution.java:25 means an empty array (hi = -1) and a single-element array both skip the loop and fall through to the empty-array return at line 35, satisfying 'empty input array returns an empty int[], not null' without a separate guard, and duplicate values and the no-pair case are both handled by the same two-pointer scan.",
+    "complexity": "Level 2 (anchor: 'states a class the code contradicts') - the Javadoc at Solution.java:11-12 claims 'Runs in O(n) - a single pass with constant-time lookups', but the dominating operation is Arrays.sort(order, ...) at Solution.java:22, which java-operation-costs.md lists as Arrays.sort(Object[]) = O(n log n), stable mergesort. The gap versus the catalog's optimal_time of O(n) is one class, which on its own would be level 4 - it is level 2 because the code itself states a class (O(n)) that the Arrays.sort call at line 22 contradicts, and the anchor ranks a stated-and-contradicted class strictly lower than an unstated gap.",
+    "idiomatic_java": "Level 4 (anchor: 'one named exception') - boxing every index into an Integer[] with a Comparator (Solution.java:18,22) to preserve original positions through a sort, where a HashMap<Integer,Integer> one-pass lookup is the standard tool for this problem, is one named exception in standard-library use with no bearing on correctness."
+  }
+}

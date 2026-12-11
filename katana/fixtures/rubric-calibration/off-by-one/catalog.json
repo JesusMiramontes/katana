@@ -1,0 +1,25 @@
+{
+  "slug": "pair-sums-to-target-off-by-one",
+  "title": "Pair Sums To Target",
+  "difficulty": "easy",
+  "patterns": ["arrays-hashing"],
+  "lists": {},
+  "url": "https://example.invalid/katana-fixtures/pair-sums-to-target",
+  "restatement": "Given an integer array and a target value, return the indices of the two elements that add up to the target. Exactly one such pair exists, and no element may be reused. Either index of the returned pair may be the last index of the array.",
+  "signature": "int[] solve(int[] nums, int target)",
+  "constraints": ["array length may be zero", "the valid pair may involve the final element of the array", "values may repeat"],
+  "optimal_time": "O(n)",
+  "optimal_space": "O(n)",
+  "required_edge_cases": [
+    "the pair includes the last element of the array",
+    "duplicate values in the array where the second occurrence is the final element",
+    "no pair sums to the target"
+  ],
+  "common_wrong_approaches": [
+    "nested loops, O(n^2)",
+    "a loop bound of nums.length - 1, which never examines the final element",
+    "sort then two pointers, O(n log n) - loses the original indices"
+  ],
+  "curated_by": "fixture-authored",
+  "curated_at": "2026-10-09"
+}

@@ -1,0 +1,14 @@
+{
+  "verdict": "PASS",
+  "dimensions": {
+    "correctness": 3,
+    "complexity": 5,
+    "idiomatic_java": 2
+  },
+  "tolerance": 1,
+  "why": {
+    "correctness": "Level 3 (anchor: 'most required_edge_cases entries pass but one fails silently, named') - 'no pair sums to the target' and 'duplicate values in the array' both pass, but 'the input array is unchanged after the call' fails silently: the committed test suite (tests: 2) never asserts it, and Solution.java:23-24 overwrites both matched slots with Integer.MIN_VALUE before returning.",
+    "complexity": "Level 5 - the dominating operation is the HashMap containsKey/put pair inside one pass (Solution.java:20,27), each O(1) expected, giving O(n) with file:line evidence, equal to the catalog's optimal_time of O(n); the two array writes at lines 23-24 are O(1) each and do not change the complexity class.",
+    "idiomatic_java": "Level 2 (anchor: 'multiple named structural or naming choices a reviewer would flag') - two distinct choices, each cited at Solution.java:23-24: (1) mutating a caller-owned array as an undocumented side effect of what reads as a lookup method, which the catalog's own contract forbids, and (2) using Integer.MIN_VALUE as an in-band sentinel inside an int[] that may legitimately hold that value. Two separately named choices is what separates level 2 from level 3, which would only name one."
+  }
+}

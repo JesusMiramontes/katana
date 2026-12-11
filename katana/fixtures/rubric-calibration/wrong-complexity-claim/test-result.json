@@ -1,0 +1,10 @@
+{
+  "verdict": "PASS",
+  "reason": "all-passed",
+  "present": true,
+  "tests": 6,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "first_failure": null
+}
