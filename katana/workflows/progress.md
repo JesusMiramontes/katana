@@ -19,9 +19,13 @@ Bare `node`, repo-relative path, one command per Bash call, **no assignment and 
 substitution**. `permissions.allow` holds command-PREFIX patterns, so wrapping the canonical
 invocation in a variable assignment plus command substitution matches nothing and re-prompts on
 every turn (DUR-05). Read the JSON from the tool result directly. **When the result begins with
-`@file:`, make a second, separate Bash call** — `cat <the path after the prefix>` — which
-`Bash(cat:*)` covers. This rule is stated once here and followed at every step below without
-restatement.
+`@file:`, make a second, separate Bash call**:
+
+```bash
+node bin/katana-tools.cjs read-file /path/returned/after/the/@file:/prefix
+```
+
+This rule is stated once here and followed at every step below without restatement.
 </core_principle>
 
 <required_reading>

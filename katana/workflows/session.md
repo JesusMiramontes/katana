@@ -25,10 +25,10 @@ substitution**. `permissions.allow` holds command-PREFIX patterns, so wrapping t
 invocation in a variable assignment plus command substitution matches nothing and re-prompts on
 every single turn of a 30-plus-turn session — precisely the failure DUR-05 exists to prevent. Read
 the JSON from the tool result directly. **When the result begins with `@file:`, make a second,
-separate Bash call** — `cat <the path after the prefix>` — which `Bash(cat:*)` covers:
+separate Bash call**:
 
 ```bash
-cat /path/returned/after/the/@file:/prefix
+node bin/katana-tools.cjs read-file /path/returned/after/the/@file:/prefix
 ```
 
 This rule is stated once here and followed at every step below without restatement.
@@ -83,7 +83,8 @@ Unconditional, no prompt (D-28, DUR-02):
 node bin/katana-tools.cjs init session --ref "$ARGUMENTS"
 ```
 
-If the result begins with `@file:`, read it with a second Bash call: `cat <path>`.
+If the result begins with `@file:`, read it with a second Bash call:
+`node bin/katana-tools.cjs read-file <path>`.
 
 Note the `paths.data_repo` value from the result — **this is the single declared source of the
 data-repo path for the whole session**, and `S12_RECORD`'s commit depends on it. Keep it in your

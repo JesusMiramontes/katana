@@ -28,8 +28,13 @@ node bin/katana-tools.cjs env doctor
 ```
 
 When a tool result is an `@file:<path>` pointer (the output exceeded the
-Bash tool's buffer), make a SEPARATE Bash call — `cat <path after the prefix>`
-— which the pre-approved `Bash(cat:*)` pattern covers. Never try to read the
+Bash tool's buffer), make a SEPARATE Bash call:
+
+```bash
+node bin/katana-tools.cjs read-file /path/returned/after/the/@file:/prefix
+```
+
+Never try to read the
 pointer any other way.
 </canonical_invocation_rule>
 
@@ -42,7 +47,8 @@ Run:
 node bin/katana-tools.cjs env doctor
 ```
 
-Read the JSON result (follow the `@file:` rule above if it is a pointer).
+Read the JSON result (follow the `@file:` rule above — `node bin/katana-tools.cjs read-file
+<path>` — if it is a pointer).
 
 Narrate the `facts` as plain sentences BEFORE listing any finding, e.g.:
 "mvn forks on JDK {facts.mvn_java}; java on PATH is {facts.java_on_path};
