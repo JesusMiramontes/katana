@@ -30,6 +30,12 @@ node --test test/*.test.cjs
 No `npm install` is needed — the suite runs on Node's built-in test runner with zero
 dependencies. The scaffold tests do require `mvn` on `PATH`, which CI guarantees.
 
+**Your working tree's `.katana-data/` is your practice history, and it has no remote.** It is
+gitignored by design, so there is no copy of it anywhere else. If you run `git clean -fdx` in
+this repo, or delete your clone, that history is gone permanently — there is no undo. Before
+doing anything destructive to your working tree, move it somewhere safe:
+`node bin/katana-tools.cjs record migrate ~/path/to/your-private-practice-repo`.
+
 ## Permissions and the two settings files
 
 The committed `.claude/settings.json` is deliberately a short allow list. It grants the katana

@@ -174,6 +174,12 @@ local, gitignored config file.
 2. Run `/katana-setup` and follow its prompts. It checks the Java/Maven environment, creates
    your private data repo if you don't have one yet, and installs the pre-commit guard in both
    repos.
+
+   > **Warning:** `.katana-data/` is your practice history — solutions, notes and the event log. It is
+   > gitignored and has no remote, so `git clean -fdx` or deleting this clone erases it permanently,
+   > with no backup. Before doing anything destructive, move it somewhere safe:
+   > `node bin/katana-tools.cjs record migrate ~/path/to/your-private-practice-repo`.
+
 3. Start your first session: `/katana-session blind75 #1`.
 
 ## Commands
