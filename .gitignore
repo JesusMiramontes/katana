@@ -11,6 +11,10 @@ state/scratch/**
 state/.lock
 practice/target/
 
+# Katana — raw terminal recordings are a verbatim transcript of a real session; only the
+# rendered, leak-checked GIF is ever committed
+*.cast
+
 # macOS
 .DS_Store
 
