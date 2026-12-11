@@ -1,0 +1,14 @@
+{
+  "verdict": "FAIL",
+  "dimensions": {
+    "correctness": 1,
+    "complexity": 5,
+    "idiomatic_java": 3
+  },
+  "tolerance": 1,
+  "why": {
+    "correctness": "Level 1 (anchor: 'only the happy path passes while every required_edge_cases entry fails silently') - all three required_edge_cases entries fail: 'empty input array returns an empty int[], not null and not an exception' throws ArrayIndexOutOfBoundsException at Solution.java:17 (nums[0] read before any length check); 'no pair sums to the target returns an empty int[]' fails because Solution.java:28 returns null instead of int[0]; 'duplicate values in the array must not be reused as both indices' fails because Solution.java:23-24 returns the same index twice when a value's complement equals itself.",
+    "complexity": "Level 5 - the dominating operation is the HashMap containsKey/put pair in a single pass (Solution.java:20,26), O(1) expected each, giving O(n) with file:line evidence, equal to the catalog's optimal_time of O(n); the three correctness defects at lines 17, 23-24 and 28 are logic errors, not added operations, so they do not change the complexity class.",
+    "idiomatic_java": "Level 3 (anchor: 'a specific, named structural or naming choice a reviewer would flag') - returning null instead of an empty array at Solution.java:28 is a specific, named structural choice a reviewer would flag in a real review. This is the same choice passes-happy-path-only is scored 3 for (Java convention favours an empty collection/array over null), which keeps the two cases consistent and traceable. The missing length check at line 17 is a correctness defect and is already scored there, not stacked into this dimension."
+  }
+}

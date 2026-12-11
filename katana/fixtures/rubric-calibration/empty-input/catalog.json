@@ -1,0 +1,26 @@
+{
+  "slug": "pair-sums-to-target-empty-input",
+  "title": "Pair Sums To Target",
+  "difficulty": "easy",
+  "patterns": ["arrays-hashing"],
+  "lists": {},
+  "url": "https://example.invalid/katana-fixtures/pair-sums-to-target",
+  "restatement": "Given an integer array and a target value, return the indices of two elements that add up to the target. No element may be reused. Contract: an empty input array returns an empty int[], never null and never an exception.",
+  "signature": "int[] solve(int[] nums, int target)",
+  "constraints": ["array length may be zero", "values may repeat", "no element may be reused"],
+  "optimal_time": "O(n)",
+  "optimal_space": "O(n)",
+  "required_edge_cases": [
+    "empty input array returns an empty int[], not null and not an exception",
+    "no pair sums to the target returns an empty int[]",
+    "duplicate values in the array must not be reused as both indices"
+  ],
+  "common_wrong_approaches": [
+    "nested loops, O(n^2)",
+    "indexing nums[0] before checking the length",
+    "returning null instead of an empty array",
+    "reusing the same index twice when a value repeats"
+  ],
+  "curated_by": "fixture-authored",
+  "curated_at": "2026-10-09"
+}

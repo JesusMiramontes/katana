@@ -1,0 +1,13 @@
+{
+  "verdict": "FAIL",
+  "reason": "assertions-failed",
+  "present": true,
+  "tests": 4,
+  "failures": 2,
+  "errors": 1,
+  "skipped": 0,
+  "first_failure": {
+    "display_name": "emptyArrayReturnsEmptyResult(PairSumsToTargetTest)",
+    "detail": "java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0\n\tat katana.arrayshashing.PairSumsToTarget.solve(Solution.java:17)\n\tat katana.arrayshashing.PairSumsToTargetTest.emptyArrayReturnsEmptyResult(PairSumsToTargetTest.java:15)"
+  }
+}
