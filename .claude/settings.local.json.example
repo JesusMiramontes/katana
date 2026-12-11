@@ -8,5 +8,11 @@
     "additionalDirectories": [
       "//absolute/path/to/katana-practice"
     ]
+  },
+  "_gsdMaintainerExtras": {
+    "note": "GSD maintainers only (people running /gsd-* workflows against this repo's own .planning/ directory) -- do NOT have /katana-setup write this for regular users. blockReadsOutsideWorkingDirectories (committed in .claude/settings.json) blocks reads of ~/.claude/get-shit-done/**, which is where GSD's own workflow/template/reference files live. Regular katana users never run /gsd-* commands against this repo and do not need this entry. If you are maintaining GSD workflows here, merge the entry below into your own gitignored additionalDirectories array -- do not replace the katana-practice entry above.",
+    "additionalDirectoriesToMerge": [
+      "~/.claude/get-shit-done"
+    ]
   }
 }
