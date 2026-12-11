@@ -235,6 +235,23 @@ function javaTarget() {
   return config.java_target !== undefined ? config.java_target : '25';
 }
 
+/**
+ * Wall-clock timeout, in seconds, for a `katana-tools test` run. Default 120:
+ * long enough that no legitimate Blind-75-scale unit test reaches it, short
+ * enough that a hang does not consume a session. A non-numeric or
+ * non-positive test_timeout_sec falls back to 120 rather than disabling the
+ * limit — -Dsurefire.timeout=0 means "wait forever", so a bad config value
+ * must never reach Maven.
+ */
+function testTimeoutSec() {
+  const config = readLocalConfig();
+  const raw = config.test_timeout_sec;
+  if (raw === undefined) return 120;
+  const n = typeof raw === 'number' ? raw : parseInt(raw, 10);
+  if (!Number.isFinite(n) || n <= 0) return 120;
+  return Math.floor(n);
+}
+
 function ensureStateTree() {
   const dirs = [
     stateDir(),
@@ -313,6 +330,7 @@ module.exports = {
   catalogProblemsPath,
   catalogListPath,
   javaTarget,
+  testTimeoutSec,
   ensureStateTree,
   resolveUnder,
   cmdPathsShow,

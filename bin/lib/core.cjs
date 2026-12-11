@@ -217,6 +217,12 @@ function execCmd(cmd, args, opts = {}) {
     exitCode: result.status ?? 1,
     stdout: (result.stdout ?? '').toString().trim(),
     stderr: (result.stderr ?? '').toString().trim(),
+    // signal and timedOut exist because a spawnSync({timeout}) kill sets
+    // status: null, signal: <killSignal> and error.code: 'ETIMEDOUT', and
+    // nothing else in this return object distinguishes that from an
+    // ordinary non-zero exit.
+    signal: result.signal ?? null,
+    timedOut: result.error !== undefined && result.error !== null && result.error.code === 'ETIMEDOUT',
   };
 }
 
