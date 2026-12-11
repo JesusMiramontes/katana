@@ -85,8 +85,8 @@ The contract **exempts**, by name and with the reason:
 - `katana/templates/*.md` — a template's own body IS a contract; `problem-note.md` carries the
   five sections as placeholders precisely because the file it *produces* is governed
 - `katana/fixtures/**` — hand-written calibration inputs, not generated teaching prose
-- `README.md`, `CLAUDE.md`, and anything under `.planning/` — repo documentation and planning
-  artifacts
+- `README.md`, `CLAUDE.md`, and anything under `.planning/` (a local-only, gitignored GSD
+  planning directory) — repo documentation and planning artifacts
 
 This exempt list is the validator's exclusion set, so `LECT-07` has an unambiguous target rather
 than a judgement call; no file silently falls outside both the governed and exempt lists because
@@ -147,7 +147,7 @@ use `***` for a horizontal rule in a governed file.
 
 Every governed markdown file gets exactly these five `H2` sections in order, each under its
 file-class budget, with `TL;DR` and `ELI5` written last and tightest; workflows, skills, agents,
-templates, fixtures, and `.planning/` are exempt by name, and `node bin/katana-tools.cjs
+templates, fixtures, and the gitignored `.planning/` directory are exempt by name, and `node bin/katana-tools.cjs
 validate-md` is the shipped machine check, with `--promote` rejecting an invalid file before it
 is ever written to its destination.
 
