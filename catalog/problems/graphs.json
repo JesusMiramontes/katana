@@ -16,7 +16,7 @@
       "restatement": "Given a 2D grid of '1's (land) and '0's (water), count the number of islands, where an island is a group of land cells connected horizontally or vertically.",
       "signature": "int numIslands(char[][] grid)",
       "constraints": [
-        "1 <= rows, cols <= 300",
+        "both rows and cols between 1 and 300",
         "grid[i][j] is either '0' or '1'"
       ],
       "optimal_time": "O(rows * cols)",
@@ -49,8 +49,8 @@
       "restatement": "Given a reference to a node in a connected undirected graph, return a deep copy (clone) of the entire graph reachable from that node.",
       "signature": "Node cloneGraph(Node node)",
       "constraints": [
-        "0 <= number of nodes <= 100",
-        "1 <= Node.val <= 100",
+        "number of nodes between 0 and 100",
+        "each node value between 1 and 100",
         "all node values are unique",
         "the graph has no repeated edges or self-loops"
       ],
@@ -84,8 +84,8 @@
       "restatement": "Given a grid of heights representing a continent bordered by the Pacific on the top/left edges and the Atlantic on the bottom/right edges, find every cell from which water can flow downhill (never increasing in height) to reach both oceans.",
       "signature": "List<List<Integer>> pacificAtlantic(int[][] heights)",
       "constraints": [
-        "1 <= rows, cols <= 200",
-        "0 <= heights[i][j] <= 10^5"
+        "both rows and cols between 1 and 200",
+        "each height value between 0 and 100,000"
       ],
       "optimal_time": "O(rows * cols)",
       "optimal_space": "O(rows * cols)",
@@ -117,8 +117,8 @@
       "restatement": "Given a number of courses and a list of prerequisite pairs, determine whether it is possible to finish all courses given those prerequisite constraints.",
       "signature": "boolean canFinish(int numCourses, int[][] prerequisites)",
       "constraints": [
-        "1 <= numCourses <= 2000",
-        "0 <= prerequisites.length <= 5000",
+        "numCourses between 1 and 2,000",
+        "prerequisites length between 0 and 5,000",
         "prerequisites[i].length == 2",
         "all prerequisite pairs are unique"
       ],
@@ -152,8 +152,8 @@
       "restatement": "Given a number of nodes and a list of undirected edges between them, count how many separate connected components the graph has.",
       "signature": "int countComponents(int n, int[][] edges)",
       "constraints": [
-        "1 <= n <= 2000",
-        "0 <= edges.length <= 5000",
+        "n between 1 and 2,000",
+        "edges length between 0 and 5,000",
         "edges[i].length == 2",
         "no self-loops and no repeated edges"
       ],
@@ -187,8 +187,8 @@
       "restatement": "Given a number of nodes and a list of undirected edges, determine whether those edges form a single valid tree, meaning the graph is fully connected and contains no cycles.",
       "signature": "boolean validTree(int n, int[][] edges)",
       "constraints": [
-        "1 <= n <= 2000",
-        "0 <= edges.length <= 5000",
+        "n between 1 and 2,000",
+        "edges length between 0 and 5,000",
         "edges[i].length == 2",
         "no self-loops and no repeated edges"
       ],
