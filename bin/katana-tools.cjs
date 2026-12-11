@@ -10,36 +10,7 @@
  *
  * Usage: node bin/katana-tools.cjs <noun> <verb> [args] [--raw] [--pick <dot.path>]
  *
- *   paths    show
- *   init     session --ref "<free-form>"
- *   session  resume
- *            checkpoint --state <S0..S13> --problem <slug> [--mode <m>] [--completed <csv>]
- *                       [--next <text>] [--patterns <csv>] [--last-test <json>] [--files <json>]
- *            complete-step --problem <slug> --step <step>
- *            archive
- *   state    append --type <event> [--problem <slug>] [--patterns <csv>] [--json '<obj>']
- *            read --problem <slug> | --patterns | --due
- *            recompute
- *   hint     show --problem <slug>
- *            can-raise --problem <slug>
- *            raise --problem <slug> [--to <n>] [--jump]
- *            reset --problem <slug>
- *   catalog  query --ref "<free-form>"
- *            upsert --slug <slug> --json '<record>'
- *            patterns
- *   scaffold problem --slug <slug>
- *   test     <slug>
- *   validate-md <path>
- *               --promote <scratch path> --to <dest path>
- *   repair-frontmatter [--problem <slug>]
- *   textbook merge --pattern <slug> --problem <slug> --title <text> --block <path> [--takeaway <text>]
- *             init-stubs [--pattern <slug>]
- *   knowledge index
- *   record   commit --message "<text>" [--interview]
- *            init
- *   read-file <path>
- *   env      doctor
- *            fix --id <finding-id>
+ * The authoritative noun/verb surface is the HELP constant below; run --help.
  *
  * `session checkpoint`'s flags are authoritative and complete: --patterns,
  * --last-test and --files are part of the contract, not plan-02 extras.
@@ -50,8 +21,70 @@
  * writes state — the orchestrator passes them through to `session checkpoint`.
  */
 
+// Node floor, checked before any require of ./lib/* — the environment doctor
+// cannot report on the runtime it needs in order to run.
+{
+  const major = Number(process.versions.node.split('.')[0]);
+  if (!Number.isFinite(major) || major < 22) {
+    process.stderr.write('Katana needs Node >= 22, you have ' + process.versions.node + '.\n');
+    process.exit(1);
+  }
+}
+
 const path = require('path');
 const { error, output, setPick } = require('./lib/core.cjs');
+
+// The CLI surface, hand-maintained. Deliberately not derived from the dispatch
+// switch: introspecting it would be a riskier refactor than a drift test.
+// test/cli-surface.test.cjs asserts this table and the dispatcher agree in both
+// directions, so a new verb without an entry here fails the suite.
+const HELP = {
+  paths:               [{ verb: 'show',          description: 'print every resolved path (data repo, state, practice, knowledge)' }],
+  init:                [{ verb: 'session',       description: 'open a session: write current.json and return the orientation brief' }],
+  session:             [{ verb: 'resume',        description: 'report where the in-progress session stands, read from disk' },
+                        { verb: 'checkpoint',    description: 'merge session position (state, problem, mode, files) into current.json' },
+                        { verb: 'complete-step', description: 'mark one step token complete on the current session' },
+                        { verb: 'archive',       description: 'move the finished session out of state/session into state/sessions' }],
+  state:               [{ verb: 'append',        description: 'append one event to events.jsonl (closed event vocabulary)' },
+                        { verb: 'read',          description: 'read a projection: --problem <slug> | --patterns | --due' },
+                        { verb: 'recompute',     description: 'rebuild mastery.json by replaying events.jsonl' }],
+  hint:                [{ verb: 'show',          description: 'report the current hint rung and its ceiling' },
+                        { verb: 'can-raise',     description: 'answer whether the ceiling permits a deeper hint' },
+                        { verb: 'raise',         description: 'raise the on-disk hint rung by one' },
+                        { verb: 'reset',         description: 'reset the hint rung for a new attempt' }],
+  catalog:             [{ verb: 'query',         description: 'resolve a problem reference to its catalog record' },
+                        { verb: 'upsert',        description: 'insert or replace one authored catalog record' },
+                        { verb: 'patterns',      description: 'list every pattern the catalog knows' }],
+  scaffold:            [{ verb: 'problem',       description: 'materialize the Maven solution and test files for one problem' }],
+  test:                [{ verb: '',              description: 'run the problem test class through Maven and return the verdict' }],
+  'validate-md':       [{ verb: '',              description: 'validate a markdown file against the five-section contract; --promote to write' }],
+  'repair-frontmatter':[{ verb: '',              description: 'rewrite note frontmatter from the event log; optional --problem <slug>' }],
+  textbook:            [{ verb: 'merge',         description: 'merge a lecturer-written section into a pattern textbook' },
+                        { verb: 'init-stubs',    description: 'create empty pattern textbook stubs' }],
+  knowledge:           [{ verb: 'index',         description: 'regenerate the knowledge index from the event log' }],
+  record:              [{ verb: 'commit',        description: 'stage and commit the problem in the data repo' },
+                        { verb: 'init',          description: 'create the data repo directory and git init it' }],
+  'read-file':         [{ verb: '',              description: 'read one file from the katana spill directory' }],
+  env:                 [{ verb: 'doctor',        description: 'report every environment finding in one pass' },
+                        { verb: 'fix',           description: 'apply or return the fix for one finding: --id <finding-id>' }],
+};
+
+// Renders the noun+verb surface as plain text. Used by --help/-h/help (stdout,
+// exit 0) and the bare-invocation path (stderr, exit 1) — see main(). The noun
+// repeats on every verb line (rather than being omitted after the first, as a
+// column layout would do) so a reader — and the drift test's substring
+// assertions like "session checkpoint" — can always find a noun+verb pair on
+// one line without cross-referencing the row above it.
+function renderHelp() {
+  const lines = ['Usage: node bin/katana-tools.cjs <noun> <verb> [args] [--raw] [--pick <dot.path>]', ''];
+  for (const noun of Object.keys(HELP)) {
+    for (const entry of HELP[noun]) {
+      const label = entry.verb ? `${noun} ${entry.verb}` : noun;
+      lines.push(`  ${label} — ${entry.description}`);
+    }
+  }
+  return lines.join('\n');
+}
 
 // ─── Arg parsing helpers ──────────────────────────────────────────────────────
 
@@ -119,12 +152,14 @@ function main() {
     args.splice(cwdIdx, 2);
   }
 
+  if (args.includes('--help') || args.includes('-h') || args[0] === 'help') {
+    process.stdout.write(renderHelp() + '\n');
+    process.exit(0);
+  }
+
   const command = args[0];
   if (!command) {
-    error(
-      'Usage: node bin/katana-tools.cjs <noun> <verb> [args] [--raw] [--pick <dot.path>]\n' +
-      'Nouns: paths, init, session, state, hint, catalog, scaffold, test, validate-md, repair-frontmatter, textbook, knowledge, record, read-file, env'
-    );
+    error(renderHelp());
   }
 
   if (pick) {
