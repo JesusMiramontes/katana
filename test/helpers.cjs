@@ -8,6 +8,11 @@ const ROOT = path.resolve(__dirname, '..');
 function tempDataRepo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'katana-data-'));
   spawnSync('git', ['init', '-q', dir]);
+  // Hermetic identity: `record commit` must not depend on the machine's global
+  // git config. Without this, the four `record commit` tests pass locally and
+  // fail on any runner (or contributor) with no global user.email.
+  spawnSync('git', ['-C', dir, 'config', 'user.name', 'Katana Test']);
+  spawnSync('git', ['-C', dir, 'config', 'user.email', 'test@example.invalid']);
   return dir;
 }
 
