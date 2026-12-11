@@ -35,6 +35,98 @@ test('append rejects a payload that shadows an envelope key', () => {
   assert.match(r.stderr, /envelope key/);
 });
 
+// ─── claude_session_id stamping (the environment-read, never shell-expanded) ──
+
+const VALID_UUID = '4f8b1c2e-9a3d-4e5f-8a1b-2c3d4e5f6a7b';
+
+function readLastEvent(dataRepo) {
+  const lines = fs.readFileSync(path.join(dataRepo, 'state', 'events.jsonl'), 'utf8').trim().split('\n');
+  return JSON.parse(lines[lines.length - 1]);
+}
+
+// Runs fn() with CLAUDE_CODE_SESSION_ID set in this process's env for the duration of the
+// call (katana()'s helper copies process.env per call), restoring the prior value after.
+function withClaudeSessionId(value, fn) {
+  const had = Object.prototype.hasOwnProperty.call(process.env, 'CLAUDE_CODE_SESSION_ID');
+  const prior = process.env.CLAUDE_CODE_SESSION_ID;
+  if (value === undefined) delete process.env.CLAUDE_CODE_SESSION_ID;
+  else process.env.CLAUDE_CODE_SESSION_ID = value;
+  try {
+    return fn();
+  } finally {
+    if (had) process.env.CLAUDE_CODE_SESSION_ID = prior;
+    else delete process.env.CLAUDE_CODE_SESSION_ID;
+  }
+}
+
+test('append accepts session_resumed, the sixteenth event type', () => {
+  const dataRepo = tempDataRepo();
+  const r = katana(['state', 'append', '--type', 'session_resumed'], { dataRepo });
+  assert.equal(r.code, 0, `exit code: ${r.stderr}`);
+  assert.equal(readLastEvent(dataRepo).event, 'session_resumed');
+});
+
+test('a valid CLAUDE_CODE_SESSION_ID is stamped onto session_started', () => {
+  const dataRepo = tempDataRepo();
+  withClaudeSessionId(VALID_UUID, () => {
+    const r = katana(['state', 'append', '--type', 'session_started'], { dataRepo });
+    assert.equal(r.code, 0, `exit code: ${r.stderr}`);
+  });
+  assert.equal(readLastEvent(dataRepo).claude_session_id, VALID_UUID);
+});
+
+test('a valid CLAUDE_CODE_SESSION_ID is stamped onto session_resumed', () => {
+  const dataRepo = tempDataRepo();
+  withClaudeSessionId(VALID_UUID, () => {
+    const r = katana(['state', 'append', '--type', 'session_resumed'], { dataRepo });
+    assert.equal(r.code, 0, `exit code: ${r.stderr}`);
+  });
+  assert.equal(readLastEvent(dataRepo).claude_session_id, VALID_UUID);
+});
+
+test('an unset CLAUDE_CODE_SESSION_ID omits the key entirely, never null or empty', () => {
+  const dataRepo = tempDataRepo();
+  withClaudeSessionId(undefined, () => {
+    katana(['state', 'append', '--type', 'session_started'], { dataRepo });
+  });
+  const event = readLastEvent(dataRepo);
+  assert.equal(Object.prototype.hasOwnProperty.call(event, 'claude_session_id'), false,
+    'claude_session_id must be absent, not null/empty, when the environment supplies none');
+});
+
+test('a malformed CLAUDE_CODE_SESSION_ID omits the key and the append still succeeds', () => {
+  const dataRepo = tempDataRepo();
+  let r;
+  withClaudeSessionId('../../etc/passwd', () => {
+    r = katana(['state', 'append', '--type', 'session_started'], { dataRepo });
+  });
+  assert.equal(r.code, 0, `exit code: ${r.stderr}`);
+  const event = readLastEvent(dataRepo);
+  assert.equal(Object.prototype.hasOwnProperty.call(event, 'claude_session_id'), false,
+    'a path-traversal-shaped value must never reach the log');
+});
+
+test('claude_session_id is not stamped on event types outside session_started/session_resumed', () => {
+  const dataRepo = tempDataRepo();
+  withClaudeSessionId(VALID_UUID, () => {
+    katana(['state', 'append', '--type', 'test_run'], { dataRepo });
+  });
+  const event = readLastEvent(dataRepo);
+  assert.equal(Object.prototype.hasOwnProperty.call(event, 'claude_session_id'), false,
+    'only session_started and session_resumed may carry claude_session_id');
+});
+
+test('an explicit --json claude_session_id wins over the environment value', () => {
+  const dataRepo = tempDataRepo();
+  const explicit = '00000000-0000-0000-0000-000000000000';
+  withClaudeSessionId(VALID_UUID, () => {
+    katana(['state', 'append', '--type', 'session_started', '--json',
+      JSON.stringify({ claude_session_id: explicit })], { dataRepo });
+  });
+  assert.equal(readLastEvent(dataRepo).claude_session_id, explicit,
+    'an explicit --json value is a deliberate override of the ambient environment value');
+});
+
 test('backend quiz events land under their own backend-* pattern key', () => {
   const dataRepo = tempDataRepo();
   katana(['state', 'append', '--type', 'quiz_graded', '--patterns', 'backend-concurrency',
