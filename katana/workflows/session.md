@@ -605,6 +605,21 @@ Report the four counts (`tests`, `failures`, `errors`, `skipped`) and `first_fai
 If `java_warning` is present, relay it once and point at `/katana-setup`; do not let it block the
 rest of this step.
 
+**On `verdict: "TIMEOUT"`** — say so explicitly, before anything else, in one short message:
+the test run was killed after `<N>` seconds without finishing, so there is no pass/fail
+result. When `reason` is `fork-timeout`, add that a run that never finishes on a problem this
+size almost always means the solution's running time grows exponentially (or it contains a loop
+that never terminates) rather than that it is merely slow — that is the fact worth knowing, and
+it is a mechanical observation about the run, not a hint about the fix. When `reason` is
+`maven-hung`, say instead that the build itself hung before the tests started, which is an
+environment problem rather than a problem with their solution, and point at `/katana-setup`.
+
+Saying *which* part of the solution is exponential, or what to change, is hint content (rung 3
+or higher) and must clear the same `hint can-raise` / `hint raise` gate as an on-request hint —
+exactly as the failing-test branch above already requires. The timeout fact itself is not gated;
+the diagnosis is. `<N>` is the configured `test_timeout_sec` value from `.katana.local.json`,
+defaulting to 120 seconds — use the actual configured limit, never a hardcoded number.
+
 On any failure, report only the failing input, the expected vs. actual output, and optionally
 a trace of intermediate values -- including when the failing test is one the user added
 themselves, not just the scaffolded ones. Naming the root cause or the fix is hint content
@@ -615,8 +630,9 @@ what is wrong, treat that exactly as `S6_HINT` step 4 treats a plain-English esc
 read hint-ladder.md, run `hint can-raise`, and honor its answer before saying anything past the
 mechanical result above.
 
-**The complexity tail — runs only on a `PASS`.** On `FAIL` or `NOT-VERIFIED` skip straight to the
-existing routing below; there is no point stating the complexity of code that does not work. On
+**The complexity tail — runs only on a `PASS`.** On `FAIL`, `NOT-VERIFIED`, or `TIMEOUT` skip
+straight to the existing routing below; there is no point stating the complexity of code that
+does not work. On
 `PASS`, before appending `test_run`, work through these steps in exactly this order — **the
 ordering is the requirement** (`GRADE-05`), via a **sealed-commitment protocol**: the tutor's own
 assessment is derived and written to disk, unseen by the user, before the user is asked for
@@ -674,9 +690,11 @@ Checkpoint, recording the parsed verdict as `--last-test`:
 node bin/katana-tools.cjs session checkpoint --state S7_VERIFY --completed test_run --last-test '<json>'
 ```
 
-On `FAIL` go back to `S5_ATTEMPT`. On `NOT-VERIFIED`, say which `reason` it was (`compile-error`,
-`no-report`, or `zero-tests`) and what to do about it, then go back to `S5_ATTEMPT`. On `PASS` go
-to `S8_REVIEW`.
+On `FAIL` go back to `S5_ATTEMPT`. On `NOT-VERIFIED`, say which `reason` it was
+(`compile-error`, `no-report`, or `zero-tests`) and what to do about it, then go back to
+`S5_ATTEMPT`. On `TIMEOUT`, deliver the timeout message above and go back to `S5_ATTEMPT` — a
+timeout is never a pass, and `S8_REVIEW` is not entered, because the reviewer would have no
+mechanical evidence to judge. On `PASS` go to `S8_REVIEW`.
 </step>
 
 <step name="S8_REVIEW">
