@@ -1,0 +1,13 @@
+{
+  "verdict": "FAIL",
+  "reason": "assertions-failed",
+  "present": true,
+  "tests": 6,
+  "failures": 2,
+  "errors": 0,
+  "skipped": 0,
+  "first_failure": {
+    "display_name": "pairIncludingFinalElement(PairSumsToTargetTest)",
+    "detail": "org.opentest4j.AssertionFailedError: expected: <[2, 5]> but was: <[]>\n\tat org.junit.jupiter.api.AssertionUtils.failNotEqual(AssertionUtils.java:63)\n\tat org.junit.jupiter.api.Assertions.assertArrayEquals(Assertions.java:1328)\n\tat katana.arrayshashing.PairSumsToTargetTest.pairIncludingFinalElement(PairSumsToTargetTest.java:34)"
+  }
+}

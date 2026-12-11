@@ -1,0 +1,14 @@
+{
+  "verdict": "FAIL",
+  "dimensions": {
+    "correctness": 2,
+    "complexity": 5,
+    "idiomatic_java": 4
+  },
+  "tolerance": 1,
+  "why": {
+    "correctness": "Level 2 (anchor: 'several required_edge_cases entries fail, named') - the loop bound at Solution.java:19 (`i < nums.length - 1`) never examines the final index, so both 'the pair includes the last element of the array' and 'duplicate values in the array where the second occurrence is the final element' fail; 'no pair sums to the target' still passes.",
+    "complexity": "Level 5 - the dominating operation is the HashMap containsKey/put pair inside one pass (Solution.java:21,24), each O(1) expected, giving O(n) with file:line evidence, equal to the catalog's optimal_time of O(n); the correctness defect at line 19 is a loop-bound error, not an added operation, so it does not change the complexity class.",
+    "idiomatic_java": "Level 4 (anchor: 'one named exception in naming, structure, or standard-library use') - the bare `nums.length - 1` at Solution.java:19 carries no comment explaining why the final index is excluded. 4 rather than 3 is chosen because, with tolerance 1, a 4 admits a reviewer answering 3 or 5: reviewers legitimately differ on whether a correctness-affecting bound should also be scored against the idiomatic dimension, or treated as purely a correctness defect with no separate style cost."
+  }
+}
