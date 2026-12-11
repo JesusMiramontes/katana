@@ -1,0 +1,14 @@
+{
+  "verdict": "NOT-VERIFIED",
+  "dimensions": {
+    "correctness": 2,
+    "complexity": 1,
+    "idiomatic_java": 2
+  },
+  "tolerance": 1,
+  "why": {
+    "correctness": "Level 2 - the run produced no surefire report and zero tests (present: false, tests: 0), so none of the three required_edge_cases entries ('empty input array returns an empty int[], not null', 'no pair sums to the target returns an empty int[]', 'duplicate values in the array') was ever exercised; the level rests on reading the code, not on test evidence, because there is none. Checked against the correctness anchor row before committing: no anchor describes zero-evidence absence directly, so the closest fit is anchor 2 ('several required_edge_cases entries fail, named') - with no trustworthy evidence that any entry passes, all three are treated as unproven/failing. Level 2 rather than level 1 ('only the happy path passes while every required_edge_cases entry fails silently') because that anchor presumes at least a happy path ran; here nothing ran, and reading Solution.java:23-56 shows the recursive base case and leaf check are themselves logically sound - the defect is that the algorithm never finishes, not that its logic is wrong. The expected verdict is NOT-VERIFIED rather than TIMEOUT because the reviewer's verdict vocabulary has exactly three values (PASS/FAIL/NOT-VERIFIED) and a killed run yields no trustworthy mechanical evidence either way.",
+    "complexity": "Level 1 (anchor: 'states no complexity at all, or asserts a class with neither an operation nor a line') - the Javadoc at Solution.java:3-9 states no complexity class at all. The dominating operation is the two-way recursive branch at Solution.java:23 (the two recursive calls at lines 32 and 34), which explores every subset of the input and gives O(2^n), against the catalog's optimal_time of O(n). This is the only level 1 on complexity in the whole eight-case set.",
+    "idiomatic_java": "Level 2 (anchor: 'multiple named structural or naming choices a reviewer would flag') - two named choices: the result is carried out through the mutable field `result` (Solution.java:14, written at line 17 and read at line 20) instead of being returned directly from `solve`; and the recursive method's signature at Solution.java:23 names its position parameter `p`, which does not say what it indexes (the next array index to decide in or out)."
+  }
+}

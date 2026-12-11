@@ -1,0 +1,10 @@
+{
+  "verdict": "TIMEOUT",
+  "reason": "fork-timeout",
+  "present": false,
+  "tests": 0,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "first_failure": null
+}

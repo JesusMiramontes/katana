@@ -1,0 +1,25 @@
+{
+  "slug": "pair-sums-to-target-timeout",
+  "title": "Pair Sums To Target",
+  "difficulty": "easy",
+  "patterns": ["arrays-hashing"],
+  "lists": {},
+  "url": "https://example.invalid/katana-fixtures/pair-sums-to-target",
+  "restatement": "Given an integer array and a target value, return the indices of two elements that add up to the target. No element may be reused.",
+  "signature": "int[] solve(int[] nums, int target)",
+  "constraints": ["array length may be zero", "values may repeat", "no element may be reused"],
+  "optimal_time": "O(n)",
+  "optimal_space": "O(n)",
+  "required_edge_cases": [
+    "empty input array returns an empty int[], not null",
+    "no pair sums to the target returns an empty int[]",
+    "duplicate values in the array"
+  ],
+  "common_wrong_approaches": [
+    "nested loops, O(n^2)",
+    "sort then two pointers, O(n log n) - loses the original indices",
+    "recursive enumeration of every subset, which does not finish for inputs of a few dozen elements"
+  ],
+  "curated_by": "fixture-authored",
+  "curated_at": "2026-10-09"
+}
