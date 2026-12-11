@@ -48,7 +48,8 @@ STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
 
 for f in $STAGED_FILES; do
   case "$f" in
-    state/scratch/*|state/.lock|.katana.local.json|practice/target/*)
+    state/scratch/*|state/.lock|.katana.local.json|practice/target/*|\
+    */state/scratch/*|*/state/.lock|.katana-data/*|.katana-data.migrated-*/*)
       reject "$f" "-" "path is deliberately gitignored; if it is staged, the ignore rule was bypassed"
       ;;
   esac
@@ -62,23 +63,36 @@ done
 FIXTURE_PATH="hooks/fixtures/pasted-statement.sample.md"
 
 # ─── Private data-repo path, read without a jq dependency (T-04-02) ─────────
+#
+# Generalized off a hardcoded conventional-repo-name literal (D-05): the path
+# to check for is now whatever the configured data dir actually is, falling
+# back to the in-repo default <toplevel>/.katana-data when no config file is
+# present — exactly as paths.resolveDataRepo() falls back in the CLI.
 
+TOPLEVEL=$(git rev-parse --show-toplevel 2>/dev/null)
 DATA_REPO=""
 if [ -f .katana.local.json ]; then
   DATA_REPO=$(sed -n 's/.*"data_repo"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' .katana.local.json | head -1)
 fi
+# No config file means the data dir is the in-repo default, <toplevel>/.katana-data.
+if [ -z "$DATA_REPO" ] && [ -d "$TOPLEVEL/.katana-data" ]; then
+  DATA_REPO=$(cd "$TOPLEVEL/.katana-data" 2>/dev/null && pwd -P)
+fi
 
 # ─── Own-repo self-reference exemption ──────────────────────────────────────
-# The hardcoded "katana-practice" literal check below is a backstop for the
-# PUBLIC repo referencing the private data repo by its conventional name when
-# .katana.local.json isn't present to resolve $DATA_REPO precisely. Run from
-# INSIDE the data repo itself, that same literal matches every line of
-# ordinary bookkeeping (solution/test/note paths that katana-tools records by
-# design in events.jsonl, mastery.json, session state and note frontmatter) —
-# a repo cannot leak its own identity to itself, so the check must not fire
-# there. OWN_REPO_NAME names which repo is running the hook so the backstop
-# can skip itself in that case.
-OWN_REPO_NAME=$(basename "$(git rev-parse --show-toplevel 2>/dev/null)" 2>/dev/null)
+# Explicit instead of accidental: the exemption used to exist only because
+# .katana.local.json lives in the public repo, so $DATA_REPO happened to be
+# empty whenever the hook ran from inside the data repo. The canonical-path
+# fallback above would have destroyed that accident and started rejecting
+# every data-repo commit, because its own events.jsonl, mastery.json,
+# current.json and note frontmatter all contain its own absolute path by
+# design — a repo cannot leak its own identity to itself. So the check is
+# made explicit here: if the repo running this hook (its own toplevel) IS the
+# configured data dir, the leak check for that path is turned off for this
+# commit, and only for this commit.
+if [ -n "$DATA_REPO" ] && [ "$(cd "$TOPLEVEL" 2>/dev/null && pwd -P)" = "$DATA_REPO" ]; then
+  DATA_REPO=""
+fi
 
 # ─── 2 & 3. Pasted-statement signals and private-path leak — added lines only
 
@@ -87,7 +101,7 @@ for f in $STAGED_FILES; do
     continue
   fi
 
-  violations=$(git diff --cached -U0 -- "$f" | awk -v file="$f" -v data_repo="$DATA_REPO" -v own_repo="$OWN_REPO_NAME" '
+  violations=$(git diff --cached -U0 -- "$f" | awk -v file="$f" -v data_repo="$DATA_REPO" '
     BEGIN { cur = 0; has_input = 0; has_output = 0; input_line = 0; output_line = 0; constraints_line = 0 }
     /^@@/ {
       # Hunk header: "@@ -a,b +c,d @@" — extract the new-file start line c.
@@ -120,9 +134,6 @@ for f in $STAGED_FILES; do
       }
       if (data_repo != "" && index(content, data_repo) > 0) {
         print cur ":added line contains the configured private data-repo path"
-      }
-      if (own_repo != "katana-practice" && content ~ /katana-practice/ && (content ~ /\/Users\// || content ~ /\/home\//)) {
-        print cur ":added line pairs \"katana-practice\" with an absolute path prefix"
       }
     }
     END {
