@@ -173,6 +173,43 @@ test('formatting: two-space indent, trailing newline, round-trips byte-identical
   assert.ok(!raw.endsWith('\n\n'), 'file must not end with more than one trailing newline');
 });
 
+test('CLAUDE_SETTINGS_LOCAL_MISSING is not reported when the data dir is the in-repo default', () => {
+  // Drive the real default-resolution path (no KATANA_DATA_REPO, no
+  // .katana.local.json) by materialising a real, git-initialised
+  // <repoRoot>/.katana-data -- the one directory shape resolveDataRepo()
+  // treats as the default -- and removing it afterward. .katana-data is
+  // gitignored, so this never touches tracked state; the pre-condition
+  // assertions below fail loudly if a real one is ever found first.
+  const inRepoDataDir = path.join(ROOT, '.katana-data');
+  const localConfigPath = path.join(ROOT, '.katana.local.json');
+  assert.equal(fs.existsSync(localConfigPath), false, 'refusing to run: a real .katana.local.json exists in this checkout');
+  assert.equal(fs.existsSync(inRepoDataDir), false, 'refusing to run: a real .katana-data already exists in this checkout');
+  const settingsPath = tempSettingsPath();
+  try {
+    fs.mkdirSync(path.join(inRepoDataDir, '.git'), { recursive: true });
+    const env = { ...process.env, KATANA_SETTINGS_LOCAL_PATH: settingsPath };
+    delete env.KATANA_DATA_REPO;
+    const r = spawnSync('node', [path.join(ROOT, 'bin', 'katana-tools.cjs'), 'env', 'doctor', '--raw'], {
+      cwd: ROOT, env, encoding: 'utf8',
+    });
+    assert.equal(r.status, 0, `env doctor exited non-zero: ${r.stderr}`);
+    const findingIds = JSON.parse(r.stdout).findings.map((f) => f.id);
+    assert.ok(
+      !findingIds.includes('CLAUDE_SETTINGS_LOCAL_MISSING'),
+      `CLAUDE_SETTINGS_LOCAL_MISSING should not be reported for the in-repo default, found: ${JSON.stringify(findingIds)}`
+    );
+  } finally {
+    fs.rmSync(inRepoDataDir, { recursive: true, force: true });
+  }
+});
+
+test('CLAUDE_SETTINGS_LOCAL_MISSING is still reported for an external data repo', () => {
+  const dataRepo = tempDataRepo();
+  const settingsPath = tempSettingsPath();
+  const before = doctorFindingIds(dataRepo, settingsPath);
+  assert.ok(before.includes('CLAUDE_SETTINGS_LOCAL_MISSING'), 'finding should still be reported for an external (non-default) data repo');
+});
+
 test('the real .claude/settings.local.json is never touched by this suite', () => {
   const realSettingsPath = path.join(ROOT, '.claude', 'settings.local.json');
   // This is a sanity re-assertion, not the primary guarantee — every test

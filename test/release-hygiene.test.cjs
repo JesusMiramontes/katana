@@ -58,6 +58,46 @@ test('allow list contains all three katana-CLI prefixes and the date rule', () =
   }
 });
 
+test('allow list contains the two committed in-repo data-dir Edit rules, single-slash anchored', () => {
+  const settings = readJson('.claude/settings.json');
+  const allow = settings.permissions.allow;
+  const required = [
+    'Edit(/.katana-data/state/scratch/**)',
+    'Edit(/.katana-data/practice/src/test/**)',
+  ];
+  for (const rule of required) {
+    assert.ok(
+      allow.includes(rule),
+      `settings.json allow is missing required rule: ${rule}`
+    );
+  }
+  for (const rule of allow) {
+    assert.ok(
+      !/^Edit\(\/\//.test(rule),
+      `an in-repo data-dir Edit rule is double-slash anchored (resolves from filesystem root, not the working directory): ${rule}`
+    );
+    assert.ok(
+      !/^Edit\(~/.test(rule),
+      `an in-repo data-dir Edit rule is ~-anchored, not /-anchored: ${rule}`
+    );
+    if (rule.startsWith('Edit(')) {
+      assert.ok(
+        /^Edit\(\//.test(rule),
+        `an Edit rule is bare/relative instead of /-anchored: ${rule}`
+      );
+    }
+  }
+  assert.equal(
+    settings.permissions.additionalDirectories,
+    undefined,
+    'Phase 5\'s absolute-path additionalDirectories entry must not be copied across for the in-repo default'
+  );
+  assert.ok(
+    !allow.some((rule) => rule.startsWith('Read(')),
+    'no Read(...) rule is needed for the in-repo default — read-only tools need no approval inside the working directory'
+  );
+});
+
 test('deny list blocks credential paths and env files, but not WebFetch, git or cat', () => {
   const settings = readJson('.claude/settings.json');
   const deny = settings.permissions.deny;

@@ -38,61 +38,15 @@ const FINDING_IDS = Object.freeze([
  * paths.dataRepo() calls core.error(), which writes to stderr and calls
  * process.exit(1) directly — it never throws, so a try/catch around
  * paths.dataRepo() cannot recover from it (T-04-06 would otherwise kill the
- * whole `env doctor` invocation on the single most common finding). This
- * re-implements dataRepo()'s same five assertions, but returns a result
- * object instead of exiting the process.
+ * whole `env doctor` invocation on the single most common finding). The
+ * assertions themselves now live in paths.resolveDataRepo() (the one
+ * resolver, consumed by paths.cjs/env.cjs/record.cjs); this is a thin
+ * delegation that keeps the exported name and {ok, detail} contract the
+ * doctor and test/settings-local.test.cjs already depend on, while also
+ * passing isDefault through for the CLAUDE_SETTINGS_LOCAL_MISSING gate.
  */
 function tryDataRepo() {
-  let value = process.env.KATANA_DATA_REPO;
-  if (!value) {
-    const configPath = path.join(paths.repoRoot(), '.katana.local.json');
-    if (fs.existsSync(configPath)) {
-      try {
-        const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-        value = config.data_repo;
-      } catch (err) {
-        return { ok: false, detail: 'Failed to parse .katana.local.json: ' + err.message };
-      }
-    }
-  }
-
-  if (!value) {
-    return {
-      ok: false,
-      unconfigured: true,
-      detail: 'No data repo configured. Copy .katana.local.json.example to .katana.local.json and ' +
-        'set "data_repo" to the absolute path of your private katana-practice repo, or run the ' +
-        'katana-setup skill.',
-    };
-  }
-
-  if (typeof value !== 'string' || !path.isAbsolute(value)) {
-    return { ok: false, detail: 'data_repo must be an absolute path (got: ' + JSON.stringify(value) + ')' };
-  }
-
-  if (!fs.existsSync(value) || !fs.statSync(value).isDirectory()) {
-    return { ok: false, detail: 'data_repo does not exist or is not a directory: ' + value };
-  }
-
-  if (!fs.existsSync(path.join(value, '.git'))) {
-    return { ok: false, detail: 'data_repo is not a git repository: ' + value + ' — run `git init` there first (D-10)' };
-  }
-
-  const root = paths.repoRoot();
-  const realValue = fs.realpathSync(value);
-  const realRoot = fs.realpathSync(root);
-  if (realValue === realRoot || realValue.startsWith(realRoot + path.sep)) {
-    return { ok: false, detail: 'data_repo must live outside the public katana repo (D-08/D-10)' };
-  }
-
-  const homedir = require('os').homedir();
-  let realHome = null;
-  try { realHome = fs.realpathSync(homedir); } catch { /* homedir may not exist in sandboxes */ }
-  if (realValue === path.parse(realValue).root || (realHome && realValue === realHome)) {
-    return { ok: false, detail: 'data_repo must not be / or your home directory: ' + value };
-  }
-
-  return { ok: true, value };
+  return paths.resolveDataRepo();
 }
 
 /**
@@ -217,6 +171,7 @@ function cmdEnvDoctor(raw) {
   // ── data repo wiring (D-08/D-09/D-10) ──
   const dr = tryDataRepo();
   let dataRepoValue = null;
+  let dataRepoIsDefault = false;
   if (!dr.ok) {
     const noConfig = /No data repo configured/i.test(dr.detail || '');
     if (noConfig) {
@@ -234,12 +189,13 @@ function cmdEnvDoctor(raw) {
         'The configured data repo path is invalid',
         dr.detail,
         false,
-        'fix the underlying condition (path must be absolute, exist, be a directory, be a git repo, and live outside the public repo), then re-run env doctor',
+        'fix the underlying condition (path must be absolute, exist, be a directory, be a git repo, and not be / or your home directory), then re-run env doctor',
         dr.detail
       ));
     }
   } else {
     dataRepoValue = dr.value;
+    dataRepoIsDefault = !!dr.isDefault;
     const treeDirs = [
       path.join(dataRepoValue, 'practice'),
       path.join(dataRepoValue, 'knowledge', 'problems'),
@@ -352,7 +308,14 @@ function cmdEnvDoctor(raw) {
   // gitignored .claude/settings.local.json instead. Without them every scratch
   // spill and every generated differential test prompts, and so does every
   // read of the data repo, which sits outside the working directory.
-  if (dataRepoValue) {
+  //
+  // Gated on NOT the in-repo default (ONB-01/D-02): on the default path the
+  // rules are already committed as two relative Edit(/...) rules in
+  // .claude/settings.json, so there is nothing for a per-user file to add --
+  // an unconditional finding here would nag forever and offer a fix that
+  // writes absolute rules nobody on the default path needs. The external or
+  // migrated path keeps this behavior unchanged.
+  if (dataRepoValue && !dataRepoIsDefault) {
     const real = fs.realpathSync(dataRepoValue);
     const expected = expectedSettingsRules(real);
     const settingsLocal = readJson(settingsLocalPath(), null);

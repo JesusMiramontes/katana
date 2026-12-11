@@ -5,7 +5,9 @@
       "Bash(node bin/katana-tools.cjs:*)",
       "Bash(node ./bin/katana-tools.cjs:*)",
       "Bash(node $CLAUDE_PROJECT_DIR/bin/katana-tools.cjs:*)",
-      "Bash(date -u +%s)"
+      "Bash(date -u +%s)",
+      "Edit(/.katana-data/state/scratch/**)",
+      "Edit(/.katana-data/practice/src/test/**)"
     ],
     "deny": [
       "Read(~/.ssh/**)",
