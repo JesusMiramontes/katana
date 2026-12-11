@@ -35,6 +35,9 @@
  *   textbook merge --pattern <slug> --problem <slug> --title <text> --block <path> [--takeaway <text>]
  *             init-stubs [--pattern <slug>]
  *   knowledge index
+ *   record   commit --message "<text>" [--interview]
+ *            init
+ *   read-file <path>
  *   env      doctor
  *            fix --id <finding-id>
  *
@@ -120,7 +123,7 @@ function main() {
   if (!command) {
     error(
       'Usage: node bin/katana-tools.cjs <noun> <verb> [args] [--raw] [--pick <dot.path>]\n' +
-      'Nouns: paths, init, session, state, hint, catalog, scaffold, test, validate-md, textbook, env'
+      'Nouns: paths, init, session, state, hint, catalog, scaffold, test, validate-md, repair-frontmatter, textbook, knowledge, record, read-file, env'
     );
   }
 
@@ -314,6 +317,36 @@ function runCommand(command, args, raw) {
       } catch (err) {
         if (err.code === 'MODULE_NOT_FOUND') {
           error('Subcommand not yet implemented: ' + command + ' (missing ./lib/knowledge.cjs)');
+        }
+        throw err;
+      }
+      break;
+    }
+
+    case 'record': {
+      const verb = args[1];
+      try {
+        const record = require('./lib/record.cjs');
+        if (verb === 'commit') record.cmdRecordCommit(args, raw);
+        else if (verb === 'init') record.cmdRecordInit(args, raw);
+        else error('Usage: katana-tools record <commit|init>');
+      } catch (err) {
+        if (err.code === 'MODULE_NOT_FOUND') {
+          error('Subcommand not yet implemented: ' + command + ' (missing ./lib/record.cjs)');
+        }
+        throw err;
+      }
+      break;
+    }
+
+    case 'read-file': {
+      // read-file is a verbless noun — copy the shape of case 'validate-md'.
+      try {
+        const readfile = require('./lib/readfile.cjs');
+        readfile.cmdReadFile(args, raw);
+      } catch (err) {
+        if (err.code === 'MODULE_NOT_FOUND') {
+          error('Subcommand not yet implemented: read-file (missing ./lib/readfile.cjs)');
         }
         throw err;
       }
