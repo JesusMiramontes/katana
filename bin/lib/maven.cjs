@@ -13,7 +13,11 @@ const catalog = require('./catalog.cjs');
 const scaffold = require('./scaffold.cjs');
 const { error, output, assertSlug, execCmd } = require('./core.cjs');
 
-const VERDICTS = Object.freeze(['PASS', 'FAIL', 'NOT-VERIFIED']);
+const VERDICTS = Object.freeze(['PASS', 'FAIL', 'NOT-VERIFIED', 'TIMEOUT']);
+
+// Match a stale or fresh surefire thread dump, e.g.
+// TwoSumTest-jvmRun1.dump or TwoSumTest-jvmRun1.dumpstream.
+const JVM_DUMP_RE = /-jvmRun\d+\.dump(stream)?$/;
 
 // ─── JDK resolution (D-14) ──────────────────────────────────────────────────
 
@@ -28,11 +32,11 @@ function resolveJavaHome() {
 
 // ─── mvn child process ──────────────────────────────────────────────────────
 
-function runMaven(mvnArgs) {
+function runMaven(mvnArgs, opts = {}) {
   const jh = resolveJavaHome();
   const env = { ...process.env };
   if (jh.resolved) env.JAVA_HOME = jh.javaHome; // per-child only; nothing global changes
-  const result = execCmd('mvn', mvnArgs, { cwd: paths.practiceDir(), env });
+  const result = execCmd('mvn', mvnArgs, { cwd: paths.practiceDir(), env, ...opts });
   return { ...result, javaHome: jh };
 }
 
@@ -83,6 +87,59 @@ function parseSurefireReport(reportPath) {
   };
 }
 
+// ─── Stale surefire-dump sweep (T-08-01) ───────────────────────────────────
+//
+// *-jvmRun*.dump and *.dumpstream files accumulate in
+// target/surefire-reports/ and are never cleaned by Maven, so without a
+// sweep one timeout makes every later run on that problem report TIMEOUT
+// forever — the mirror image of the stale-report false PASS the existing
+// stale-report delete already prevents. Unlink only entries whose basename
+// matches JVM_DUMP_RE, resolved from path.dirname(derived.report) where
+// derived comes from the already-assertSlug-validated slug: never a
+// recursive or glob delete, never a path built from user text.
+
+function sweepStaleDumps(reportPath) {
+  const reportsDir = path.dirname(reportPath);
+  if (!fs.existsSync(reportsDir)) return;
+  for (const entry of fs.readdirSync(reportsDir)) {
+    if (JVM_DUMP_RE.test(entry)) {
+      try { fs.unlinkSync(path.join(reportsDir, entry)); } catch { /* already gone */ }
+    }
+  }
+}
+
+function hasDump(reportPath) {
+  const reportsDir = path.dirname(reportPath);
+  if (!fs.existsSync(reportsDir)) return false;
+  return fs.readdirSync(reportsDir).some((entry) => JVM_DUMP_RE.test(entry));
+}
+
+// ─── Verdict mapping (CODE-06, T-08-03) ────────────────────────────────────
+//
+// The one place a verdict is produced (D-06). There is no code path from
+// tests === 0 to PASS. The grader seeing zero failures and saying "correct"
+// on a run that never executed is the worst failure in this system
+// (PITFALLS.md line 323). Both timeout branches are evaluated before the
+// compile-error branch, because mapping a timeout to
+// NOT-VERIFIED/compile-error is actively misleading.
+//
+// fork-timeout means surefire killed its own forked JVM: the primary
+// mechanism, which leaks nothing. maven-hung means the Node-level backstop
+// fired because `mvn` itself never got as far as owning a fork (dependency
+// resolution, a wedged JVM) — this carries a real, bounded orphan risk that
+// fork-timeout does not, so the two reasons must never be conflated.
+function decideVerdict({ exitCode, parsed, dumpPresent, mavenTimedOut }) {
+  if (!parsed.present) {
+    if (mavenTimedOut) return { verdict: 'TIMEOUT', reason: 'maven-hung' };
+    if (exitCode !== 0 && dumpPresent) return { verdict: 'TIMEOUT', reason: 'fork-timeout' };
+    if (exitCode !== 0) return { verdict: 'NOT-VERIFIED', reason: 'compile-error' };
+    return { verdict: 'NOT-VERIFIED', reason: 'no-report' };
+  }
+  if (parsed.tests === 0) return { verdict: 'NOT-VERIFIED', reason: 'zero-tests' };
+  if (parsed.failures > 0 || parsed.errors > 0) return { verdict: 'FAIL', reason: 'assertions-failed' };
+  return { verdict: 'PASS', reason: 'all-passed' };
+}
+
 // ─── test <slug> (CODE-04/05/06) ─────────────────────────────────────────────
 
 function cmdTest(args, raw) {
@@ -102,15 +159,26 @@ function cmdTest(args, raw) {
     fs.unlinkSync(derived.report);
   }
 
+  // Sweep stale surefire dumps before the run (T-08-01) - see sweepStaleDumps
+  // for why this is the single most important correctness detail here.
+  sweepStaleDumps(derived.report);
+
+  const timeoutSec = paths.testTimeoutSec();
+  // Node-level backstop: only ever fires when surefire never got far enough
+  // to own a fork. The 30-second margin must exceed Maven startup; measured
+  // startup overhead on a real run was about 2 seconds, so 30 is safe.
+  const execOpts = { timeout: (timeoutSec + 30) * 1000, killSignal: 'SIGKILL' };
+
   let result = runMaven([
     '-q', '-o', '-B', '-f', paths.pomPath(),
     '-Dtest=' + derived.class + 'Test',
     '-Dsurefire.failIfNoSpecifiedTests=false',
+    '-Dsurefire.timeout=' + timeoutSec,
     'test',
-  ]);
+  ], execOpts);
 
   let warmed = false;
-  const offlineFailure = result.exitCode !== 0 &&
+  const offlineFailure = result.exitCode !== 0 && !result.timedOut &&
     /Cannot access|was cached in the local repository|ResolutionException|offline mode/i.test(
       result.stdout + result.stderr
     );
@@ -119,8 +187,9 @@ function cmdTest(args, raw) {
       '-q', '-B', '-f', paths.pomPath(),
       '-Dtest=' + derived.class + 'Test',
       '-Dsurefire.failIfNoSpecifiedTests=false',
+      '-Dsurefire.timeout=' + timeoutSec,
       'test',
-    ]);
+    ], execOpts);
     warmed = true;
   }
 
@@ -134,30 +203,16 @@ function cmdTest(args, raw) {
 
   const parsed = parseSurefireReport(derived.report);
 
-  // Verdict mapping (CODE-06): there is no code path from tests === 0 to
-  // PASS. The grader seeing zero failures and saying "correct" on a run that
-  // never executed is the worst failure in this system (PITFALLS.md line
-  // 323). Evaluated strictly in this order.
-  let verdict;
-  let reason;
-  if (!parsed.present) {
-    if (result.exitCode !== 0) {
-      verdict = 'NOT-VERIFIED';
-      reason = 'compile-error';
-    } else {
-      verdict = 'NOT-VERIFIED';
-      reason = 'no-report';
-    }
-  } else if (parsed.tests === 0) {
-    verdict = 'NOT-VERIFIED';
-    reason = 'zero-tests';
-  } else if (parsed.failures > 0 || parsed.errors > 0) {
-    verdict = 'FAIL';
-    reason = 'assertions-failed';
-  } else {
-    verdict = 'PASS';
-    reason = 'all-passed';
-  }
+  // Because the sweep ran before this run, any dump found now is necessarily
+  // from this run - no mtime comparison needed.
+  const dumpPresent = hasDump(derived.report);
+
+  const { verdict, reason } = decideVerdict({
+    exitCode: result.exitCode,
+    parsed,
+    dumpPresent,
+    mavenTimedOut: result.timedOut,
+  });
 
   const out = {
     verdict,
@@ -171,6 +226,7 @@ function cmdTest(args, raw) {
     report: derived.report,
     log: logPath,
     exit_code: result.exitCode,
+    timed_out: result.timedOut === true,
     java_home: result.javaHome.javaHome,
     java_target: result.javaHome.target,
     java_resolved: result.javaHome.resolved,
@@ -185,4 +241,4 @@ function cmdTest(args, raw) {
   output(out, raw);
 }
 
-module.exports = { cmdTest, runMaven, parseSurefireReport, resolveJavaHome, VERDICTS };
+module.exports = { cmdTest, runMaven, parseSurefireReport, resolveJavaHome, decideVerdict, VERDICTS };
