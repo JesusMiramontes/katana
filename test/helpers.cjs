@@ -32,4 +32,46 @@ function readJson(rel) {
   return JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 }
 
-module.exports = { ROOT, katana, tempDataRepo, readJson };
+/**
+ * Materialize a fixture Claude Code transcript tree under a throwaway directory,
+ * for use as KATANA_CLAUDE_PROJECTS_DIR. Never touches ~/.claude/projects.
+ *
+ * `spec` is a plain object describing the tree:
+ * {
+ *   "<project-slug>": {
+ *     files: { "<session-id>.jsonl": "<raw file content, newline-joined>", ... },
+ *     subagents: {
+ *       "<session-id>": {
+ *         "agent-x.jsonl": "<raw content>",
+ *         "agent-x.meta.json": "<raw content>",
+ *         ...
+ *       }
+ *     }
+ *   }
+ * }
+ *
+ * Data-driven rather than hardcoded so each test can build its own tree shape
+ * without editing this helper.
+ */
+function tempClaudeProjects(spec) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'katana-claude-projects-'));
+  for (const [projectSlug, projectSpec] of Object.entries(spec)) {
+    const projectDir = path.join(root, projectSlug);
+    fs.mkdirSync(projectDir, { recursive: true });
+
+    for (const [fileName, content] of Object.entries(projectSpec.files || {})) {
+      fs.writeFileSync(path.join(projectDir, fileName), content);
+    }
+
+    for (const [sessionId, subagentFiles] of Object.entries(projectSpec.subagents || {})) {
+      const subagentsDir = path.join(projectDir, sessionId, 'subagents');
+      fs.mkdirSync(subagentsDir, { recursive: true });
+      for (const [fileName, content] of Object.entries(subagentFiles)) {
+        fs.writeFileSync(path.join(subagentsDir, fileName), content);
+      }
+    }
+  }
+  return root;
+}
+
+module.exports = { ROOT, katana, tempDataRepo, readJson, tempClaudeProjects };

@@ -8,6 +8,7 @@
  */
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { error, assertSlug } = require('./core.cjs');
 
@@ -134,6 +135,15 @@ function resolveDataRepo() {
   }
 
   return { ok: true, value, unconfigured, isDefault };
+}
+
+// Claude Code's own transcript tree. Read-only for Katana, and injectable so the
+// cost join can be tested against fixture transcripts instead of the user's real
+// history — same precedent as KATANA_DATA_REPO above.
+function claudeProjectsDir() {
+  const override = process.env.KATANA_CLAUDE_PROJECTS_DIR;
+  if (override) return override;
+  return path.join(os.homedir(), '.claude', 'projects');
 }
 
 function dataRepo() {
@@ -312,6 +322,7 @@ module.exports = {
   localConfigPath,
   resolveDataRepo,
   dataRepo,
+  claudeProjectsDir,
   stateDir,
   sessionDir,
   backupsDir,

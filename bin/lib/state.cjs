@@ -411,7 +411,15 @@ const IDLE_GAP_MINUTES = 15;
  * used elsewhere in this project), median_active_min is null and note is
  * exactly "insufficient evidence" instead of reporting a thin-data median.
  */
-function sessionStats(events) {
+/**
+ * Per-session active-minutes projection, factored out of sessionStats so cost.cjs
+ * can consume the exact same definition rather than a second one (D-13's "cost
+ * and time come from one definition" rule). Groups by the `session` envelope
+ * field, sorted by `seq` (never `ts`), with the same idle-gap exclusion
+ * (gap >= 0 && gap <= IDLE_GAP_MINUTES) as before — a negative or unparseable
+ * gap contributes 0, never NaN. Returns a Map<sessionId, number>.
+ */
+function sessionActiveMinutes(events) {
   const bySession = new Map();
   for (const e of events) {
     if (!e.session) continue;
@@ -419,9 +427,8 @@ function sessionStats(events) {
     bySession.get(e.session).push(e);
   }
 
-  const buckets = { quick: [], full: [], unclassified: [] };
-
-  for (const sessionEvents of bySession.values()) {
+  const result = new Map();
+  for (const [sessionId, sessionEvents] of bySession.entries()) {
     const sorted = sessionEvents.slice().sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
 
     let activeMinutes = 0;
@@ -432,6 +439,28 @@ function sessionStats(events) {
       const gap = (curTs - prevTs) / 60000;
       if (gap >= 0 && gap <= IDLE_GAP_MINUTES) activeMinutes += gap;
     }
+
+    result.set(sessionId, activeMinutes);
+  }
+  return result;
+}
+
+function sessionStats(events) {
+  const bySession = new Map();
+  for (const e of events) {
+    if (!e.session) continue;
+    if (!bySession.has(e.session)) bySession.set(e.session, []);
+    bySession.get(e.session).push(e);
+  }
+
+  const activeMinutesBySession = sessionActiveMinutes(events);
+
+  const buckets = { quick: [], full: [], unclassified: [] };
+
+  for (const [sessionId, sessionEvents] of bySession.entries()) {
+    const sorted = sessionEvents.slice().sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
+
+    const activeMinutes = activeMinutesBySession.get(sessionId) ?? 0;
 
     let quickFlag = null; // null = unclassified, true = quick, false = full
     for (const e of sorted) {
@@ -852,4 +881,7 @@ module.exports = {
   weightedRandomPick,
   // Exported individually for direct unit-testing, same precedent as foldProblemEvent above.
   sessionStats,
+  // Exported alongside sessionStats so cost.cjs's cost join can share one definition
+  // of active time rather than a second one (D-13).
+  sessionActiveMinutes,
 };
