@@ -86,12 +86,11 @@ node bin/katana-tools.cjs init session --ref "$ARGUMENTS"
 If the result begins with `@file:`, read it with a second Bash call:
 `node bin/katana-tools.cjs read-file <path>`.
 
-Note the `paths.data_repo` value from the result — **this is the single declared source of the
-data-repo path for the whole session**, and `S12_RECORD`'s commit depends on it. Keep it in your
-own working context; do **not** assign it to a shell variable, because shell state does not
-survive between Bash tool calls. `S12_RECORD` substitutes the concrete value into its `git -C`
-argument when it composes that call. Do not re-derive it, do not write it into any file in this
-repo, and do not read it from `.katana.local.json`.
+Note the `paths.data_repo` value from the result — it tells you where the user's work is landing,
+worth mentioning so they know where to look. Keep it in your own working context; shell state does
+not survive between Bash tool calls, so there is nowhere durable to put it even if you wanted to.
+`S12_RECORD` resolves the data repo itself and does not need this value. Do not re-derive it, do
+not write it into any file in this repo, and do not read it from `.katana.local.json`.
 
 If `resume.resume` is `true`, **say the pre-rendered `announce` sentence verbatim** and jump
 directly to the reported `state`, skipping every step whose token is already in `completed_steps`.
@@ -158,7 +157,7 @@ back with no record at all (never attempted) over one with a `best_outcome` — 
 pattern's `evidence` array for this check, since `state read --patterns` caps `evidence` at the
 3 most recent attempts and can make an already-solved problem look untouched. Falling back to the
 least-recently-touched if every candidate has been attempted. Set
-`$ARGUMENTS` (in your own working context, not a shell variable) to that slug's reference and
+`$ARGUMENTS` (in your own working context, never assigned via the shell) to that slug's reference and
 continue straight into `S1_SELECT` exactly as if the user had typed it — **do not append
 `problem_selected` here.** `S1_SELECT`'s own append below is where this lands, with
 `source: "recommended"` instead of `list`/`slug`/`pattern`/`title` (`ref: "state read --due"`).
@@ -919,10 +918,9 @@ node bin/katana-tools.cjs knowledge index
 ```
 
 This regenerates `dataRepo/knowledge/INDEX.md` from the note just promoted at `S9_LECTURE` (and
-every earlier note on disk); it has to run before the commit below so the commit's
-`git -C ... add practice knowledge state` picks up the regenerated file in the same commit —
-`knowledge` is already one of the three directories that command stages, so no change to the
-git add arguments themselves is needed.
+every earlier note on disk); it has to run before the commit below so `record commit` picks up
+the regenerated file in the same commit — `knowledge` is already one of the three directories
+that command stages, so no change to the commit step itself is needed.
 
 **Overwrite the note's frontmatter from the event log, not from whatever the lecturer wrote.**
 The lecturer composed `attempt`/`outcome`/`max_hint_depth`/`verdict` at `S9_LECTURE`, before this
@@ -954,30 +952,15 @@ node bin/katana-tools.cjs session archive
 
 Then **one commit in the data repo** containing the solution, the test, the note, and the state —
 including the just-created `state/sessions/<session>.json` and the just-removed
-`state/session/current.json`/`CONTINUE-HERE.md`.
-The data-repo path is the `paths.data_repo` value `init session` returned at `S0_INIT` — say that
-here explicitly, so it has exactly one named source and nothing guesses. **Substitute that
-concrete absolute path into the `git -C` argument when you compose the call**, the same idiom
-plan 01-04 uses for `git -C <path> init`:
+`state/session/current.json`/`CONTINUE-HERE.md`:
 
 ```bash
-git -C /abs/path/to/data-repo add practice knowledge state
+node bin/katana-tools.cjs record commit --message "practice(<slug>): <outcome>, hint depth <n>, <verdict>"
 ```
 
-```bash
-git -C /abs/path/to/data-repo commit -m "practice(<slug>): <outcome>, hint depth <n>, <verdict>"
-```
-
-The `/abs/path/to/data-repo` placeholder above stands for the concrete `paths.data_repo` value
-from `S0_INIT`. Two reasons it must be a composed literal and never a shell variable, stated here
-so a later editor does not "fix" it back: shell state does not survive between Bash tool calls, so
-a `DATA_REPO` assigned at `S0_INIT` is empty by `S12_RECORD` and `git -C "" add …` fails; and a
-`DATA_REPO=<path> git -C …` assignment prefix stops matching the `Bash(git -C:*)` grant, which
-re-breaks DUR-05. Substituting a concrete path as a command argument leaks nothing — D-10 forbids
-the path appearing in a **file committed to the public repo**, and a composed command is not a
-file. If the value was lost to a compaction, recover it with
-`node bin/katana-tools.cjs paths show` and read `data_repo`; never write a literal data-repo path
-into this workflow file and never read `.katana.local.json` from the workflow.
+`record commit` resolves the data repo itself and stages `practice`, `knowledge` and `state`; it
+takes no path argument. Check the result: `{ "committed": false, "reason": "nothing to commit" }`
+is a valid, non-error outcome (an unchanged session), while a non-zero exit is a real failure.
 
 If the pre-commit hook rejects the commit, show the hook's message and fix the content rather than
 bypassing it — the hook is PRES-03's enforcement, and a pasted statement that leaked into the note
@@ -1047,6 +1030,9 @@ Each line names its source.
 - Run `mvn` nowhere directly — only through `katana-tools test` (house rule 2).
 - Infer the session position from no conversation; run `session resume` and trust it, even after a
   compaction (house rule 3).
+- Do not run `git` against the data repo directly, even in this workflow — only through
+  `katana-tools record` (which resolves the data-repo path itself, so the path never has to be
+  composed into a command).
 - A session where the announced mode is `quiz` and the next thing that happens is a scaffold.
 - Giving the drill's answer at drill time.
 - Emitting a `hint_used` event from `S3Q_DRILL`.

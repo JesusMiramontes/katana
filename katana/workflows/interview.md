@@ -190,17 +190,14 @@ Switch to the user's normal language and give a short debrief, in this order:
 5. Only now, the pattern and the optimal approach in two or three sentences, and a pointer to
    `/katana-session <slug>` if they want the full lecture.
 
-Then commit in the data repo, using the concrete `data_repo` path from
-`node bin/katana-tools.cjs paths show` substituted into the command (never a shell variable,
-never written into a file):
+Then commit in the data repo:
 
 ```bash
-git -C /abs/path/to/data-repo add practice state
+node bin/katana-tools.cjs record commit --interview --message "interview(<slug>): <signal>, <verdict>"
 ```
 
-```bash
-git -C /abs/path/to/data-repo commit -m "interview(<slug>): <signal>, <verdict>"
-```
+`record commit` resolves the data repo itself; `--interview` restricts staging to `practice` and
+`state`. It takes no path argument.
 
 If the pre-commit hook rejects it, show its message and fix the content rather than bypassing it.
 End the workflow; do not start a tutoring session.

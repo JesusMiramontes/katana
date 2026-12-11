@@ -34,8 +34,7 @@ Bash tool's buffer), make a SEPARATE Bash call:
 node bin/katana-tools.cjs read-file /path/returned/after/the/@file:/prefix
 ```
 
-Never try to read the
-pointer any other way.
+Never try to read the pointer any other way.
 </canonical_invocation_rule>
 
 <process>
@@ -66,7 +65,8 @@ repo does not exist yet (D-09/D-10).
    - `header: "Data repo"` (11 characters)
    - options: `Use the default` (the sibling `<parent of the public repo
      (repoRoot)>/katana-practice`), `I will type a path`
-2. `mkdir -p <path>`, then `git -C <path> init`.
+2. Run `node bin/katana-tools.cjs record init` — the `katana-tools record` verb that creates
+   `<path>` if needed and runs `git init` inside it.
 3. Create the tree: `practice/`, `knowledge/problems/`,
    `state/session`, `state/sessions`, `state/backups`, `state/scratch`.
 4. Write `<path>/.gitignore` containing exactly:
@@ -137,5 +137,8 @@ rather than failing."
   `ensureStateTree()` (house rule 1).
 - Do not set `JAVA_HOME` globally and do not create a `toolchains.xml` (D-14)
   — `katana-tools` sets `JAVA_HOME` on the `mvn` child process only.
+- Do not run `git` against the data repo directly, even in this workflow — only through
+  `katana-tools record` (which resolves the data-repo path itself, so the path never has to be
+  composed into a command).
 - Never batch fixes; never fix something `env doctor` did not report.
 </anti_patterns>
