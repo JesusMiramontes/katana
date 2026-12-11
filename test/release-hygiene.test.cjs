@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const { execFileSync } = require('node:child_process');
 const { readJson, ROOT } = require('./helpers.cjs');
 
 // Normalises the ":*" suffix used in the committed settings file to the
@@ -323,5 +324,21 @@ test('.gitignore comments carry no internal decision ID', () => {
     [],
     `.gitignore contains an internal ID: ${JSON.stringify(findings)}. It is committed to the ` +
     `public repo like any other file — describe the reason for a rule in plain words.`
+  );
+});
+
+// .planning/ is gitignored (see the rule above) but a force-add (`git add -f`) can
+// re-track files under it anyway, as happened with five 07-*-SUMMARY.md files. A
+// gitignore rule alone doesn't stop that, so check the index directly.
+test('git tracks no file under .planning/', () => {
+  const tracked = execFileSync('git', ['ls-files', '.planning'], { cwd: ROOT, encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean);
+  assert.deepEqual(
+    tracked,
+    [],
+    `git is tracking file(s) under .planning/, which must stay gitignored-only: ` +
+    `${JSON.stringify(tracked)}. Likely cause: a force-add (git add -f) slipped a planning ` +
+    `artifact into the index. Run \`git rm -r --cached .planning\` and commit.`
   );
 });
