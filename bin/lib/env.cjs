@@ -287,8 +287,7 @@ function cmdEnvDoctor(raw) {
   let dataRepoValue = null;
   let dataRepoIsDefault = false;
   if (!dr.ok) {
-    const noConfig = /No data repo configured/i.test(dr.detail || '');
-    if (noConfig) {
+    if (dr.unconfigured) {
       findings.push(finding(
         'DATA_REPO_UNCONFIGURED', 'blocker',
         'No private data repo is configured',
