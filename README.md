@@ -114,7 +114,7 @@ no dependencies. State tests run against a throwaway data repo in the OS temp di
 node --test test/*.test.cjs
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for commit conventions and the permissions model.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for commit conventions and the permissions model — including why commit scopes in `git log` carry short planning IDs that resolve to planning artifacts kept out of this repository, and why that history is deliberately not rewritten.
 
 ## License
 
