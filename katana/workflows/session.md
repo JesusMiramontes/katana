@@ -797,6 +797,14 @@ pattern-textbook contribution as text**: one `### <problem title>` block of at m
 lines, plus at most one new `## Key takeaways` bullet. The agent must not create, touch or append to any file under `knowledge/patterns/` — the merge is mechanical and the orchestrator performs
 it (D-R02).
 
+**In quick mode (D-11), the persisted note keeps the full five-section contract — `What is? /
+Info / Key takeaways / TL;DR / ELI5` — so `validate-md --promote` below is unchanged and needs no
+edit; the shrink below is presentation-only.** Say this explicitly in the spawn prompt, because the
+obvious wrong reading of "shrink the lecture" is to omit a section. Instead, tell the lecturer to
+write each section at the **lower end** of its existing budget (shorter, not omitted), to keep Key
+takeaways at 3-6 bullets, to keep every section non-empty, and to set frontmatter `mode: quick` (a
+plain flat `key: value` line) on the note.
+
 **Supply the note's scratch path in the spawn prompt, spelled exactly:**
 
 ```
@@ -825,7 +833,11 @@ node bin/katana-tools.cjs validate-md --promote '<dataRepo>/state/scratch/note-<
 
 - `"promoted": true` — the note passed the five-section contract and is installed atomically.
   Report its path. **Use this path, not the scratch path, in the `lecture_written` payload's
-  `note_path`.**
+  `note_path`.** **In quick mode, show only `## TL;DR` and `## Key takeaways` in the chat** — read
+  them back from the promoted note and paste just those two sections; the other three (`What is?`,
+  `Info`, `ELI5`) are on disk for later reading and are not pasted into the conversation. In full
+  mode, keep the existing "report the merge outcome in one line only, never paste the textbook
+  block" discipline unchanged.
 - `"promoted": false` with exit 1 — the note violated the contract, so **nothing was written to
   the destination** and any previous note is intact. Relay the `findings` to the user verbatim
   (each carries a `code`, a `line` and a `detail`), hand them back to the lecturer with a request
@@ -893,9 +905,20 @@ event and double-count a recall signal.
 single time.** It is deliberately absent from the skill's `<execution_context>`, for the same
 instruction-decay reason `hint-ladder.md` is read at `S6_HINT`.
 
-**The shape (D-03):** **one** `AskUserQuestion` carrying up to 4 MCQs — the documented maximum —
-drawn from the kinds whose keys now exist: recall (`header: "Recall"`, 6 characters) keyed on a
-bullet from the note's `## Key takeaways` just written; complexity (`header: "Complexity"`, 10
+**In quick mode (D-12), skip the MCQ batch below entirely** — the `AskUserQuestion` paragraph does
+not run, and the step collapses to a single prose turn. **The surviving free-recall prose turn
+becomes the pattern-trigger question**, asked in exactly these words:
+
+*"What in this problem told you to use `<pattern>`, and what invariant does the loop maintain?"*
+
+— chosen because it tests transfer to unseen problems rather than recall of this problem's numbers;
+the complexity question is dropped here because complexity is already stated pre-review at
+`S7_VERIFY`. Judge it `pass` / `partial` / `fail` exactly as free recall is judged in full mode,
+then skip straight to the quick append below.
+
+**In full mode, the shape (D-03):** **one** `AskUserQuestion` carrying up to 4 MCQs — the documented
+maximum — drawn from the kinds whose keys now exist: recall (`header: "Recall"`, 6 characters) keyed
+on a bullet from the note's `## Key takeaways` just written; complexity (`header: "Complexity"`, 10
 characters) keyed on `record.optimal_time`; edge case (`header: "Edge case"`, 9 characters) keyed
 on one `record.required_edge_cases` entry. Question strings must be distinct within the batch,
 since the answers object is keyed by question text. Never author an `Other` option.
@@ -908,17 +931,29 @@ recognition rather than recall.
 Feedback is **immediate** here — unlike the drill, nothing is being withheld, because the lecture
 has already been given.
 
-The append and checkpoint:
+**The full-mode append and checkpoint:**
 
 ```bash
 node bin/katana-tools.cjs state append --type quiz_graded --problem <slug> --patterns <pattern> --json '{"entry":"post-lecture","kinds":["recall","complexity","edge-case","free-recall"],"asked":<n>,"correct":<n>,"free_recall":"pass|partial|fail","key_sources":["note:key-takeaways","catalog:optimal_time","catalog:required_edge_cases"]}'
 ```
 
+**The quick-mode append** — `asked`/`correct` are `0`, since zero MCQs were asked; `bin/lib/state.cjs`
+needs no change, since `recallPerformanceValue` already falls through to `free_recall` when
+`asked === 0`:
+
+```bash
+node bin/katana-tools.cjs state append --type quiz_graded --problem <slug> --patterns <pattern> --json '{"entry":"post-lecture","kinds":["free-recall"],"asked":0,"correct":0,"free_recall":"pass|partial|fail","key_sources":["note:key-takeaways"]}'
+```
+
+Then, in either mode:
+
 ```bash
 node bin/katana-tools.cjs session checkpoint --state S10_RECALL --completed recall_quizzed
 ```
 
-Report the outcome in one sentence with **no percentage** (`MAST-05`), and state that this is a
+Report the outcome in one sentence. **In full mode, no percentage** (`MAST-05`). **In quick mode,
+with zero MCQs there is no ratio to suppress — report only the free-recall judgement
+(`pass`/`partial`/`fail`), and never state it as `0/0`.** In both modes, state that this is a
 recall signal recorded separately from solve performance (`QUIZ-09`, `MAST-12`) — it does not
 change the `PASS`/`FAIL` already recorded.
 
