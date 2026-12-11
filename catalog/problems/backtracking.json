@@ -16,10 +16,10 @@
       "restatement": "Given an array of distinct positive integers and a target, return all unique combinations (any single candidate may be reused any number of times) that sum exactly to the target.",
       "signature": "List<List<Integer>> combinationSum(int[] candidates, int target)",
       "constraints": [
-        "1 <= candidates.length <= 30",
-        "2 <= candidates[i] <= 40",
+        "candidates length between 1 and 30",
+        "each candidate value between 2 and 40",
         "all candidates are distinct",
-        "1 <= target <= 40"
+        "target between 1 and 40"
       ],
       "optimal_time": "O(2^target) worst case, bounded by the branching backtracking search",
       "optimal_space": "O(target) recursion depth, plus the size of the output",
@@ -51,8 +51,8 @@
       "restatement": "Given a 2D grid of letters and a word, determine whether the word can be formed by a path of adjacent cells, using each cell at most once.",
       "signature": "boolean exist(char[][] board, String word)",
       "constraints": [
-        "1 <= board rows, cols <= 6",
-        "1 <= word.length <= 15",
+        "both board rows and cols between 1 and 6",
+        "word length between 1 and 15",
         "board and word consist of uppercase and lowercase English letters"
       ],
       "optimal_time": "O(rows * cols * 4^L), where L is the word length",

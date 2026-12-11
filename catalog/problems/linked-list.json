@@ -16,8 +16,8 @@
       "restatement": "Given the head of a singly linked list, reverse the list in place and return the new head.",
       "signature": "ListNode reverseList(ListNode head)",
       "constraints": [
-        "0 <= number of nodes <= 5000",
-        "-5000 <= Node.val <= 5000"
+        "number of nodes between 0 and 5,000",
+        "each node value between -5,000 and 5,000"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(1) iterative (O(n) call stack if done recursively)",
@@ -49,8 +49,8 @@
       "restatement": "Given the heads of two sorted linked lists, merge them into one sorted list by splicing their existing nodes together, and return the head.",
       "signature": "ListNode mergeTwoLists(ListNode list1, ListNode list2)",
       "constraints": [
-        "0 <= number of nodes in each list <= 50",
-        "-100 <= Node.val <= 100",
+        "number of nodes in each list between 0 and 50",
+        "each node value between -100 and 100",
         "both lists are sorted in non-decreasing order"
       ],
       "optimal_time": "O(n + m)",
@@ -83,8 +83,8 @@
       "restatement": "Given the head of a singly linked list, reorder its nodes in place into the pattern first, last, second, second-to-last, third, ... without changing the node values.",
       "signature": "void reorderList(ListNode head)",
       "constraints": [
-        "1 <= number of nodes <= 5 * 10^4",
-        "1 <= Node.val <= 1000"
+        "number of nodes between 1 and 50,000",
+        "each node value between 1 and 1,000"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(1)",
@@ -116,9 +116,9 @@
       "restatement": "Given the head of a linked list and an integer n, remove the nth node counted from the end of the list in a single pass and return the head.",
       "signature": "ListNode removeNthFromEnd(ListNode head, int n)",
       "constraints": [
-        "1 <= number of nodes <= 30",
-        "0 <= Node.val <= 100",
-        "1 <= n <= number of nodes"
+        "number of nodes between 1 and 30",
+        "each node value between 0 and 100",
+        "n between 1 and the number of nodes"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(1)",
@@ -150,8 +150,8 @@
       "restatement": "Given the head of a linked list, determine whether the list contains a cycle, i.e. some node can be reached again by repeatedly following next pointers.",
       "signature": "boolean hasCycle(ListNode head)",
       "constraints": [
-        "0 <= number of nodes <= 10^4",
-        "-10^5 <= Node.val <= 10^5"
+        "number of nodes between 0 and 10,000",
+        "each node value between -100,000 and 100,000"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(1)",
@@ -183,9 +183,9 @@
       "restatement": "Given an array of k sorted linked lists, merge them all into one sorted linked list and return its head.",
       "signature": "ListNode mergeKLists(ListNode[] lists)",
       "constraints": [
-        "0 <= k <= 10^4",
-        "0 <= number of nodes in each list <= 500",
-        "-10^4 <= Node.val <= 10^4"
+        "k between 0 and 10,000",
+        "number of nodes in each list between 0 and 500",
+        "each node value between -10,000 and 10,000"
       ],
       "optimal_time": "O(N log k) where N is the total number of nodes",
       "optimal_space": "O(k) for the heap",

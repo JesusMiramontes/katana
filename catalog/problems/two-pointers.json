@@ -16,7 +16,7 @@
       "restatement": "Given a string, determine whether it reads the same forwards and backwards once non-alphanumeric characters are removed and case is ignored.",
       "signature": "boolean isPalindrome(String s)",
       "constraints": [
-        "1 <= s.length <= 2 * 10^5",
+        "s length between 1 and 200,000",
         "s consists of printable ASCII characters"
       ],
       "optimal_time": "O(n)",
@@ -49,8 +49,8 @@
       "restatement": "Given an integer array, return all unique triplets of elements that sum to zero.",
       "signature": "List<List<Integer>> threeSum(int[] nums)",
       "constraints": [
-        "3 <= nums.length <= 3000",
-        "-10^5 <= nums[i] <= 10^5",
+        "array length between 3 and 3,000",
+        "each value between -100,000 and 100,000",
         "the output must not contain duplicate triplets"
       ],
       "optimal_time": "O(n^2)",
@@ -83,8 +83,8 @@
       "restatement": "Given the heights of vertical lines at each index, find two lines that together with the x-axis form the container holding the most water.",
       "signature": "int maxArea(int[] height)",
       "constraints": [
-        "2 <= height.length <= 10^5",
-        "0 <= height[i] <= 10^4"
+        "height length between 2 and 100,000",
+        "each height value between 0 and 10,000"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(1)",
