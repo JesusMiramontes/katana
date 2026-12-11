@@ -75,11 +75,12 @@ function cmdRecordCommit(args, raw) {
 
 function cmdRecordInit(args, raw) {
   // paths.resolveDataRepo() now returns the candidate path even on failure,
-  // so init needs the path even when the probe fails on exactly the one
-  // invariant ("is a git repository") it exists to fix — no second,
-  // independent re-resolution of the env var / local config here.
+  // so init needs the path even when the probe fails on exactly the two
+  // invariants ("does not exist" and "is not a git repository") the two
+  // lines below this guard exist to fix (mkdirSync, then git init) — no
+  // second, independent re-resolution of the env var / local config here.
   const probe = paths.resolveDataRepo();
-  if (!probe.ok && !/is not a git repository/.test(probe.detail || '')) {
+  if (!probe.ok && !/is not a git repository|does not exist or is not a directory/.test(probe.detail || '')) {
     error(probe.detail);
   }
 
