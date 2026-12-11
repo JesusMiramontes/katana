@@ -105,9 +105,14 @@ repo does not exist yet (D-09/D-10).
 Fires on `PRECOMMIT_HOOK_MISSING`.
 
 Copy `hooks/pre-commit` to `.git/hooks/pre-commit` in BOTH repos — the
-public repo and the data repo — and `chmod +x` both. Verify by comparing the
-sha256 of all three files (the committed source plus each installed copy).
-State both destination paths in the output.
+public repo and the data repo (on the default path, that destination is
+`.katana-data/.git/hooks/pre-commit`) — and `chmod +x` both. State that
+`.katana-data` is a real nested git repo that receives its own commits, so
+it needs the same guard. **Verify both installations by sha256 rather than
+trusting `env fix --id PRECOMMIT_HOOK_MISSING`**, which has historically
+installed only into the public repo and left a fresh data repo half
+protected: compare the sha256 of all three files (the committed source
+plus each installed copy). State both destination paths in the output.
 </step>
 
 <step name="offer_fixes">
@@ -143,6 +148,31 @@ After running the fix, tell the user that the new rules take effect in a
 clone also shows a one-time **workspace trust** dialog before any committed
 allow rule applies. That dialog is not a permission prompt, and D-12's
 zero-prompt acceptance run counts prompts from after it.
+
+**The migration offer** — fires when `findings` contains `DATA_REPO_NO_REMOTE`,
+i.e. the user is on the default in-repo dir with no remote. Explain in two
+sentences before asking: the practice history lives only in this clone, so
+`git clean -fdx` or deleting the clone erases it permanently; moving it to an
+external directory makes it independent of this clone and lets the user add
+a private remote. Then one `AskUserQuestion`, `header: "Migrate"`
+(7 characters), options `Not now` and `Move it outside this clone` —
+`Not now` is the default, since the in-repo dir is a perfectly good place to
+start and this is an upgrade, not a repair. On acceptance, ask for the target
+path, then run:
+
+```bash
+node bin/katana-tools.cjs record migrate <path>
+```
+
+State what the command does and does not do, so the user can consent: it
+refuses a target that exists and is non-empty, copies the directory
+**including its git history**, verifies the copy, rewrites
+`.katana.local.json` and writes the absolute per-user permission rules,
+renames the source to `.katana-data.migrated-<timestamp>` and **never
+deletes it**, and **prints** the `git remote add origin …` command without
+running it. Nothing is pushed and no remote is created. An existing external
+data repo is never migrated or re-pointed by this workflow — this offer only
+fires for the default in-repo dir.
 </step>
 
 <step name="warm_cache">
@@ -158,10 +188,32 @@ later session run is offline (`-o`).
 
 <step name="report">
 Print a final table of every finding from the first `env doctor` run and its
-final state (fixed / still open / requires-user). End with the exact
-sentence: "Setup never blocks a session. A remaining blocker means
-`katana-session` will degrade — it will tell you which step is unavailable
-rather than failing."
+final state (fixed / still open / requires-user).
+
+Narrate these four findings explicitly — none of them are fixable by
+`env fix`, so none joined the fixable list in `offer_fixes`, and each is
+narrated here with the exact command that fixes it:
+
+- `GIT_MISSING` (blocker) — git is not on PATH; state the install command
+  `env doctor` returned in the finding's `fix_hint`.
+- `GIT_IDENTITY_MISSING` (blocker) — name which of `user.name` / `user.email`
+  is missing and print the exact command: `git config --global user.name
+  "Your Name" && git config --global user.email "you@example.com"`. State
+  why this is a blocker and not a warning: without an identity, the last step
+  of every session fails with "Author identity unknown." Katana never writes
+  the user's global git config for them.
+- `CLAUDE_CODE_VERSION_OLD` (warning) — the documented minimum is **v2.1.196**;
+  when the `claude` CLI is not on PATH the doctor reports `unknown`, which is
+  not a failure (desktop-app users have no CLI to query).
+- `DATA_REPO_NO_REMOTE` (warning) — points at the migration offer above.
+
+**Setup never blocks a session, even though the two new blockers
+(`GIT_MISSING`, `GIT_IDENTITY_MISSING`) will flip `env doctor`'s `ok` field
+to `false` for a user missing either.** That severity is advice about what
+will fail later, not a gate that stops this workflow or the one the user
+runs next. End with the exact sentence: "Setup never blocks a session. A
+remaining blocker means `katana-session` will degrade — it will tell you
+which step is unavailable rather than failing."
 </step>
 
 </process>
