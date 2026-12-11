@@ -1,0 +1,24 @@
+{
+  "slug": "pair-sums-to-target-mutated-input",
+  "title": "Pair Sums To Target",
+  "difficulty": "easy",
+  "patterns": ["arrays-hashing"],
+  "lists": {},
+  "url": "https://example.invalid/katana-fixtures/pair-sums-to-target",
+  "restatement": "Given an integer array and a target value, return the indices of the two elements that add up to the target. Exactly one such pair exists, and no element may be reused. Contract: the input array must be unchanged when the method returns - the caller reuses it.",
+  "signature": "int[] solve(int[] nums, int target)",
+  "constraints": ["array length may be zero", "the caller reuses the input array after the call", "the input array must not be modified"],
+  "optimal_time": "O(n)",
+  "optimal_space": "O(n)",
+  "required_edge_cases": [
+    "the input array is unchanged after the call",
+    "no pair sums to the target",
+    "duplicate values in the array"
+  ],
+  "common_wrong_approaches": [
+    "writing a sentinel into the input array to mark entries consumed, which destroys the caller's data",
+    "using Integer.MIN_VALUE as an in-band sentinel in a field that can legitimately hold it"
+  ],
+  "curated_by": "fixture-authored",
+  "curated_at": "2026-10-09"
+}
