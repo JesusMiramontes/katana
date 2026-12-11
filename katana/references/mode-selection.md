@@ -44,6 +44,24 @@ The four modes are exactly `teach`, `quiz`, `attempt`, `reveal`.
    `{"mode":"<m>","evidence":"<the sentence you said>"}`. On a change append `mode_overridden`
    with `{"mode":"<new>","from":"<old>"}`.
 
+### Quick mode (D-10, ONB-03)
+
+- **The first-attempt veto is the overriding rule, checked first:** if **any** of the problem's
+  patterns has `obs_solve == 0` in `state read --patterns`, quick mode is **never proposed**, full
+  stop. This runs before, and overrides, both triggers below.
+- **(a)** **every one** of the problem's patterns has band `independent` or `durable`, regardless of
+  difficulty. Not "any one": a multi-pattern problem with one weak pattern must not be waved through
+  on the strength of the other. Evaluate with `Array.every` over the catalog record's `patterns`.
+- **(b)** the problem's `difficulty` is `easy` (**the catalog stores it lowercase — compare
+  case-insensitively**) *and* every one of its patterns has at least one prior finished attempt
+  (`obs_solve >= 1`, any outcome). Redundant with the veto, kept explicit as the Easy-specific half.
+- It stays a **proposal**: the existing one-word override (`teach`/`quiz`/`attempt`/`reveal`)
+  switches in or out of quick mode exactly as it switches session modes today.
+- Two notes a future reader needs: staleness decay is applied **before** banding, so a pattern
+  untouched for two months decays out of `independent` and quick mode correctly stops being
+  proposed; and `state read --patterns` returns `{}` when no mastery snapshot exists, which makes
+  every pattern read unseen and quick never get proposed — a fail-safe direction, not a bug to fix.
+
 ### Override recognition (D-22, MODE-03)
 
 Recognise an override from any phrasing containing one of the four mode words — "actually just

@@ -2,7 +2,7 @@
 name: katana-session
 description: "Run an adaptive DSA tutoring session on one Java problem: resolve it from the catalog, restate it with no hints, pick and announce the session mode, scaffold the Maven solution and an adversarial test, hint under an on-disk rung ceiling, run the test, grade it in a blind subagent, write the session note, and record every event. Resumes an in-progress problem automatically."
 when_to_use: "User asks to practise, drill, grind or work a DSA problem; names a list and index like blind75 #1; names a problem or pattern; pastes a LeetCode URL or a problem statement; or asks to continue where they left off."
-argument-hint: "[list #n | problem name or slug | pattern | URL | paste a statement | nothing to resume]"
+argument-hint: "[list #n | problem name or slug | pattern | URL | paste a statement | nothing to resume] [--quick]"
 disable-model-invocation: true
 allowed-tools:
   - Read

@@ -71,6 +71,16 @@ a plain-English "what's next" / "recommend something" / "give me something to pr
 An **empty** `$ARGUMENTS` with no in-progress session is no longer ambiguous — it means "recommend
 one" (`SESS-04`), not "ask what to work on."
 
+**`--quick` is a modifier, not a shape of its own.** It can accompany any other shape — `blind75 1
+--quick`, `two-sum --quick`, or bare `--quick` to resume in quick mode — and is stripped out before
+the rest of `$ARGUMENTS` is classified against the shapes above. **An explicit `--quick` is an
+immediate user request and skips `S3_MODE`'s auto-proposal entirely** — it does not run the quick
+trigger from `katana/references/mode-selection.md` at all. It still respects the first-attempt veto
+only as information, never as a block: if the user explicitly asks for quick mode on a pattern with
+zero prior finished attempts, say so in one sentence ("you've never finished a `two-pointers`
+problem before, but you asked for quick, so: quick mode anyway") and run quick regardless — the
+user's explicit request wins over the auto-proposal heuristic.
+
 **Echo the interpretation back in one line before doing anything else** — "Reading that as
 blind75 #1" or "Reading that as a pasted problem statement" — so a misparse costs one turn
 instead of ten.
@@ -94,7 +104,9 @@ not write it into any file in this repo, and do not read it from `.katana.local.
 
 If `resume.resume` is `true`, **say the pre-rendered `announce` sentence verbatim** and jump
 directly to the reported `state`, skipping every step whose token is already in `completed_steps`.
-Do not ask whether to resume.
+Do not ask whether to resume. **`session resume` reports `quick`; honour it rather than re-deriving
+the trigger** — a resumed session's quick-mode decision was already made and checkpointed at
+`S3_MODE`, and re-running the proposal here would ask a question the user already answered.
 
 If it is `false`, append `session_started` and then **checkpoint immediately** — the append and
 the checkpoint have to be adjacent, because a crash between them leaves no `current.json`, so the
@@ -258,27 +270,46 @@ sliding-window, so: teach, then you code" — then one `AskUserQuestion`, `heade
 characters), 2 to 4 options drawn from the four mode words. **Open with no menu**: the sentence
 states a decision first; the question confirms it, it does not ask "what would you like to do?"
 
-On confirmation, append `mode_selected`:
+**The quick-mode decision (D-10, ONB-03) — evaluated here, with no new CLI verb.** Reuse the two
+`state read` calls above and the `catalog query` record already loaded at `S1_SELECT`/`S2_PRESENT`
+for `difficulty`; add no third call. **If `$ARGUMENTS` carried an explicit `--quick`** (`parse_args`
+above), skip the trigger entirely and run quick because the user asked — say so in one sentence,
+honouring the first-attempt veto only as information per `parse_args`'s rule. **Otherwise**, follow
+`katana/references/mode-selection.md`'s `### Quick mode` trigger in order: the first-attempt veto
+first (`obs_solve == 0` on any pattern blocks the proposal outright), then trigger (a) — every
+pattern's band is `independent` or `durable` — then trigger (b) — `difficulty` is `easy`
+(case-insensitive) and every pattern has `obs_solve >= 1`. When the trigger fires, state the quick
+decision with its evidence in the **same** teacher's sentence before asking anything — e.g.
+"you're durable on two-pointers and this one's easy, so: quick mode — attempt, short lecture, one
+recall question" — and fold the quick confirmation into the **existing** `AskUserQuestion` rather
+than adding a second dialog (`header: "Quick"` (5 characters) only if a genuinely separate question
+is needed). When no trigger fires, say nothing about quick mode and proceed as today.
+
+On confirmation, append `mode_selected` — `quick` is always present, `true` only when quick mode
+was proposed/requested and accepted, `false` otherwise (never omitted, so `--session-stats` can
+classify the session rather than bucketing it `unclassified`):
 
 ```bash
-node bin/katana-tools.cjs state append --type mode_selected --problem <slug> --json '{"mode":"<m>","evidence":"<the sentence you said>"}'
+node bin/katana-tools.cjs state append --type mode_selected --problem <slug> --json '{"mode":"<m>","evidence":"<the sentence you said>","quick":true}'
 ```
 
-On a change, append `mode_overridden` instead:
+On a change, append `mode_overridden` instead, with the same always-present `quick` key:
 
 ```bash
-node bin/katana-tools.cjs state append --type mode_overridden --problem <slug> --json '{"mode":"<new>","from":"<old>"}'
+node bin/katana-tools.cjs state append --type mode_overridden --problem <slug> --json '{"mode":"<new>","from":"<old>","quick":false}'
 ```
 
-Checkpoint:
+Checkpoint, carrying the flag so quick mode survives a `/clear`:
 
 ```bash
-node bin/katana-tools.cjs session checkpoint --state S3_MODE --mode <m> --completed mode_selected
+node bin/katana-tools.cjs session checkpoint --state S3_MODE --mode <m> --quick <true|false> --completed mode_selected
 ```
 
 State here, once, that a mode word (`teach`/`quiz`/`attempt`/`reveal`) appearing in any later
 message — at any step, not only here — is an override and is handled wherever it appears, with the
-same `mode_overridden` append.
+same `mode_overridden` append. **A later override out of quick mode must append `mode_overridden`
+with `"quick": false` and re-checkpoint with `--quick false`**, in that same turn, so the event log
+and `current.json` cannot disagree about whether the session is running quick.
 
 Its exit transition: continue to `S3Q_DRILL`.
 </step>
