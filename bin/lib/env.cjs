@@ -108,9 +108,8 @@ function settingsLocalPath() {
 /**
  * The four rules this plan installs, given the realpath-resolved data repo.
  * `Edit(...)` (never `Write(...)`) covers Write, Edit and MultiEdit; `//`
- * anchors at the filesystem root; additionalDirectories is required because
- * blockReadsOutsideWorkingDirectories would otherwise hide the data repo
- * regardless of the Read rule.
+ * anchors at the filesystem root; additionalDirectories keeps reads of the
+ * data repo, which sits outside the working directory, from prompting.
  */
 function expectedSettingsRules(realDataRepo) {
   return {
@@ -351,8 +350,8 @@ function cmdEnvDoctor(raw) {
   // rule for the private data repo: its path is per-user and must never appear
   // in a committed file (house rule). /katana-setup writes those rules into the
   // gitignored .claude/settings.local.json instead. Without them every scratch
-  // spill and every generated differential test prompts, and
-  // blockReadsOutsideWorkingDirectories hides the data repo entirely.
+  // spill and every generated differential test prompts, and so does every
+  // read of the data repo, which sits outside the working directory.
   if (dataRepoValue) {
     const real = fs.realpathSync(dataRepoValue);
     const expected = expectedSettingsRules(real);

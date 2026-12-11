@@ -113,9 +113,8 @@ Before asking about `CLAUDE_SETTINGS_LOCAL_MISSING` specifically, explain to the
 - This writes four permission rules into `.claude/settings.local.json`, a
   **gitignored**, per-user file — it is never committed.
 - The rules let a session write pasted statements into `state/scratch/` and
-  the generated differential test under `practice/src/test/`, and keep the
-  data repo readable despite the committed
-  `blockReadsOutsideWorkingDirectories: true`.
+  the generated differential test under `practice/src/test/`, and add the
+  data repo to `additionalDirectories` so reading it does not prompt.
 - They carry the absolute path of the user's own private data repo, which is
   exactly why they cannot be committed.
 - `.claude/settings.local.json.example` in the repo shows the shape with a

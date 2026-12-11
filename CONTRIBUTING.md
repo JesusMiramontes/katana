@@ -40,9 +40,14 @@ Dropping `Bash(cat:*)` and `Bash(git -C:*)` from an earlier draft removed **zero
 command set and run unprompted regardless of any allow rule. The trim did not make the repo
 safer by itself — do not read it that way.
 
-The actual security boundary is the `deny` list (credential paths, `curl`, `wget`) plus
-`blockReadsOutsideWorkingDirectories: true`. Deny rules restrict, and they apply before
-workspace trust is granted — that is where the real protection lives.
+The actual security boundary is the `deny` list (credential paths, `.env` files, `curl`,
+`wget`). Deny rules restrict, and they apply before workspace trust is granted — that is where
+the real protection lives.
+
+`blockReadsOutsideWorkingDirectories` is deliberately **not** committed. With it on, Claude Code
+asks for every shell command its parser cannot statically analyze (`$( )`, `[[ ]]`), even inside
+allowed directories, and a per-user `false` in `.claude/settings.local.json` cannot override a
+committed `true`. A test in `test/release-hygiene.test.cjs` keeps it out.
 
 `.claude/settings.local.json` is per-user, gitignored, and written by `/katana-setup` with the
 absolute path of your private data repo. `.claude/settings.local.json.example` shows its shape.

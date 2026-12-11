@@ -78,12 +78,16 @@ test('deny list blocks credential paths and env files, but not WebFetch, git or 
   assert.ok(!catDenied, `settings.json deny must not block cat: ${catDenied}`);
 });
 
-test('blockReadsOutsideWorkingDirectories is enabled', () => {
+test('blockReadsOutsideWorkingDirectories is not committed', () => {
+  // With the read block on, Claude Code asks for every shell command its parser cannot
+  // statically analyze ($( ), [[ ]]), even inside allowed directories, and a per-user
+  // `false` in settings.local.json cannot override a committed `true`. The deny list is
+  // the security boundary; keep this key out of the committed file.
   const settings = readJson('.claude/settings.json');
   assert.equal(
     settings.permissions.blockReadsOutsideWorkingDirectories,
-    true,
-    'settings.json must set permissions.blockReadsOutsideWorkingDirectories to true'
+    undefined,
+    'settings.json must not set permissions.blockReadsOutsideWorkingDirectories'
   );
 });
 

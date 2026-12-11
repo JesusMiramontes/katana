@@ -15,7 +15,6 @@
       "Read(**/.env.*)",
       "Bash(curl:*)",
       "Bash(wget:*)"
-    ],
-    "blockReadsOutsideWorkingDirectories": true
+    ]
   }
 }
