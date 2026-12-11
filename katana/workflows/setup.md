@@ -99,8 +99,29 @@ For `JDK_TARGET_MISSING`: run
 it, re-run `env doctor`.
 
 For every other fixable finding (`DATA_REPO_TREE_MISSING`, `POM_MISSING`,
-`POM_RELEASE_MISMATCH`), ask, then run
+`POM_RELEASE_MISMATCH`, `CLAUDE_SETTINGS_LOCAL_MISSING`), ask, then run
 `node bin/katana-tools.cjs env fix --id <finding-id>`.
+
+Before asking about `CLAUDE_SETTINGS_LOCAL_MISSING` specifically, explain to the user:
+
+- This writes four permission rules into `.claude/settings.local.json`, a
+  **gitignored**, per-user file — it is never committed.
+- The rules let a session write pasted statements into `state/scratch/` and
+  the generated differential test under `practice/src/test/`, and keep the
+  data repo readable despite the committed
+  `blockReadsOutsideWorkingDirectories: true`.
+- They carry the absolute path of the user's own private data repo, which is
+  exactly why they cannot be committed.
+- `.claude/settings.local.json.example` in the repo shows the shape with a
+  placeholder path.
+- Any rules already in that file are preserved; running `/katana-setup`
+  again is safe and will not duplicate or discard them.
+
+After running the fix, tell the user that the new rules take effect in a
+**new** Claude Code session, and that the very first session in a fresh
+clone also shows a one-time **workspace trust** dialog before any committed
+allow rule applies. That dialog is not a permission prompt, and D-12's
+zero-prompt acceptance run counts prompts from after it.
 </step>
 
 <step name="warm_cache">
