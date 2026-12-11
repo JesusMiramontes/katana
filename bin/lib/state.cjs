@@ -365,13 +365,106 @@ function replayProblem(events, slug) {
   return acc;
 }
 
+const IDLE_GAP_MINUTES = 15;
+
+/**
+ * Active-time session-stats fold (D-13). A free function over the full events
+ * array, exported for direct unit-testing, same precedent as foldProblemEvent
+ * and replayProblem above.
+ *
+ * Why wall clock is unusable: a real session in the owner's own log spanned
+ * 7,921 wall-clock minutes because the terminal was left open for days. Active
+ * time instead sums only the gaps between consecutive events (sorted by `seq`,
+ * the deterministic per-session order — never `ts`) within a session, dropping
+ * any single gap over IDLE_GAP_MINUTES as idle. A negative or unparseable gap
+ * (unparseable `ts`, or events out of order) contributes 0 minutes and never
+ * NaN.
+ *
+ * Classification is last-writer-wins by `seq`: within a session, scan its
+ * `mode_selected`/`mode_overridden` events in `seq` order and take the last one
+ * that carries a `quick` key. `quick === true` -> bucket `quick`; `quick ===
+ * false` -> bucket `full`; no such event carries the key at all -> bucket
+ * `unclassified`. Historical fieldless sessions are deliberately NOT folded
+ * into `full` — they were never *chosen* as full, the field simply didn't
+ * exist yet.
+ *
+ * Median convention, pinned by test: sort each bucket's active minutes
+ * ascending; odd n takes the middle value, even n takes the mean of the two
+ * middle values; rounded to one decimal place. Below n = 3 (the evidence floor
+ * used elsewhere in this project), median_active_min is null and note is
+ * exactly "insufficient evidence" instead of reporting a thin-data median.
+ */
+function sessionStats(events) {
+  const bySession = new Map();
+  for (const e of events) {
+    if (!e.session) continue;
+    if (!bySession.has(e.session)) bySession.set(e.session, []);
+    bySession.get(e.session).push(e);
+  }
+
+  const buckets = { quick: [], full: [], unclassified: [] };
+
+  for (const sessionEvents of bySession.values()) {
+    const sorted = sessionEvents.slice().sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
+
+    let activeMinutes = 0;
+    for (let i = 1; i < sorted.length; i++) {
+      const prevTs = Date.parse(sorted[i - 1].ts);
+      const curTs = Date.parse(sorted[i].ts);
+      if (Number.isNaN(prevTs) || Number.isNaN(curTs)) continue;
+      const gap = (curTs - prevTs) / 60000;
+      if (gap >= 0 && gap <= IDLE_GAP_MINUTES) activeMinutes += gap;
+    }
+
+    let quickFlag = null; // null = unclassified, true = quick, false = full
+    for (const e of sorted) {
+      if (e.event !== 'mode_selected' && e.event !== 'mode_overridden') continue;
+      if (Object.prototype.hasOwnProperty.call(e, 'quick')) {
+        quickFlag = e.quick === true;
+      }
+    }
+
+    const bucketName = quickFlag === null ? 'unclassified' : (quickFlag ? 'quick' : 'full');
+    buckets[bucketName].push(activeMinutes);
+  }
+
+  function median(values) {
+    const sorted = values.slice().sort((a, b) => a - b);
+    const n = sorted.length;
+    if (n % 2 === 1) return sorted[(n - 1) / 2];
+    return (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+  }
+
+  function summarize(values) {
+    const n = values.length;
+    if (n < 3) {
+      return { n, median_active_min: null, note: 'insufficient evidence' };
+    }
+    return { n, median_active_min: Math.round(median(values) * 10) / 10, note: null };
+  }
+
+  return {
+    quick: summarize(buckets.quick),
+    full: summarize(buckets.full),
+    unclassified: summarize(buckets.unclassified),
+    idle_gap_minutes: IDLE_GAP_MINUTES,
+    limitation: 'Gaps longer than 15 minutes are excluded as idle, which also drops genuine long thinking.',
+  };
+}
+
 function cmdStateRead(args, raw) {
   const hasProblem = args.includes('--problem');
   const hasPatterns = args.includes('--patterns');
   const hasDue = args.includes('--due');
+  const hasSessionStats = args.includes('--session-stats');
 
-  if (!hasProblem && !hasPatterns && !hasDue) {
-    core.error('Usage: katana-tools state read --problem <slug> | --patterns | --due');
+  if (!hasProblem && !hasPatterns && !hasDue && !hasSessionStats) {
+    core.error('Usage: katana-tools state read --problem <slug> | --patterns | --due | --session-stats');
+  }
+
+  if (hasSessionStats) {
+    core.output(sessionStats(readEvents()), raw);
+    return;
   }
 
   if (hasDue) {
@@ -740,4 +833,6 @@ module.exports = {
   applyInterviewCap,
   selectionWeight,
   weightedRandomPick,
+  // Exported individually for direct unit-testing, same precedent as foldProblemEvent above.
+  sessionStats,
 };

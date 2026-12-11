@@ -210,3 +210,162 @@ test('a data repo that is not a git repo is refused', () => {
   assert.notEqual(r.code, 0);
   assert.match(r.stderr, /not a git repository/);
 });
+
+// ─── sessionStats (D-13, --session-stats) ──────────────────────────────────────
+
+const ev = (session, seq, event, minutes, extra = {}) => ({
+  v: 1, ts: new Date(Date.parse('2026-12-01T10:00:00.000Z') + minutes * 60000).toISOString(),
+  session, seq, event, ...extra,
+});
+
+test('sessionStats drops a single gap over 15 minutes as idle', () => {
+  const { sessionStats } = require('../bin/lib/state.cjs');
+  // Three identical-shape sessions (events at 0, 5, 40, 45 minutes), each with one
+  // deliberate 35-minute gap (5 -> 40) that must be excluded as idle. If the gap were
+  // NOT excluded, active minutes would be 45 for each; the median asserted below (10)
+  // proves it was dropped.
+  const makeSession = (sessionId) => [
+    ev(sessionId, 1, 'session_started', 0),
+    ev(sessionId, 2, 'mode_selected', 5, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev(sessionId, 3, 'test_run', 40),
+    ev(sessionId, 4, 'session_ended', 45),
+  ];
+  const events = [...makeSession('s-1'), ...makeSession('s-2'), ...makeSession('s-3')];
+  const stats = sessionStats(events);
+  assert.equal(stats.quick.n, 3, 'three quick sessions');
+  assert.equal(
+    stats.quick.median_active_min, 10,
+    'active minutes are 5 (0->5) + 5 (40->45) = 10; the 35-minute gap (5->40) is dropped, not 45'
+  );
+});
+
+test('sessionStats reports insufficient evidence below three sessions', () => {
+  const { sessionStats } = require('../bin/lib/state.cjs');
+  const events = [
+    ev('s-1', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-1', 2, 'session_ended', 10),
+    ev('s-2', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-2', 2, 'session_ended', 10),
+  ];
+  const stats = sessionStats(events);
+  assert.equal(stats.quick.n, 2, 'two quick sessions');
+  assert.equal(stats.quick.median_active_min, null, 'no median below the floor');
+  assert.equal(stats.quick.note, 'insufficient evidence', 'evidence-floor note');
+});
+
+test('sessionStats reports a median at three sessions', () => {
+  const { sessionStats } = require('../bin/lib/state.cjs');
+  // Each gap is kept to <= 15 minutes (the idle-exclusion boundary), so the sum of
+  // gaps within a session equals its intended active minutes exactly.
+  const events = [
+    ev('s-1', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-1', 2, 'session_ended', 10), // one 10-minute gap = 10 active minutes
+    ev('s-2', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-2', 2, 'test_run', 10),
+    ev('s-2', 3, 'session_ended', 20), // two 10-minute gaps = 20 active minutes
+    ev('s-3', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-3', 2, 'test_run', 15),
+    ev('s-3', 3, 'session_ended', 30), // two 15-minute gaps = 30 active minutes
+  ];
+  const stats = sessionStats(events);
+  assert.equal(stats.quick.n, 3, 'three quick sessions');
+  assert.equal(stats.quick.median_active_min, 20, 'odd-n median is the middle value');
+  assert.equal(stats.quick.note, null, 'no note once the floor is met');
+});
+
+test('sessionStats averages the two middle values at an even n', () => {
+  const { sessionStats } = require('../bin/lib/state.cjs');
+  // Same idle-safe gap construction as the odd-n test above, plus a fourth session.
+  const events = [
+    ev('s-1', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-1', 2, 'session_ended', 10), // 10 active minutes
+    ev('s-2', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-2', 2, 'test_run', 10),
+    ev('s-2', 3, 'session_ended', 20), // 20 active minutes
+    ev('s-3', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-3', 2, 'test_run', 15),
+    ev('s-3', 3, 'session_ended', 30), // 30 active minutes
+    ev('s-4', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-4', 2, 'test_run', 15),
+    ev('s-4', 3, 'test_run', 30),
+    ev('s-4', 4, 'session_ended', 40), // 15 + 15 + 10 = 40 active minutes
+  ];
+  const stats = sessionStats(events);
+  assert.equal(stats.quick.n, 4, 'four quick sessions');
+  assert.equal(stats.quick.median_active_min, 25, 'even-n median is the mean of the two middle values');
+});
+
+test('sessionStats classifies by the last quick-bearing mode event, and buckets fieldless sessions as unclassified', () => {
+  const { sessionStats } = require('../bin/lib/state.cjs');
+  const events = [
+    // s-1: quick
+    ev('s-1', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-1', 2, 'session_ended', 10),
+    // s-2: full
+    ev('s-2', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: false }),
+    ev('s-2', 2, 'session_ended', 10),
+    // s-3: no quick key at all on its mode_selected -> unclassified
+    ev('s-3', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x' }),
+    ev('s-3', 2, 'session_ended', 10),
+    // s-4: starts quick, overridden to non-quick at a higher seq -> full (last-writer-wins)
+    ev('s-4', 1, 'mode_selected', 0, { mode: 'attempt', evidence: 'x', quick: true }),
+    ev('s-4', 2, 'mode_overridden', 1, { mode: 'teach', from: 'attempt', quick: false }),
+    ev('s-4', 3, 'session_ended', 10),
+  ];
+  const stats = sessionStats(events);
+  assert.equal(stats.quick.n, 1, 'one quick session');
+  assert.equal(stats.full.n, 2, 'two full sessions (s-2 and the overridden-out s-4)');
+  assert.equal(stats.unclassified.n, 1, 'one unclassified session (no quick key at all)');
+});
+
+test('sessionStats on an empty log reports zero in every bucket', () => {
+  const { sessionStats } = require('../bin/lib/state.cjs');
+  const stats = sessionStats([]);
+  assert.equal(stats.quick.n, 0, 'empty log: quick n');
+  assert.equal(stats.full.n, 0, 'empty log: full n');
+  assert.equal(stats.unclassified.n, 0, 'empty log: unclassified n');
+  assert.equal(stats.quick.median_active_min, null, 'empty log: no quick median');
+  assert.equal(stats.quick.note, 'insufficient evidence', 'empty log: evidence-floor note');
+});
+
+test('the quick flag round-trips from session checkpoint through session resume', () => {
+  const dataRepo = tempDataRepo();
+  katana(['init', 'session', '--ref', 'two-sum'], { dataRepo });
+
+  const a = katana(['session', 'checkpoint', '--state', 'S3_MODE', '--problem', 'two-sum',
+    '--quick', 'true'], { dataRepo });
+  assert.equal(a.code, 0, `checkpoint --quick true exit code: ${a.stderr}`);
+  const resumeA = katana(['session', 'resume'], { dataRepo });
+  assert.equal(resumeA.json.quick, true, 'resume reports quick true after --quick true');
+
+  const b = katana(['session', 'checkpoint', '--quick', 'false'], { dataRepo });
+  assert.equal(b.code, 0, `checkpoint --quick false exit code: ${b.stderr}`);
+  const resumeB = katana(['session', 'resume'], { dataRepo });
+  assert.equal(resumeB.json.quick, false, 'resume reports quick false after --quick false');
+
+  const c = katana(['session', 'checkpoint', '--state', 'S4_SCAFFOLD'], { dataRepo });
+  assert.equal(c.code, 0, `checkpoint with no --quick exit code: ${c.stderr}`);
+  const resumeC = katana(['session', 'resume'], { dataRepo });
+  assert.equal(resumeC.json.quick, false, 'a checkpoint with no --quick flag leaves the value unchanged');
+});
+
+test('session checkpoint --quick rejects anything other than true or false', () => {
+  const dataRepo = tempDataRepo();
+  katana(['init', 'session', '--ref', 'two-sum'], { dataRepo });
+  const r = katana(['session', 'checkpoint', '--state', 'S3_MODE', '--problem', 'two-sum',
+    '--quick', 'maybe'], { dataRepo });
+  assert.notEqual(r.code, 0, 'exit code');
+  assert.match(r.stderr, /true or false/, 'stderr names the accepted values');
+});
+
+test('a quick field on mode_selected is appended verbatim, with no validator in the way', () => {
+  const dataRepo = tempDataRepo();
+  const a = katana(['state', 'append', '--type', 'mode_selected', '--problem', 'two-sum',
+    '--json', '{"mode":"attempt","evidence":"x","quick":true}'], { dataRepo });
+  assert.equal(a.code, 0, `append exit code: ${a.stderr}`);
+
+  const r = katana(['state', 'read', '--session-stats'], { dataRepo });
+  assert.equal(r.code, 0, `read --session-stats exit code: ${r.stderr}`);
+  assert.equal(r.json.quick.n, 1, 'the appended session lands in the quick bucket');
+  assert.equal(r.json.unclassified.n, 0, 'unclassified');
+});
