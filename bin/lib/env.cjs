@@ -171,6 +171,7 @@ function cmdEnvDoctor(raw) {
   // ── data repo wiring (D-08/D-09/D-10) ──
   const dr = tryDataRepo();
   let dataRepoValue = null;
+  let dataRepoIsDefault = false;
   if (!dr.ok) {
     const noConfig = /No data repo configured/i.test(dr.detail || '');
     if (noConfig) {
@@ -194,6 +195,7 @@ function cmdEnvDoctor(raw) {
     }
   } else {
     dataRepoValue = dr.value;
+    dataRepoIsDefault = !!dr.isDefault;
     const treeDirs = [
       path.join(dataRepoValue, 'practice'),
       path.join(dataRepoValue, 'knowledge', 'problems'),
@@ -306,7 +308,14 @@ function cmdEnvDoctor(raw) {
   // gitignored .claude/settings.local.json instead. Without them every scratch
   // spill and every generated differential test prompts, and so does every
   // read of the data repo, which sits outside the working directory.
-  if (dataRepoValue) {
+  //
+  // Gated on NOT the in-repo default (ONB-01/D-02): on the default path the
+  // rules are already committed as two relative Edit(/...) rules in
+  // .claude/settings.json, so there is nothing for a per-user file to add --
+  // an unconditional finding here would nag forever and offer a fix that
+  // writes absolute rules nobody on the default path needs. The external or
+  // migrated path keeps this behavior unchanged.
+  if (dataRepoValue && !dataRepoIsDefault) {
     const real = fs.realpathSync(dataRepoValue);
     const expected = expectedSettingsRules(real);
     const settingsLocal = readJson(settingsLocalPath(), null);
