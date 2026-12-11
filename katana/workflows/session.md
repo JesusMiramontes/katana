@@ -71,6 +71,16 @@ a plain-English "what's next" / "recommend something" / "give me something to pr
 An **empty** `$ARGUMENTS` with no in-progress session is no longer ambiguous — it means "recommend
 one" (`SESS-04`), not "ask what to work on."
 
+**`--quick` is a modifier, not a shape of its own.** It can accompany any other shape — `blind75 1
+--quick`, `two-sum --quick`, or bare `--quick` to resume in quick mode — and is stripped out before
+the rest of `$ARGUMENTS` is classified against the shapes above. **An explicit `--quick` is an
+immediate user request and skips `S3_MODE`'s auto-proposal entirely** — it does not run the quick
+trigger from `katana/references/mode-selection.md` at all. It still respects the first-attempt veto
+only as information, never as a block: if the user explicitly asks for quick mode on a pattern with
+zero prior finished attempts, say so in one sentence ("you've never finished a `two-pointers`
+problem before, but you asked for quick, so: quick mode anyway") and run quick regardless — the
+user's explicit request wins over the auto-proposal heuristic.
+
 **Echo the interpretation back in one line before doing anything else** — "Reading that as
 blind75 #1" or "Reading that as a pasted problem statement" — so a misparse costs one turn
 instead of ten.
@@ -94,7 +104,9 @@ not write it into any file in this repo, and do not read it from `.katana.local.
 
 If `resume.resume` is `true`, **say the pre-rendered `announce` sentence verbatim** and jump
 directly to the reported `state`, skipping every step whose token is already in `completed_steps`.
-Do not ask whether to resume.
+Do not ask whether to resume. **`session resume` reports `quick`; honour it rather than re-deriving
+the trigger** — a resumed session's quick-mode decision was already made and checkpointed at
+`S3_MODE`, and re-running the proposal here would ask a question the user already answered.
 
 If it is `false`, append `session_started` and then **checkpoint immediately** — the append and
 the checkpoint have to be adjacent, because a crash between them leaves no `current.json`, so the
@@ -258,27 +270,46 @@ sliding-window, so: teach, then you code" — then one `AskUserQuestion`, `heade
 characters), 2 to 4 options drawn from the four mode words. **Open with no menu**: the sentence
 states a decision first; the question confirms it, it does not ask "what would you like to do?"
 
-On confirmation, append `mode_selected`:
+**The quick-mode decision (D-10, ONB-03) — evaluated here, with no new CLI verb.** Reuse the two
+`state read` calls above and the `catalog query` record already loaded at `S1_SELECT`/`S2_PRESENT`
+for `difficulty`; add no third call. **If `$ARGUMENTS` carried an explicit `--quick`** (`parse_args`
+above), skip the trigger entirely and run quick because the user asked — say so in one sentence,
+honouring the first-attempt veto only as information per `parse_args`'s rule. **Otherwise**, follow
+`katana/references/mode-selection.md`'s `### Quick mode` trigger in order: the first-attempt veto
+first (`obs_solve == 0` on any pattern blocks the proposal outright), then trigger (a) — every
+pattern's band is `independent` or `durable` — then trigger (b) — `difficulty` is `easy`
+(case-insensitive) and every pattern has `obs_solve >= 1`. When the trigger fires, state the quick
+decision with its evidence in the **same** teacher's sentence before asking anything — e.g.
+"you're durable on two-pointers and this one's easy, so: quick mode — attempt, short lecture, one
+recall question" — and fold the quick confirmation into the **existing** `AskUserQuestion` rather
+than adding a second dialog (`header: "Quick"` (5 characters) only if a genuinely separate question
+is needed). When no trigger fires, say nothing about quick mode and proceed as today.
+
+On confirmation, append `mode_selected` — `quick` is always present, `true` only when quick mode
+was proposed/requested and accepted, `false` otherwise (never omitted, so `--session-stats` can
+classify the session rather than bucketing it `unclassified`):
 
 ```bash
-node bin/katana-tools.cjs state append --type mode_selected --problem <slug> --json '{"mode":"<m>","evidence":"<the sentence you said>"}'
+node bin/katana-tools.cjs state append --type mode_selected --problem <slug> --json '{"mode":"<m>","evidence":"<the sentence you said>","quick":true}'
 ```
 
-On a change, append `mode_overridden` instead:
+On a change, append `mode_overridden` instead, with the same always-present `quick` key:
 
 ```bash
-node bin/katana-tools.cjs state append --type mode_overridden --problem <slug> --json '{"mode":"<new>","from":"<old>"}'
+node bin/katana-tools.cjs state append --type mode_overridden --problem <slug> --json '{"mode":"<new>","from":"<old>","quick":false}'
 ```
 
-Checkpoint:
+Checkpoint, carrying the flag so quick mode survives a `/clear`:
 
 ```bash
-node bin/katana-tools.cjs session checkpoint --state S3_MODE --mode <m> --completed mode_selected
+node bin/katana-tools.cjs session checkpoint --state S3_MODE --mode <m> --quick <true|false> --completed mode_selected
 ```
 
 State here, once, that a mode word (`teach`/`quiz`/`attempt`/`reveal`) appearing in any later
 message — at any step, not only here — is an override and is handled wherever it appears, with the
-same `mode_overridden` append.
+same `mode_overridden` append. **A later override out of quick mode must append `mode_overridden`
+with `"quick": false` and re-checkpoint with `--quick false`**, in that same turn, so the event log
+and `current.json` cannot disagree about whether the session is running quick.
 
 Its exit transition: continue to `S3Q_DRILL`.
 </step>
@@ -766,6 +797,14 @@ pattern-textbook contribution as text**: one `### <problem title>` block of at m
 lines, plus at most one new `## Key takeaways` bullet. The agent must not create, touch or append to any file under `knowledge/patterns/` — the merge is mechanical and the orchestrator performs
 it (D-R02).
 
+**In quick mode (D-11), the persisted note keeps the full five-section contract — `What is? /
+Info / Key takeaways / TL;DR / ELI5` — so `validate-md --promote` below is unchanged and needs no
+edit; the shrink below is presentation-only.** Say this explicitly in the spawn prompt, because the
+obvious wrong reading of "shrink the lecture" is to omit a section. Instead, tell the lecturer to
+write each section at the **lower end** of its existing budget (shorter, not omitted), to keep Key
+takeaways at 3-6 bullets, to keep every section non-empty, and to set frontmatter `mode: quick` (a
+plain flat `key: value` line) on the note.
+
 **Supply the note's scratch path in the spawn prompt, spelled exactly:**
 
 ```
@@ -794,7 +833,11 @@ node bin/katana-tools.cjs validate-md --promote '<dataRepo>/state/scratch/note-<
 
 - `"promoted": true` — the note passed the five-section contract and is installed atomically.
   Report its path. **Use this path, not the scratch path, in the `lecture_written` payload's
-  `note_path`.**
+  `note_path`.** **In quick mode, show only `## TL;DR` and `## Key takeaways` in the chat** — read
+  them back from the promoted note and paste just those two sections; the other three (`What is?`,
+  `Info`, `ELI5`) are on disk for later reading and are not pasted into the conversation. In full
+  mode, keep the existing "report the merge outcome in one line only, never paste the textbook
+  block" discipline unchanged.
 - `"promoted": false` with exit 1 — the note violated the contract, so **nothing was written to
   the destination** and any previous note is intact. Relay the `findings` to the user verbatim
   (each carries a `code`, a `line` and a `detail`), hand them back to the lecturer with a request
@@ -862,9 +905,20 @@ event and double-count a recall signal.
 single time.** It is deliberately absent from the skill's `<execution_context>`, for the same
 instruction-decay reason `hint-ladder.md` is read at `S6_HINT`.
 
-**The shape (D-03):** **one** `AskUserQuestion` carrying up to 4 MCQs — the documented maximum —
-drawn from the kinds whose keys now exist: recall (`header: "Recall"`, 6 characters) keyed on a
-bullet from the note's `## Key takeaways` just written; complexity (`header: "Complexity"`, 10
+**In quick mode (D-12), skip the MCQ batch below entirely** — the `AskUserQuestion` paragraph does
+not run, and the step collapses to a single prose turn. **The surviving free-recall prose turn
+becomes the pattern-trigger question**, asked in exactly these words:
+
+*"What in this problem told you to use `<pattern>`, and what invariant does the loop maintain?"*
+
+— chosen because it tests transfer to unseen problems rather than recall of this problem's numbers;
+the complexity question is dropped here because complexity is already stated pre-review at
+`S7_VERIFY`. Judge it `pass` / `partial` / `fail` exactly as free recall is judged in full mode,
+then skip straight to the quick append below.
+
+**In full mode, the shape (D-03):** **one** `AskUserQuestion` carrying up to 4 MCQs — the documented
+maximum — drawn from the kinds whose keys now exist: recall (`header: "Recall"`, 6 characters) keyed
+on a bullet from the note's `## Key takeaways` just written; complexity (`header: "Complexity"`, 10
 characters) keyed on `record.optimal_time`; edge case (`header: "Edge case"`, 9 characters) keyed
 on one `record.required_edge_cases` entry. Question strings must be distinct within the batch,
 since the answers object is keyed by question text. Never author an `Other` option.
@@ -877,17 +931,29 @@ recognition rather than recall.
 Feedback is **immediate** here — unlike the drill, nothing is being withheld, because the lecture
 has already been given.
 
-The append and checkpoint:
+**The full-mode append and checkpoint:**
 
 ```bash
 node bin/katana-tools.cjs state append --type quiz_graded --problem <slug> --patterns <pattern> --json '{"entry":"post-lecture","kinds":["recall","complexity","edge-case","free-recall"],"asked":<n>,"correct":<n>,"free_recall":"pass|partial|fail","key_sources":["note:key-takeaways","catalog:optimal_time","catalog:required_edge_cases"]}'
 ```
 
+**The quick-mode append** — `asked`/`correct` are `0`, since zero MCQs were asked; `bin/lib/state.cjs`
+needs no change, since `recallPerformanceValue` already falls through to `free_recall` when
+`asked === 0`:
+
+```bash
+node bin/katana-tools.cjs state append --type quiz_graded --problem <slug> --patterns <pattern> --json '{"entry":"post-lecture","kinds":["free-recall"],"asked":0,"correct":0,"free_recall":"pass|partial|fail","key_sources":["note:key-takeaways"]}'
+```
+
+Then, in either mode:
+
 ```bash
 node bin/katana-tools.cjs session checkpoint --state S10_RECALL --completed recall_quizzed
 ```
 
-Report the outcome in one sentence with **no percentage** (`MAST-05`), and state that this is a
+Report the outcome in one sentence. **In full mode, no percentage** (`MAST-05`). **In quick mode,
+with zero MCQs there is no ratio to suppress — report only the free-recall judgement
+(`pass`/`partial`/`fail`), and never state it as `0/0`.** In both modes, state that this is a
 recall signal recorded separately from solve performance (`QUIZ-09`, `MAST-12`) — it does not
 change the `PASS`/`FAIL` already recorded.
 

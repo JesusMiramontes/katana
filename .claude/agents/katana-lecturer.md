@@ -96,6 +96,22 @@ orchestrator validates before anything is installed.
    restatement of the note - the orchestrator copies the fenced blocks out exactly.
 </procedure>
 
+<quick_mode_variant>
+The orchestrator tells you in the spawn prompt when this session ran in quick mode. When it does,
+three rules apply, stated here in your own voice rather than restated from the workflow:
+
+- **All five sections are still present** - `What is?`, `Info`, `Key takeaways`, `TL;DR`, `ELI5`.
+  The note you write is validated by `validate-md`, exactly as in full mode, and an omitted section
+  fails the promote and writes nothing to disk. "Quick" describes how much you write per section,
+  never which sections exist.
+- **Each section goes at the low end of its existing budget** - shorter, not thinner in substance.
+  Two mechanical floors still apply exactly as in full mode: `## Key takeaways` keeps 3-6 bullets,
+  and every section has at least one non-blank line. There is no third floor beyond these two.
+- **Frontmatter gains one plain line: `mode: quick`.** Write it as a flat `key: value` line, not
+  nested and not a list - `parseFlatFrontmatter` matches only `/^(\w+):\s*(.*)$/`, so anything else
+  silently fails to parse.
+</quick_mode_variant>
+
 <quality_bar>
 The lecture is short but complete.
 

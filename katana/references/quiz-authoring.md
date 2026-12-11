@@ -32,13 +32,11 @@ across a long session while requirement-phrased rules held at 100% (`hint-ladder
    note section (`QUIZ-07`), and the field name goes into the `key_sources` array of the
    `quiz_graded` payload. If you cannot name the field, ask a different question.
 2. **Make every distractor a named misconception traceable to a catalog field.**
-   `common_wrong_approaches` for approach and complexity; a sibling entry of `required_edge_cases`
-   for edge-case; for recall, default to a takeaway from a *different* pattern's textbook (a
-   plausible-but-wrong-pattern misconception) — fall back to the note's own other bullets only
-   when no other pattern has a textbook yet, and in that fallback case ask about the *named
-   sub-topic* the key bullet covers rather than "the core takeaway" generically, so the same-note
-   distractor is wrong for being off-topic, not merely secondary. If three such distractors cannot
-   be found, ask fewer questions rather than inventing filler.
+   `common_wrong_approaches` for approach and complexity; a sibling `required_edge_cases` entry for
+   edge-case; for recall, default to a different pattern's textbook takeaway (plausible but wrong
+   pattern), falling back to the note's own other bullets keyed to the *named sub-topic* — never
+   "the core takeaway" generically — only when no other pattern has a textbook yet. If three
+   distractors cannot be found, ask fewer questions rather than inventing filler.
 3. **Shape every MCQ to the limits** (`QUIZ-08`): 1 to 4 questions per `AskUserQuestion` call, 2 to
    4 options per question, `header` at most 12 characters, question strings distinct within a
    batch. The `Other` row is added by the UI, so an `Other` option is never authored — see
@@ -58,18 +56,28 @@ node bin/katana-tools.cjs state append --type quiz_graded --problem <slug> --pat
    `entry` is `discrimination` | `post-lecture` | `prove-recall`. For `/katana-quiz` with no
    specific problem, omit `--problem` and pass `--patterns` only.
 
-   **State the consequence of each flag explicitly, because the flags decide which aggregates ever
-   see the event.** `bin/lib/state.cjs` omits a key entirely when its flag is absent, and the two
-   folds select independently: the per-problem fold on `e.problem` and the per-pattern fold on
-   `e.patterns`. So:
+   **Each flag decides which aggregate sees the event** — `bin/lib/state.cjs` omits an absent flag
+   entirely, and the per-problem fold (`e.problem`) and per-pattern fold (`e.patterns`) select
+   independently. So:
 
    | append shape | reaches |
    |---|---|
    | `--problem <slug> --patterns <pattern>` (`discrimination`, `post-lecture`) | both the per-problem fold (`state read --problem <slug>`) and the per-pattern fold — omitting `--problem` here leaves `quiz_attempts` / `last_free_recall` invisible to that problem forever |
    | `--patterns <pattern>` only, no `--problem` (`prove-recall`) | the per-pattern fold only, **by design** — there is no problem to attribute it to, and inventing one would credit recall work to a problem the user did not touch |
 
-   An event appended without `--problem` for a problem-scoped quiz is invisible to
-   `state read --problem <slug>`.
+   An event appended without `--problem` for a problem-scoped quiz is invisible to `state read
+   --problem <slug>`.
+
+### Quick mode (D-12)
+
+In quick mode `S10_RECALL` asks **zero MCQs** — the shaping limits above govern the full-mode batch
+only. The recall quiz collapses to the single pattern-trigger question, asked in exactly these
+words: *"What in this problem told you to use `<pattern>`, and what invariant does the loop
+maintain?"* — chosen to test transfer to an unseen problem rather than recall of this problem's
+numbers; the complexity question is dropped because `S7_VERIFY` already states complexity
+pre-review. Judge it `pass` / `partial` / `fail`, exactly as full-mode free recall is judged, and
+record it with `{"kinds":["free-recall"],"asked":0,"correct":0}` — no MCQs asked, no ratio to
+suppress.
 
 ### The three entry points
 

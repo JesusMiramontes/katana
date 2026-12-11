@@ -55,6 +55,12 @@ Read the per-pattern mastery projection:
 node bin/katana-tools.cjs state read --patterns
 ```
 
+Read the quick-vs-full session-time comparison (D-13):
+
+```bash
+node bin/katana-tools.cjs state read --session-stats
+```
+
 Then resolve the data repo path for the later write:
 
 ```bash
@@ -87,9 +93,30 @@ separately from the solve band (`MAST-12`) — never averaged, never shown as on
 **No percentage anywhere** — `quiz_accuracy` or any ratio field is internal only, never printed
 (`MAST-05`).
 
+**Render the `--session-stats` result as 2-3 lines, not a markdown table**, appended inside `## Info`
+after the per-pattern narrative lines: `knowledge/progress.md` is `progress-report` class with a
+`## Info` budget of 40 non-blank lines, and `P4_PROMOTE`'s `validate-md --promote` writes **nothing**
+on a budget failure, so a table is a real risk, not a style preference. Render it like:
+
+`Session time (active, idle gaps over 15 minutes excluded) — quick: n=0, insufficient evidence ·
+full: n=0, insufficient evidence · unclassified: n=9, median 18.2 min`
+
+Three constraints govern the rendering:
+
+1. **Report `"insufficient evidence"` verbatim** when a bucket's `note` field says so (below n=3
+   there is no median to quote). Never substitute a single session's number, never average across
+   modes to fill the gap, and never drop the `n`.
+2. **Carry the `limitation` field** in one clause: excluding gaps over 15 minutes also drops genuine
+   long thinking, so the number is a floor on attention, not a stopwatch.
+3. **Frame it as a side-by-side comparison against the full-mode baseline, not a lone number** —
+   full sessions already measure a real median on active time, so a bare "under 20 minutes" claim
+   for quick mode would be true without quick mode doing anything; the full bucket's own median (or
+   its own `"insufficient evidence"`) must appear next to quick's.
+
 Render the whole thing under the five-section contract (`What is?`, `Info`, `Key takeaways`,
-`TL;DR`, `ELI5`), with the per-pattern narrative lines inside `## Info` and `## Key takeaways`
-naming the one or two patterns most in need of attention (lowest band, or longest untouched).
+`TL;DR`, `ELI5`), with the per-pattern narrative lines plus the session-time comparison inside
+`## Info` and `## Key takeaways` naming the one or two patterns most in need of attention (lowest
+band, or longest untouched).
 </step>
 
 <step name="P4_PROMOTE">
