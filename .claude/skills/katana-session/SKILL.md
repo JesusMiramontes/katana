@@ -11,8 +11,6 @@ allowed-tools:
   - Glob
   - Grep
   - Bash
-  - Task
-  - TodoWrite
   - AskUserQuestion
 ---
 

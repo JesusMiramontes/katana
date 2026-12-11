@@ -57,7 +57,7 @@ problem reference never arrives typed, so it is classified here, once, before an
 
 - **empty or a next-problem request** — resume if one is in progress, otherwise ask `state read
   --due` for one (`SESS-04`)
-- **list and number** — `blind75 #1`, `blind75 1`, `grind75#12`
+- **list and number** — `blind75 #1`, `blind75 1`, `blind75#12`
 - **slug** — `two-sum`, `valid-anagram`
 - **problem name** — `Two Sum`, `Longest Substring Without Repeating Characters`
 - **pattern** — `sliding window`, `arrays-hashing`

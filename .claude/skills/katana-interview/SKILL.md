@@ -9,7 +9,6 @@ allowed-tools:
   - Write
   - Edit
   - Bash
-  - Task
   - AskUserQuestion
 ---
 
