@@ -16,7 +16,7 @@
       "restatement": "Given a staircase with n steps, where each move climbs either 1 or 2 steps, count the number of distinct ways to reach the top.",
       "signature": "int climbStairs(int n)",
       "constraints": [
-        "1 <= n <= 45"
+        "n between 1 and 45"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(1)",
@@ -48,8 +48,8 @@
       "restatement": "Given the amount of money stashed in each house along a street, find the maximum total that can be robbed without robbing two directly adjacent houses.",
       "signature": "int rob(int[] nums)",
       "constraints": [
-        "1 <= nums.length <= 100",
-        "0 <= nums[i] <= 400"
+        "array length between 1 and 100",
+        "each value between 0 and 400"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(1)",
@@ -81,8 +81,8 @@
       "restatement": "Given house values arranged in a circle (the first and last houses are adjacent), find the maximum total that can be robbed without robbing two adjacent houses.",
       "signature": "int rob(int[] nums)",
       "constraints": [
-        "1 <= nums.length <= 100",
-        "0 <= nums[i] <= 1000"
+        "array length between 1 and 100",
+        "each value between 0 and 1000"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(1)",
@@ -114,7 +114,7 @@
       "restatement": "Given a string, find the longest contiguous substring that is a palindrome.",
       "signature": "String longestPalindrome(String s)",
       "constraints": [
-        "1 <= s.length <= 1000",
+        "string length between 1 and 1000",
         "s consists of digits and English letters"
       ],
       "optimal_time": "O(n) via Manacher's algorithm",
@@ -148,7 +148,7 @@
       "restatement": "Given a string, count how many of its substrings are palindromes, counting different positions of the same text as separate substrings.",
       "signature": "int countSubstrings(String s)",
       "constraints": [
-        "1 <= s.length <= 1000",
+        "string length between 1 and 1000",
         "s consists of lowercase English letters"
       ],
       "optimal_time": "O(n) via Manacher's algorithm",
@@ -182,7 +182,7 @@
       "restatement": "Given a digit string where 'A'-'Z' map to '1'-'26', count the number of ways it can be decoded back into letters.",
       "signature": "int numDecodings(String s)",
       "constraints": [
-        "1 <= s.length <= 100",
+        "string length between 1 and 100",
         "s consists of digits and may contain leading zero"
       ],
       "optimal_time": "O(n)",
@@ -215,9 +215,9 @@
       "restatement": "Given coin denominations and a target amount, find the minimum number of coins needed to make that amount, or report that it cannot be made.",
       "signature": "int coinChange(int[] coins, int amount)",
       "constraints": [
-        "1 <= coins.length <= 12",
-        "1 <= coins[i] <= 2^31 - 1",
-        "0 <= amount <= 10^4"
+        "array length between 1 and 12",
+        "each coin value between 1 and Integer.MAX_VALUE (2147483647)",
+        "amount between 0 and 10,000"
       ],
       "optimal_time": "O(amount * coins.length)",
       "optimal_space": "O(amount)",
@@ -249,8 +249,8 @@
       "restatement": "Given an integer array, find the contiguous subarray with the largest product and return that product.",
       "signature": "int maxProduct(int[] nums)",
       "constraints": [
-        "1 <= nums.length <= 2 * 10^4",
-        "-10 <= nums[i] <= 10"
+        "array length between 1 and 20,000",
+        "each value between -10 and 10"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(1)",
@@ -282,9 +282,9 @@
       "restatement": "Given a string and a dictionary of words, determine whether the string can be segmented into a sequence of one or more dictionary words.",
       "signature": "boolean wordBreak(String s, List<String> wordDict)",
       "constraints": [
-        "1 <= s.length <= 300",
-        "1 <= wordDict.length <= 1000",
-        "1 <= wordDict[i].length <= 20",
+        "string length between 1 and 300",
+        "word dictionary length between 1 and 1000",
+        "each dictionary word has length between 1 and 20",
         "s and wordDict[i] consist of lowercase English letters"
       ],
       "optimal_time": "O(n * L) where L is the longest dictionary word length, checking only candidate substrings up to length L at each position (or walking a trie of the dictionary)",
@@ -318,8 +318,8 @@
       "restatement": "Given an integer array, find the length of the longest strictly increasing subsequence (elements need not be contiguous, but must keep their original relative order).",
       "signature": "int lengthOfLIS(int[] nums)",
       "constraints": [
-        "1 <= nums.length <= 2500",
-        "-10^4 <= nums[i] <= 10^4"
+        "array length between 1 and 2500",
+        "each value between -10,000 and 10,000"
       ],
       "optimal_time": "O(n log n) via patience sorting / binary search (O(n^2) with plain DP)",
       "optimal_space": "O(n)",
@@ -351,7 +351,7 @@
       "restatement": "Given the dimensions of a grid, count the number of distinct paths from the top-left corner to the bottom-right corner, moving only right or down at each step.",
       "signature": "int uniquePaths(int m, int n)",
       "constraints": [
-        "1 <= m, n <= 100"
+        "both m and n between 1 and 100"
       ],
       "optimal_time": "O(min(m, n)) via the closed-form binomial coefficient C(m+n-2, m-1)",
       "optimal_space": "O(1)",
@@ -383,7 +383,7 @@
       "restatement": "Given two strings, find the length of their longest common subsequence — characters that appear in both strings in the same relative order, not necessarily contiguous.",
       "signature": "int longestCommonSubsequence(String text1, String text2)",
       "constraints": [
-        "1 <= text1.length, text2.length <= 1000",
+        "both strings have length between 1 and 1000",
         "text1 and text2 consist of lowercase English letters"
       ],
       "optimal_time": "O(n * m)",
