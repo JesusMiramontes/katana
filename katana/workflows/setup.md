@@ -61,37 +61,58 @@ Then list every finding from `findings[]` with its id, severity, and title.
 Fires only when `findings` contains `DATA_REPO_UNCONFIGURED` — the private
 repo does not exist yet (D-09/D-10).
 
-1. Ask the user for the absolute path with one `AskUserQuestion`:
-   - `header: "Data repo"` (11 characters)
-   - options: `Use the default` (the sibling `<parent of the public repo
-     (repoRoot)>/katana-practice`), `I will type a path`
-2. Run `node bin/katana-tools.cjs record init` — the `katana-tools record` verb that creates
-   `<path>` if needed and runs `git init` inside it.
-3. Create the tree: `practice/`, `knowledge/problems/`,
+1. **One `AskUserQuestion`, `header: "Data dir"` (8 characters)**, two options:
+   - `Use ./.katana-data` — the default, inside this clone, gitignored, its
+     own nested git repo. Describe it in one line as "your practice files
+     and history stay local to this clone". This is the recommended option;
+     present it first.
+   - `I will type a path` — an external directory, for anyone who wants the
+     private repo now.
+2. **Write `<publicRepo>/.katana.local.json` first, and only when the user
+   chose an external path.** On the default path **write nothing** — the
+   resolver falls back to `<repoRoot>/.katana-data` with no config file at
+   all, which is the point of the default. On the external path write
+   `{"data_repo": "<absolute path>", "java_target": "25"}` and state that the
+   file is gitignored. **This is the ordering fix:** the config write now
+   precedes anything that reads it — `record init` (next step) resolves the
+   data-dir path from this file when an external path was chosen, so writing
+   the file first is what makes step 3 able to succeed at all.
+3. `node bin/katana-tools.cjs record init` — creates the directory if needed
+   and `git init`s it. State that the nested `.git` is required: without it,
+   a later `record commit` would walk up and stage practice files into the
+   public repo.
+4. Create the tree: `practice/`, `knowledge/problems/`,
    `state/session`, `state/sessions`, `state/backups`, `state/scratch`.
-4. Write `<path>/.gitignore` containing exactly:
+5. Write `<path>/.gitignore` containing exactly:
    ```
    practice/target/
    state/scratch/**
    state/.lock
    ```
-5. Write `<path>/README.md`: one paragraph stating this is the private half
+6. Write `<path>/README.md`: one paragraph stating this is the private half
    of Katana, holding the user's own solutions, notes, and practice history —
    and that it is NOT the tool. Do not write the public repo's path into it.
-6. Write `<publicRepo>/.katana.local.json` with
-   `{"data_repo": "<path>", "java_target": "25"}`. This file is gitignored
-   (plan 01-01).
 7. Re-run `node bin/katana-tools.cjs env doctor` and confirm
    `DATA_REPO_UNCONFIGURED` and `DATA_REPO_INVALID` are both gone.
+8. **On the default path, state in one sentence that no `.claude/settings.local.json`
+   is needed** — the two scoped `Edit(...)`
+   rules for `.katana-data` are committed in `.claude/settings.json`, so the
+   first session runs with no per-user permission write. On an external
+   path, the existing absolute-rule flow in `offer_fixes` applies unchanged.
 </step>
 
 <step name="install_hooks">
 Fires on `PRECOMMIT_HOOK_MISSING`.
 
 Copy `hooks/pre-commit` to `.git/hooks/pre-commit` in BOTH repos — the
-public repo and the data repo — and `chmod +x` both. Verify by comparing the
-sha256 of all three files (the committed source plus each installed copy).
-State both destination paths in the output.
+public repo and the data repo (on the default path, that destination is
+`.katana-data/.git/hooks/pre-commit`) — and `chmod +x` both. State that
+`.katana-data` is a real nested git repo that receives its own commits, so
+it needs the same guard. **Verify both installations by sha256 rather than
+trusting `env fix --id PRECOMMIT_HOOK_MISSING`**, which has historically
+installed only into the public repo and left a fresh data repo half
+protected: compare the sha256 of all three files (the committed source
+plus each installed copy). State both destination paths in the output.
 </step>
 
 <step name="offer_fixes">
@@ -127,6 +148,31 @@ After running the fix, tell the user that the new rules take effect in a
 clone also shows a one-time **workspace trust** dialog before any committed
 allow rule applies. That dialog is not a permission prompt, and D-12's
 zero-prompt acceptance run counts prompts from after it.
+
+**The migration offer** — fires when `findings` contains `DATA_REPO_NO_REMOTE`,
+i.e. the user is on the default in-repo dir with no remote. Explain in two
+sentences before asking: the practice history lives only in this clone, so
+`git clean -fdx` or deleting the clone erases it permanently; moving it to an
+external directory makes it independent of this clone and lets the user add
+a private remote. Then one `AskUserQuestion`, `header: "Migrate"`
+(7 characters), options `Not now` and `Move it outside this clone` —
+`Not now` is the default, since the in-repo dir is a perfectly good place to
+start and this is an upgrade, not a repair. On acceptance, ask for the target
+path, then run:
+
+```bash
+node bin/katana-tools.cjs record migrate <path>
+```
+
+State what the command does and does not do, so the user can consent: it
+refuses a target that exists and is non-empty, copies the directory
+**including its git history**, verifies the copy, rewrites
+`.katana.local.json` and writes the absolute per-user permission rules,
+renames the source to `.katana-data.migrated-<timestamp>` and **never
+deletes it**, and **prints** the `git remote add origin …` command without
+running it. Nothing is pushed and no remote is created. An existing external
+data repo is never migrated or re-pointed by this workflow — this offer only
+fires for the default in-repo dir.
 </step>
 
 <step name="warm_cache">
@@ -142,10 +188,32 @@ later session run is offline (`-o`).
 
 <step name="report">
 Print a final table of every finding from the first `env doctor` run and its
-final state (fixed / still open / requires-user). End with the exact
-sentence: "Setup never blocks a session. A remaining blocker means
-`katana-session` will degrade — it will tell you which step is unavailable
-rather than failing."
+final state (fixed / still open / requires-user).
+
+Narrate these four findings explicitly — none of them are fixable by
+`env fix`, so none joined the fixable list in `offer_fixes`, and each is
+narrated here with the exact command that fixes it:
+
+- `GIT_MISSING` (blocker) — git is not on PATH; state the install command
+  `env doctor` returned in the finding's `fix_hint`.
+- `GIT_IDENTITY_MISSING` (blocker) — name which of `user.name` / `user.email`
+  is missing and print the exact command: `git config --global user.name
+  "Your Name" && git config --global user.email "you@example.com"`. State
+  why this is a blocker and not a warning: without an identity, the last step
+  of every session fails with "Author identity unknown." Katana never writes
+  the user's global git config for them.
+- `CLAUDE_CODE_VERSION_OLD` (warning) — the documented minimum is **v2.1.196**;
+  when the `claude` CLI is not on PATH the doctor reports `unknown`, which is
+  not a failure (desktop-app users have no CLI to query).
+- `DATA_REPO_NO_REMOTE` (warning) — points at the migration offer above.
+
+**Setup never blocks a session, even though the two new blockers
+(`GIT_MISSING`, `GIT_IDENTITY_MISSING`) will flip `env doctor`'s `ok` field
+to `false` for a user missing either.** That severity is advice about what
+will fail later, not a gate that stops this workflow or the one the user
+runs next. End with the exact sentence: "Setup never blocks a session. A
+remaining blocker means `katana-session` will degrade — it will tell you
+which step is unavailable rather than failing."
 </step>
 
 </process>
