@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const { readJson, ROOT } = require('./helpers.cjs');
 
 // Normalises the ":*" suffix used in the committed settings file to the
@@ -191,4 +192,81 @@ test('intervals.json pins the three strict start < end records as explicit prose
     3,
     `expected exactly 3 constraint strings in intervals.json containing "strictly less than" (non-overlapping-intervals, meeting-rooms, meeting-rooms-ii), found ${strictCount} — the strict start < end ordering may have been paraphrased away, which would let the differential-test generator emit invalid intervals`
   );
+});
+
+// T-06-18 / T-06-20: public-facing prose must not carry an internal requirement or
+// decision ID, and must not reference a file that lives only in the gitignored
+// planning tree. The scan is a function over a list of absolute paths — not three
+// inlined readFileSync calls — specifically so the self-test below can run it over a
+// throwaway fixture instead of a tracked file. See CONTRIBUTING.md's commit
+// conventions section for the one place short planning IDs are deliberately kept and
+// explained.
+const PUBLIC_PROSE = ['README.md', 'CONTRIBUTING.md', 'docs/DESIGN.md'];
+const INTERNAL_ID = /\b(SESS|CAT|PRES|MODE|HINT|CODE|GRADE|LECT|QUIZ|MAST|DUR|INT|SET|BACK|ANKI|REL|SHOW|ONB|EVAL|DOG|WR)-[0-9]{2}\b|\bD-[0-9]{1,2}\b|\bT-[0-9]{2}(-[0-9]{2})?\b/;
+const DANGLING_REF = /PITFALLS\.md|RESEARCH\.md|\b[0-9]{2}-[0-9]{2}-PLAN\.md\b/;
+
+function scanProse(absPaths, pattern) {
+  const findings = [];
+  for (const abs of absPaths) {
+    const hit = fs.readFileSync(abs, 'utf8').match(pattern);
+    if (hit) findings.push({ file: abs, token: hit[0] });
+  }
+  return findings;
+}
+
+test('public-facing prose carries no internal requirement or decision ID', () => {
+  const findings = scanProse(PUBLIC_PROSE.map((rel) => path.join(ROOT, rel)), INTERNAL_ID);
+  assert.deepEqual(
+    findings,
+    [],
+    `Public-facing prose contains an internal ID: ${JSON.stringify(findings)}. Describe ` +
+    `behaviour in plain words — these codes resolve only to planning artifacts that are not ` +
+    `in this repository. See CONTRIBUTING.md's commit conventions section for the one place ` +
+    `short planning IDs are deliberately kept and explained.`
+  );
+});
+
+test('the prose-ID scan covered README.md, CONTRIBUTING.md and docs/DESIGN.md, each non-trivial', () => {
+  for (const rel of PUBLIC_PROSE) {
+    const abs = path.join(ROOT, rel);
+    assert.ok(fs.existsSync(abs), `${rel} is missing — the internal-ID scan would pass vacuously`);
+    const size = fs.readFileSync(abs, 'utf8').length;
+    assert.ok(
+      size > 2000,
+      `${rel} is only ${size} chars — a shrinking or emptied file would make the internal-ID ` +
+      `scan pass vacuously without actually having scanned real prose`
+    );
+  }
+});
+
+test('public-facing prose references no file that lives only in the gitignored planning tree', () => {
+  const findings = scanProse(PUBLIC_PROSE.map((rel) => path.join(ROOT, rel)), DANGLING_REF);
+  assert.deepEqual(
+    findings,
+    [],
+    `Public-facing prose cites a planning-tree-only file a reader cannot open: ` +
+    `${JSON.stringify(findings)}. CONTRIBUTING.md's deliberate ".planning/ is gitignored" ` +
+    `mentions are allowed — this scan looks only for the specific dangling filenames ` +
+    `(PITFALLS.md, RESEARCH.md, NN-NN-PLAN.md), not for the string ".planning/" itself.`
+  );
+});
+
+test('the prose guard actually fires on a planted ID, over a temp fixture only', () => {
+  // T-06-33: this self-test must never write to, append to, or restore a git-tracked
+  // file. README.md is owned by other plans in adjacent waves with no branch
+  // isolation; a restore-from-copy here would silently clobber concurrent work. A
+  // mkdtempSync fixture proves the guard can fail with zero blast radius.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'katana-hygiene-'));
+  try {
+    const dirty = path.join(dir, 'dirty.md');
+    const clean = path.join(dir, 'clean.md');
+    fs.writeFileSync(dirty, 'A line mentioning D-99 and PITFALLS.md.\n');
+    fs.writeFileSync(clean, 'A line mentioning neither.\n');
+    assert.equal(scanProse([dirty], INTERNAL_ID).length, 1, 'guard missed a planted internal ID');
+    assert.equal(scanProse([dirty], DANGLING_REF).length, 1, 'guard missed a planted dangling reference');
+    assert.deepEqual(scanProse([clean], INTERNAL_ID), [], 'guard false-positived on clean prose');
+    assert.deepEqual(scanProse([clean], DANGLING_REF), [], 'guard false-positived on clean prose');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
