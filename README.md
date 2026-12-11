@@ -34,6 +34,105 @@ flowchart LR
 | blind reviewer | coach doesn't grade itself | [`.claude/agents/katana-code-reviewer.md`](.claude/agents/katana-code-reviewer.md) |
 | event log | history survives compaction | [the event log section of the design doc](docs/DESIGN.md#event-log) |
 
+## Demo
+
+One real session, recorded live and excerpted below rather than as a GIF: the owner picks up
+Two Sum, asks for a hint twice in a row before writing anything, gets the test runner's verdict
+instead of the model's say-so, and a blind reviewer checks the solution without having seen any
+of the hint exchange.
+
+**The problem is restated from the catalog, not pasted from LeetCode:**
+
+```
+Two Sum (easy) - blind75 #1
+Given an integer array and a target value, return the indices of the two elements that add up
+to the target. Exactly one such pair exists, and a single element may not be used twice.
+
+Signature you are implementing:
+int[] twoSum(int[] nums, int target)
+
+Constraints:
+- array length between 2 and 10,000
+- each value between -1e9 and 1e9
+- exactly one valid answer exists
+Exact original wording: https://leetcode.com/problems/two-sum/
+```
+
+**The hint ladder opens on the weakest rung, not the answer:**
+
+```
+Rung 1 — a leading question that redirects attention and names nothing.
+You haven't started writing yet. So: for each number in the array, what information about the
+numbers you've already passed would tell you instantly whether the current number completes a
+valid pair?
+```
+
+**The hint gate refuses the repeated ask — this is the behaviour none of the comparable tools
+have:**
+
+```
+Gate says no — no evidence of an attempt yet (the solution file hasn't changed since the rung
+was granted, and no test has run). I'll relay that as coaching rather than argue with it: you'll
+need to actually write something into TwoSum.java (even a partial attempt) or run the test once,
+and then ask again — that's what lets the rung advance. This is your second hint-ask with no
+visible progress — one more and I'll advance anyway, since stonewalling isn't teaching either.
+Try sketching even a rough attempt first.
+```
+
+**The verdict comes from the test runner, not the model — a first attempt genuinely fails, and
+the later pass is the runner's result, not a claim:**
+
+```
+Mechanical result, before any assessment:
+Verdict: FAIL — 6 tests, 1 failure, 0 errors, 0 skipped
+First failure: edge_4_the_answer_uses_the_last_element — array contents differ at index [0],
+expected 2 but was 0
+
+So the implementation runs now (no more UnsupportedOperationException), but it's returning the
+wrong indices on at least one case — specifically the one where the valid pair is the last
+element paired with something earlier.
+
+[... the test data itself turns out to be flawed; it is fixed, not the solution ...]
+
+Test result: PASS — 6 tests, 0 failures, 0 errors, 0 skipped. The user's earlier hint-rung-2
+request is now moot since the code (brute force) actually passes — the test bug was the real
+issue, not their code.
+```
+
+**Blind review arrives without seeing the hint transcript — it re-derives the complexity
+independently and checks it against the catalog:**
+
+```
+Now spawning the blind code reviewer with paths only.
+
+The code reviewer is running in the background — it'll compare your solution against the
+catalog record and test result blind to our conversation. I'll report its verdict once it
+finishes.
+
+The review's back — PASS, all 6 tests passing, inputs traced first as required.
+Complexity: the reviewer independently derived O(n²) time, O(1) space — same as what I sealed
+at S7_VERIFY (no disagreement to flag here).
+
+Dimension lines:
+- Correctness: 5 — all 6 tests pass, every required edge case covered, no defect to cite.
+- Complexity: 4 — dominating operation correctly named (TwoSum.java:14-16), but the class is
+  one worse than the catalog's optimal O(n) — this is the catalog's own listed
+  common_wrong_approaches entry (nested loops, correct but not optimal).
+- Idiomatic Java: 4 — one citation: return null; at TwoSum.java:21 for the unreachable
+  no-pair-found branch isn't idiomatic; a real implementation would throw something like
+  IllegalArgumentException instead. Doesn't affect correctness since the problem guarantees
+  exactly one answer exists.
+```
+
+**The recall quiz is graded against what was actually said, not what the owner hoped for:**
+
+```
+Already handled that — moving to the lecture step. First, settling the drill from earlier: the
+correct answer was Arrays & Hashing (you answered Two Pointers, which was incorrect) — this is
+the pattern that solves Two Sum optimally via the single-pass hash map we just discussed, not
+two pointers (which loses index info once you sort).
+```
+
 ## Compared with
 
 | tool | what it is | runs your tests for the verdict | hint limit enforced outside the conversation | persists practice history | languages / lists |
