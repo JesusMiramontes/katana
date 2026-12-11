@@ -3,7 +3,7 @@
 The output contract for `state/session/CONTINUE-HERE.md`, the human/LLM-readable resume
 brief rendered atomically on every `session checkpoint`. Copied from GSD's
 `templates/continue-here.md` with the Katana field mapping: `phase`→`problem`,
-`task`→`state`, plus `hint_ceiling`, `mode`, `completed_steps`.
+`task`→`state`, plus `hint_ceiling`, `mode`, `quick`, `completed_steps`.
 
 Frontmatter block of the rendered file:
 
@@ -12,6 +12,7 @@ Frontmatter block of the rendered file:
 problem: two-sum
 state: S7_VERIFY
 mode: attempt
+quick: false
 hint_ceiling: 2
 completed_steps: [problem_selected, mode_selected, scaffolded, test_run]
 session: s-20261008-1904

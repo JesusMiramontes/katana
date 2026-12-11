@@ -93,6 +93,7 @@ function renderContinueHere(cur) {
     `problem: ${cur.problem || ''}`,
     `state: ${cur.state || ''}`,
     `mode: ${cur.mode || ''}`,
+    `quick: ${cur.quick === true}`,
     `hint_ceiling: ${cur.hint_ceiling}`,
     `completed_steps: [${(cur.completed_steps || []).join(', ')}]`,
     `session: ${cur.session}`,
@@ -106,7 +107,7 @@ function renderContinueHere(cur) {
 
   const body = [
     '<current_state>',
-    `Problem ${cur.problem} is at ${cur.state}, mode ${cur.mode || '(unset)'}, hint ceiling rung ${cur.hint_ceiling}.`,
+    `Problem ${cur.problem} is at ${cur.state}, mode ${cur.mode || '(unset)'}${cur.quick === true ? ' (quick)' : ''}, hint ceiling rung ${cur.hint_ceiling}.`,
     '</current_state>',
     '',
     '<completed_work>',
@@ -142,8 +143,8 @@ function renderContinueHere(cur) {
 // ─── session checkpoint ─────────────────────────────────────────────────────────
 
 function cmdSessionCheckpoint(args, raw) {
-  const { state, problem, mode, completed, next, patterns, 'last-test': lastTest, files } =
-    parseNamedArgs(args, ['state', 'problem', 'mode', 'completed', 'patterns', 'last-test', 'files']);
+  const { state, problem, mode, completed, next, patterns, 'last-test': lastTest, files, quick } =
+    parseNamedArgs(args, ['state', 'problem', 'mode', 'completed', 'patterns', 'last-test', 'files', 'quick']);
   const nextMultiword = parseMultiwordArg(args, 'next');
 
   if (state !== null) {
@@ -151,6 +152,18 @@ function cmdSessionCheckpoint(args, raw) {
   }
   if (problem !== null) {
     core.assertSlug(problem, 'problem slug');
+  }
+
+  // --quick is a value flag, not a presence flag, so an override *out* of
+  // quick mode can clear it — same reasoning as --mode (D-17). Only the
+  // literal strings "true"/"false" are accepted (T-07-08); anything else
+  // exits non-zero rather than silently merging a truthy string.
+  let quickBool = null;
+  if (quick !== null) {
+    if (quick !== 'true' && quick !== 'false') {
+      core.error('session checkpoint --quick takes true or false');
+    }
+    quickBool = quick === 'true';
   }
 
   let completedTokens = [];
@@ -237,6 +250,7 @@ function cmdSessionCheckpoint(args, raw) {
     }
     if (problem !== null) cur.problem = problem;
     if (mode !== null) cur.mode = mode;
+    if (quickBool !== null) cur.quick = quickBool;
     if (patternList !== null) cur.patterns = patternList;
     if (lastTestObj !== null) cur.last_test = lastTestObj;
     if (nextMultiword !== null) cur.next_action = nextMultiword;
@@ -296,7 +310,7 @@ function buildResumeBrief() {
   const stepsSummary = (cur.completed_steps || []).join(', ') || '(none)';
 
   const announce =
-    `Resuming ${cur.problem} at ${cur.state} — mode ${cur.mode || '(unset)'}, ` +
+    `Resuming ${cur.problem} at ${cur.state} — mode ${cur.mode || '(unset)'}${cur.quick === true ? ' (quick mode)' : ''}, ` +
     `hint ceiling rung ${cur.hint_ceiling}, ${testSummary}. ` +
     `Steps already done: ${stepsSummary}.`;
 
@@ -306,6 +320,7 @@ function buildResumeBrief() {
     patterns: cur.patterns || [],
     state: cur.state,
     mode: cur.mode,
+    quick: cur.quick === true,
     mode_reason: cur.mode_reason,
     hint_ceiling: cur.hint_ceiling,
     attempt_no: cur.attempt_no,
