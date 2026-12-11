@@ -16,8 +16,8 @@
       "restatement": "Given the root of a binary tree, swap every node's left and right children, throughout the whole tree, and return the new root.",
       "signature": "TreeNode invertTree(TreeNode root)",
       "constraints": [
-        "0 <= number of nodes <= 100",
-        "-100 <= Node.val <= 100"
+        "number of nodes between 0 and 100",
+        "each node value between -100 and 100"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(h) recursion stack, where h is tree height (O(n) worst case on a skewed tree)",
@@ -49,8 +49,8 @@
       "restatement": "Given the root of a binary tree, find the number of nodes along the longest path from the root down to a leaf.",
       "signature": "int maxDepth(TreeNode root)",
       "constraints": [
-        "0 <= number of nodes <= 10^4",
-        "-100 <= Node.val <= 100"
+        "number of nodes between 0 and 10,000",
+        "each node value between -100 and 100"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(h) recursion stack, where h is tree height (O(n) worst case on a skewed tree)",
@@ -82,8 +82,8 @@
       "restatement": "Given the roots of two binary trees, determine whether they are structurally identical and have the same node values at every position.",
       "signature": "boolean isSameTree(TreeNode p, TreeNode q)",
       "constraints": [
-        "0 <= number of nodes in each tree <= 100",
-        "-10^4 <= Node.val <= 10^4"
+        "each tree has between 0 and 100 nodes",
+        "each node value between -10,000 and 10,000"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(h) recursion stack, where h is the smaller tree's height",
@@ -115,9 +115,9 @@
       "restatement": "Given the roots of two binary trees, determine whether the second tree appears anywhere within the first as an exact subtree starting at some node.",
       "signature": "boolean isSubtree(TreeNode root, TreeNode subRoot)",
       "constraints": [
-        "1 <= number of nodes in root <= 2000",
-        "1 <= number of nodes in subRoot <= 1000",
-        "-10^4 <= Node.val <= 10^4"
+        "the root tree has between 1 and 2000 nodes",
+        "the subRoot tree has between 1 and 1000 nodes",
+        "each node value between -10,000 and 10,000"
       ],
       "optimal_time": "O(n + m) via serializing both trees with null markers and string matching (KMP/Z-algorithm or rolling hash)",
       "optimal_space": "O(n + m)",
@@ -149,8 +149,8 @@
       "restatement": "Given a binary search tree and two of its nodes, find their lowest common ancestor — the deepest node that has both as descendants (a node can be its own descendant).",
       "signature": "TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q)",
       "constraints": [
-        "2 <= number of nodes <= 10^5",
-        "-10^9 <= Node.val <= 10^9",
+        "number of nodes between 2 and 100,000",
+        "each node value between -1e9 and 1e9",
         "all values are unique",
         "p and q are both guaranteed to exist in the tree and are different nodes"
       ],
@@ -184,8 +184,8 @@
       "restatement": "Given the root of a binary tree, return the values of its nodes grouped level by level, from top to bottom and left to right within each level.",
       "signature": "List<List<Integer>> levelOrder(TreeNode root)",
       "constraints": [
-        "0 <= number of nodes <= 2000",
-        "-1000 <= Node.val <= 1000"
+        "number of nodes between 0 and 2000",
+        "each node value between -1000 and 1000"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(n) (the queue, and the output)",
@@ -217,8 +217,8 @@
       "restatement": "Given the root of a binary tree, determine whether it satisfies the binary search tree property: every node's value is strictly greater than all values in its left subtree and strictly less than all values in its right subtree.",
       "signature": "boolean isValidBST(TreeNode root)",
       "constraints": [
-        "1 <= number of nodes <= 10^4",
-        "-2^31 <= Node.val <= 2^31 - 1"
+        "number of nodes between 1 and 10,000",
+        "node values span the full signed 32-bit int range, Integer.MIN_VALUE to Integer.MAX_VALUE (-2147483648 to 2147483647)"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(h) recursion stack, where h is tree height",
@@ -250,9 +250,9 @@
       "restatement": "Given the root of a binary search tree and an integer k, find the kth smallest value stored in the tree.",
       "signature": "int kthSmallest(TreeNode root, int k)",
       "constraints": [
-        "1 <= number of nodes <= 10^4",
-        "0 <= Node.val <= 10^4",
-        "1 <= k <= number of nodes"
+        "number of nodes between 1 and 10,000",
+        "each node value between 0 and 10,000",
+        "k between 1 and the number of nodes"
       ],
       "optimal_time": "O(h + k)",
       "optimal_space": "O(h), where h is tree height",
@@ -284,7 +284,7 @@
       "restatement": "Given the preorder and inorder traversal sequences of a binary tree with unique values, reconstruct and return the tree.",
       "signature": "TreeNode buildTree(int[] preorder, int[] inorder)",
       "constraints": [
-        "1 <= preorder.length == inorder.length <= 3000",
+        "preorder and inorder both have length between 1 and 3000",
         "all values are unique",
         "preorder and inorder both describe the same valid binary tree"
       ],
@@ -318,8 +318,8 @@
       "restatement": "Given the root of a binary tree, find the maximum sum achievable along any path, where a path connects any two nodes via parent-child edges and need not pass through the root or a leaf.",
       "signature": "int maxPathSum(TreeNode root)",
       "constraints": [
-        "1 <= number of nodes <= 3 * 10^4",
-        "-1000 <= Node.val <= 1000"
+        "number of nodes between 1 and 30,000",
+        "each node value between -1000 and 1000"
       ],
       "optimal_time": "O(n)",
       "optimal_space": "O(h) recursion stack, where h is tree height",
@@ -351,8 +351,8 @@
       "restatement": "Design an algorithm that converts a binary tree into a single string and another that reconstructs the exact original tree from that string, including its shape.",
       "signature": "String serialize(TreeNode root) / TreeNode deserialize(String data)",
       "constraints": [
-        "0 <= number of nodes <= 10^4",
-        "-1000 <= Node.val <= 1000"
+        "number of nodes between 0 and 10,000",
+        "each node value between -1000 and 1000"
       ],
       "optimal_time": "O(n) for both serialize and deserialize",
       "optimal_space": "O(n) for the string plus O(h) recursion",

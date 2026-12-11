@@ -16,8 +16,8 @@
       "signature": "class MedianFinder { void addNum(int num); double findMedian(); }",
       "restatement": "Design a data structure that supports adding integers one at a time from a stream and returning the median of all numbers added so far, at any point.",
       "constraints": [
-        "-10^5 <= num <= 10^5",
-        "up to 5 * 10^4 total calls to addNum and findMedian"
+        "each number between -100,000 and 100,000",
+        "up to 50,000 total calls to addNum and findMedian"
       ],
       "optimal_time": "O(log n) for addNum, O(1) for findMedian",
       "optimal_space": "O(n)",
