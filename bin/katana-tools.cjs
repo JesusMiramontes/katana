@@ -64,6 +64,7 @@ const HELP = {
   textbook:            [{ verb: 'merge',         description: 'merge a lecturer-written section into a pattern textbook' },
                         { verb: 'init-stubs',    description: 'create empty pattern textbook stubs' }],
   knowledge:           [{ verb: 'index',         description: 'regenerate the knowledge index from the event log' }],
+  cost:                [{ verb: 'join',           description: 'join recorded Claude Code session ids to transcript token totals, read-only' }],
   record:              [{ verb: 'commit',        description: 'stage and commit the problem in the data repo' },
                         { verb: 'init',          description: 'create the data repo directory and git init it' },
                         { verb: 'migrate',       description: 'copy the data dir with its history to an external path, then rename the original aside' }],
@@ -355,6 +356,21 @@ function runCommand(command, args, raw) {
       } catch (err) {
         if (err.code === 'MODULE_NOT_FOUND') {
           error('Subcommand not yet implemented: ' + command + ' (missing ./lib/knowledge.cjs)');
+        }
+        throw err;
+      }
+      break;
+    }
+
+    case 'cost': {
+      const verb = args[1];
+      try {
+        const cost = require('./lib/cost.cjs');
+        if (verb === 'join') cost.cmdCostJoin(args, raw);
+        else error('Usage: katana-tools cost join');
+      } catch (err) {
+        if (err.code === 'MODULE_NOT_FOUND') {
+          error('Subcommand not yet implemented: ' + command + ' (missing ./lib/cost.cjs)');
         }
         throw err;
       }
