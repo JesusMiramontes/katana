@@ -61,28 +61,44 @@ Then list every finding from `findings[]` with its id, severity, and title.
 Fires only when `findings` contains `DATA_REPO_UNCONFIGURED` — the private
 repo does not exist yet (D-09/D-10).
 
-1. Ask the user for the absolute path with one `AskUserQuestion`:
-   - `header: "Data repo"` (11 characters)
-   - options: `Use the default` (the sibling `<parent of the public repo
-     (repoRoot)>/katana-practice`), `I will type a path`
-2. Run `node bin/katana-tools.cjs record init` — the `katana-tools record` verb that creates
-   `<path>` if needed and runs `git init` inside it.
-3. Create the tree: `practice/`, `knowledge/problems/`,
+1. **One `AskUserQuestion`, `header: "Data dir"` (8 characters)**, two options:
+   - `Use ./.katana-data` — the default, inside this clone, gitignored, its
+     own nested git repo. Describe it in one line as "your practice files
+     and history stay local to this clone". This is the recommended option;
+     present it first.
+   - `I will type a path` — an external directory, for anyone who wants the
+     private repo now.
+2. **Write `<publicRepo>/.katana.local.json` first, and only when the user
+   chose an external path.** On the default path **write nothing** — the
+   resolver falls back to `<repoRoot>/.katana-data` with no config file at
+   all, which is the point of the default. On the external path write
+   `{"data_repo": "<absolute path>", "java_target": "25"}` and state that the
+   file is gitignored. **This is the ordering fix:** the config write now
+   precedes anything that reads it — `record init` (next step) resolves the
+   data-dir path from this file when an external path was chosen, so writing
+   the file first is what makes step 3 able to succeed at all.
+3. `node bin/katana-tools.cjs record init` — creates the directory if needed
+   and `git init`s it. State that the nested `.git` is required: without it,
+   a later `record commit` would walk up and stage practice files into the
+   public repo.
+4. Create the tree: `practice/`, `knowledge/problems/`,
    `state/session`, `state/sessions`, `state/backups`, `state/scratch`.
-4. Write `<path>/.gitignore` containing exactly:
+5. Write `<path>/.gitignore` containing exactly:
    ```
    practice/target/
    state/scratch/**
    state/.lock
    ```
-5. Write `<path>/README.md`: one paragraph stating this is the private half
+6. Write `<path>/README.md`: one paragraph stating this is the private half
    of Katana, holding the user's own solutions, notes, and practice history —
    and that it is NOT the tool. Do not write the public repo's path into it.
-6. Write `<publicRepo>/.katana.local.json` with
-   `{"data_repo": "<path>", "java_target": "25"}`. This file is gitignored
-   (plan 01-01).
 7. Re-run `node bin/katana-tools.cjs env doctor` and confirm
    `DATA_REPO_UNCONFIGURED` and `DATA_REPO_INVALID` are both gone.
+8. **On the default path, state in one sentence that no `.claude/settings.local.json`
+   is needed** — the two scoped `Edit(...)`
+   rules for `.katana-data` are committed in `.claude/settings.json`, so the
+   first session runs with no per-user permission write. On an external
+   path, the existing absolute-rule flow in `offer_fixes` applies unchanged.
 </step>
 
 <step name="install_hooks">
