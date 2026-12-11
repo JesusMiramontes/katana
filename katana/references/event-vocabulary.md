@@ -45,8 +45,8 @@ does not make late *schema* changes free.
 |---|---|
 | `session_started` | — |
 | `problem_selected` | `ref` (the raw user reference), `source` (`list`/`slug`/`pattern`/`pasted`) |
-| `mode_selected` | `mode` (`teach`/`quiz`/`attempt`/`reveal`), `evidence` (string) |
-| `mode_overridden` | `mode`, `from` |
+| `mode_selected` | `mode` (`teach`/`quiz`/`attempt`/`reveal`), `evidence` (string), `quick` (bool, default false) |
+| `mode_overridden` | `mode`, `from`, `quick` (bool, default false) |
 | `statement_fetched` | `source` (always `"user-pasted"` in Phase 1), `scratch_path` |
 | `hint_used` | `rung` (1-5), `requested` (bool), `evidence` (`{kind, at}`), `gated` (bool, optional), `reason` (string, optional), `jumped_from` (int, optional), `skipped` (int array, optional) |
 | `scaffolded` | `solution`, `test`, `fqcn` |
@@ -59,6 +59,11 @@ The remaining four types (`quiz_graded`, `cards_pushed`, `interview_scored`,
 `session_ended`) are accepted by the validator but not emitted in Phase 1. A later phase
 does not need a schema change to start emitting them — only a payload-shape decision
 for each, when the time comes.
+
+Payload fields are documented here and are not machine-enforced — `appendEvent`
+validates the event name, the slugs, the JSON shape and envelope-key shadowing, and
+nothing else; a per-field payload schema would need a new validator, which does not
+exist.
 
 ### Interview payloads (`/katana-interview`)
 
@@ -111,9 +116,7 @@ escalation is logged (`gated: true`) but never counted as a hint.
 
 ## ELI5
 
-Think of `events.jsonl` like a diary you're only allowed to add new pages to, never erase
-or rewrite old ones. Every page has to be one of 15 allowed kinds of entry. `mastery.json`
-is just a summary somebody wrote by reading the whole diary — if it gets lost, you can
-always rebuild it by reading the diary again. If you ask for a bigger hint but haven't
-actually tried yet, that "ask" gets written down too, just marked specially so it doesn't
-count as if you'd actually gotten the hint.
+Think of `events.jsonl` like a diary you only add new pages to, never erase or rewrite.
+Every page is one of 15 allowed kinds of entry. `mastery.json` is just a summary someone
+wrote by reading the whole diary — lost, it's rebuilt by reading the diary again. Asking
+for a bigger hint before trying gets written down too, but marked so it never counts as one.
