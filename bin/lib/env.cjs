@@ -15,7 +15,7 @@ const paths = require('./paths.cjs');
 const maven = require('./maven.cjs');
 const { error, output, execCmd, assertEnum, atomicWriteFileSync, readJson } = require('./core.cjs');
 
-// ─── Finding ids (twelve, frozen) ──────────────────────────────────────────
+// ─── Finding ids (sixteen, frozen) ─────────────────────────────────────────
 
 const FINDING_IDS = Object.freeze([
   'DATA_REPO_UNCONFIGURED',
@@ -30,7 +30,31 @@ const FINDING_IDS = Object.freeze([
   'MVN_MISSING',
   'PRECOMMIT_HOOK_MISSING',
   'CLAUDE_SETTINGS_LOCAL_MISSING',
+  'GIT_MISSING',
+  'GIT_IDENTITY_MISSING',
+  'CLAUDE_CODE_VERSION_OLD',
+  'DATA_REPO_NO_REMOTE',
 ]);
+
+// The Claude Code minimum this project requires, per the README's own stated
+// prerequisite (${CLAUDE_PROJECT_DIR} depends on it). Not re-derived from a
+// changelog.
+const CLAUDE_CODE_MIN = '2.1.196';
+
+/**
+ * Numeric dotted-triple compare: split on '.', Number() each part (missing
+ * parts are 0), so "2.1.196" vs "2.1.1960" and "2.10.0" order correctly —
+ * a string compare would not.
+ */
+function compareDotted(a, b) {
+  const pa = String(a).split('.').map((p) => Number(p) || 0);
+  const pb = String(b).split('.').map((p) => Number(p) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -104,6 +128,64 @@ function extractReleaseFromPom(pomContent) {
 function cmdEnvDoctor(raw) {
   const findings = [];
   const javaTarget = paths.javaTarget();
+
+  // ── git availability and identity (ONB-02) ──
+  const gitV = execCmd('git', ['--version']);
+  const gitMissing = gitV.exitCode !== 0 && /not found|No such file|ENOENT/i.test(gitV.stderr + gitV.stdout);
+  if (gitMissing || (gitV.stdout + gitV.stderr).trim() === '') {
+    findings.push(finding(
+      'GIT_MISSING', 'blocker',
+      'git is not available',
+      'git --version did not run: ' + (gitV.stderr || gitV.stdout || 'no output'),
+      false,
+      'not fixable by this tool; install git, then re-run the environment doctor',
+      'xcode-select --install'
+    ));
+  } else {
+    // Probed without cwd, so the user's GLOBAL identity is what is measured —
+    // the data repo may carry a local identity (as test/helpers.cjs sets) that
+    // the public repo lacks. Probe both scopes and report which one is missing.
+    const globalName = execCmd('git', ['config', '--global', 'user.name']);
+    const globalEmail = execCmd('git', ['config', '--global', 'user.email']);
+    const anyName = execCmd('git', ['config', 'user.name']);
+    const anyEmail = execCmd('git', ['config', 'user.email']);
+    const missing = [];
+    if (anyName.stdout.trim() === '') missing.push('user.name');
+    if (anyEmail.stdout.trim() === '') missing.push('user.email');
+    if (missing.length > 0) {
+      findings.push(finding(
+        'GIT_IDENTITY_MISSING', 'blocker',
+        'git has no commit identity (' + missing.join(' and ') + ')',
+        'git config user.name/user.email resolved empty, so recording a solved problem would fail ' +
+          'with "Author identity unknown". Global scope: name ' + (globalName.stdout.trim() || '(unset)') +
+          ', email ' + (globalEmail.stdout.trim() || '(unset)') + '.',
+        false,
+        'not fixable by this tool; it would mean writing your global git config unprompted',
+        'git config --global user.name "Your Name" && git config --global user.email "you@example.com"'
+      ));
+    }
+  }
+
+  // ── Claude Code version (ONB-02) ──
+  // Desktop-app users have no CLI to query, so an absent binary is "unknown",
+  // not a failure — never a blocker, only a warning either way.
+  const claudeV = execCmd('claude', ['--version']);
+  const claudeVersion = claudeV.exitCode === 0 ? (claudeV.stdout.trim().split(/\s+/)[0] || null) : null;
+  if (claudeVersion === null || compareDotted(claudeVersion, CLAUDE_CODE_MIN) < 0) {
+    findings.push(finding(
+      'CLAUDE_CODE_VERSION_OLD', 'warning',
+      claudeVersion === null
+        ? 'Claude Code version could not be determined'
+        : 'Claude Code ' + claudeVersion + ' is below the minimum ' + CLAUDE_CODE_MIN,
+      claudeVersion === null
+        ? 'claude --version did not run (claude CLI absent or desktop app): unknown'
+        : 'claude --version reports ' + claudeVersion + ', minimum required is ' + CLAUDE_CODE_MIN +
+          ' (${CLAUDE_PROJECT_DIR} depends on it)',
+      false,
+      'informational only: update Claude Code to ' + CLAUDE_CODE_MIN + ' or newer',
+      null
+    ));
+  }
 
   // ── installed JDKs ──
   const javaHomeV = execCmd('/usr/libexec/java_home', ['-V']);
@@ -211,6 +293,26 @@ function cmdEnvDoctor(raw) {
         'katana-setup creates the missing directories (ensureStateTree plus mkdir)',
         null
       ));
+    }
+
+    // ── no remote on the in-repo default (ONB-02/D-03) ──
+    // Gated on the in-repo default only: the risk named is `git clean -fdx`
+    // INSIDE the public repo, which cannot touch an external repo, and the
+    // owner's existing external data repo (which also has no remote today)
+    // must not acquire a new permanent warning.
+    if (dataRepoIsDefault) {
+      const remotes = execCmd('git', ['remote'], { cwd: dataRepoValue });
+      if (remotes.exitCode === 0 && remotes.stdout.trim() === '') {
+        findings.push(finding(
+          'DATA_REPO_NO_REMOTE', 'warning',
+          'your practice history exists only in this clone',
+          dataRepoValue + ' has no git remote, so deleting this clone or running git clean -fdx ' +
+            'erases every solution, note and event permanently.',
+          false,
+          'move it somewhere safe first: node bin/katana-tools.cjs record migrate <path-outside-this-repo>',
+          null
+        ));
+      }
     }
   }
 
@@ -337,6 +439,12 @@ function cmdEnvDoctor(raw) {
   }
 
   const ok = !findings.some((f) => f.severity === 'blocker');
+
+  // Blockers first (D-09): a stable sort by severity rank preserves the
+  // existing within-severity ordering while guaranteeing every blocker is
+  // printed before any warning or info finding.
+  const SEVERITY_RANK = { blocker: 0, warning: 1, info: 2 };
+  findings.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
 
   const facts = {
     java_target: javaTarget,
@@ -484,11 +592,35 @@ function cmdEnvFix(args, raw) {
       break;
     }
 
+    case 'GIT_IDENTITY_MISSING': {
+      result = {
+        id,
+        fixed: false,
+        requires_user: true,
+        command: 'git config --global user.name "Your Name" && git config --global user.email "you@example.com"',
+        detail: 'The tool will not write a user\'s global git config unprompted (D-15).',
+      };
+      break;
+    }
+
+    case 'DATA_REPO_NO_REMOTE': {
+      result = {
+        id,
+        fixed: false,
+        requires_user: true,
+        command: 'node bin/katana-tools.cjs record migrate <path-outside-this-repo>',
+        detail: 'No remote is ever created automatically; this command only moves the clone itself.',
+      };
+      break;
+    }
+
     case 'DATA_REPO_UNCONFIGURED':
     case 'DATA_REPO_INVALID':
     case 'MVN_FORKS_WRONG_JDK':
     case 'JAVA_ON_PATH_DIFFERS':
     case 'MVN_MISSING':
+    case 'GIT_MISSING':
+    case 'CLAUDE_CODE_VERSION_OLD':
       result = {
         id,
         fixed: false,
