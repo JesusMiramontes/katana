@@ -13,9 +13,9 @@ const path = require('path');
 const crypto = require('crypto');
 const paths = require('./paths.cjs');
 const maven = require('./maven.cjs');
-const { error, output, execCmd, assertEnum, atomicWriteFileSync } = require('./core.cjs');
+const { error, output, execCmd, assertEnum, atomicWriteFileSync, readJson } = require('./core.cjs');
 
-// ─── Finding ids (eleven, frozen) ──────────────────────────────────────────
+// ─── Finding ids (twelve, frozen) ──────────────────────────────────────────
 
 const FINDING_IDS = Object.freeze([
   'DATA_REPO_UNCONFIGURED',
@@ -29,6 +29,7 @@ const FINDING_IDS = Object.freeze([
   'MAVEN_CACHE_COLD',
   'MVN_MISSING',
   'PRECOMMIT_HOOK_MISSING',
+  'CLAUDE_SETTINGS_LOCAL_MISSING',
 ]);
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -92,6 +93,34 @@ function tryDataRepo() {
   }
 
   return { ok: true, value };
+}
+
+/**
+ * The target for the four per-user permission rules. KATANA_SETTINGS_LOCAL_PATH
+ * is a test-only override (mirrors the existing KATANA_DATA_REPO seam in
+ * paths.cjs) so the test suite never reads or writes the real, gitignored
+ * .claude/settings.local.json in this repo.
+ */
+function settingsLocalPath() {
+  return process.env.KATANA_SETTINGS_LOCAL_PATH || path.join(paths.repoRoot(), '.claude', 'settings.local.json');
+}
+
+/**
+ * The four rules this plan installs, given the realpath-resolved data repo.
+ * `Edit(...)` (never `Write(...)`) covers Write, Edit and MultiEdit; `//`
+ * anchors at the filesystem root; additionalDirectories is required because
+ * blockReadsOutsideWorkingDirectories would otherwise hide the data repo
+ * regardless of the Read rule.
+ */
+function expectedSettingsRules(realDataRepo) {
+  return {
+    allow: [
+      'Edit(//' + realDataRepo + '/state/scratch/**)',
+      'Edit(//' + realDataRepo + '/practice/src/test/**)',
+      'Read(//' + realDataRepo + '/**)',
+    ],
+    additionalDirectory: '//' + realDataRepo,
+  };
 }
 
 function sha256OfFile(filePath) {
@@ -317,6 +346,34 @@ function cmdEnvDoctor(raw) {
     ));
   }
 
+  // ── per-user permission rules for the data repo (REL-01) ──
+  // The committed .claude/settings.json deliberately carries no write or read
+  // rule for the private data repo: its path is per-user and must never appear
+  // in a committed file (house rule). /katana-setup writes those rules into the
+  // gitignored .claude/settings.local.json instead. Without them every scratch
+  // spill and every generated differential test prompts, and
+  // blockReadsOutsideWorkingDirectories hides the data repo entirely.
+  if (dataRepoValue) {
+    const real = fs.realpathSync(dataRepoValue);
+    const expected = expectedSettingsRules(real);
+    const settingsLocal = readJson(settingsLocalPath(), null);
+    const allowList = (settingsLocal && settingsLocal.permissions && settingsLocal.permissions.allow) || [];
+    const dirsList = (settingsLocal && settingsLocal.permissions && settingsLocal.permissions.additionalDirectories) || [];
+    const missingAllow = expected.allow.filter((rule) => !allowList.includes(rule));
+    const missingDir = dirsList.includes(expected.additionalDirectory) ? [] : [expected.additionalDirectory];
+    const missing = missingAllow.concat(missingDir);
+    if (!settingsLocal || missing.length > 0) {
+      findings.push(finding(
+        'CLAUDE_SETTINGS_LOCAL_MISSING', 'warning',
+        'Per-user permission rules for the data repo are missing from .claude/settings.local.json',
+        settingsLocal ? ('missing: ' + missing.join(', ')) : 'file does not exist',
+        true,
+        'env fix --id CLAUDE_SETTINGS_LOCAL_MISSING writes the four rules using the realpath-resolved data repo path',
+        null
+      ));
+    }
+  }
+
   const ok = !findings.some((f) => f.severity === 'blocker');
 
   const facts = {
@@ -424,6 +481,47 @@ function cmdEnvFix(args, raw) {
       break;
     }
 
+    case 'CLAUDE_SETTINGS_LOCAL_MISSING': {
+      // Set-union read-modify-write. Claude Code also writes this file when the
+      // user clicks "Yes, and don't ask again", so a blind overwrite would
+      // discard rules the user saved themselves. Permission lists are flat
+      // arrays and Claude Code unions them across settings files anyway, so a
+      // deep merge would solve a problem that does not exist.
+      const probe = tryDataRepo();
+      if (!probe.ok) {
+        result = { id, fixed: false, requires_user: true, command: null, detail: probe.detail };
+        break;
+      }
+      const real = fs.realpathSync(probe.value);
+      const expected = expectedSettingsRules(real);
+      const target = settingsLocalPath();
+      const settings = readJson(target, {});
+      settings.permissions = settings.permissions || {};
+      settings.permissions.allow = settings.permissions.allow || [];
+      settings.permissions.additionalDirectories = settings.permissions.additionalDirectories || [];
+      let added = 0;
+      for (const rule of expected.allow) {
+        if (!settings.permissions.allow.includes(rule)) {
+          settings.permissions.allow.push(rule);
+          added++;
+        }
+      }
+      if (!settings.permissions.additionalDirectories.includes(expected.additionalDirectory)) {
+        settings.permissions.additionalDirectories.push(expected.additionalDirectory);
+        added++;
+      }
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      atomicWriteFileSync(target, JSON.stringify(settings, null, 2) + '\n');
+      result = {
+        id,
+        fixed: true,
+        requires_user: false,
+        command: null,
+        detail: 'wrote ' + added + ' data-repo rules into .claude/settings.local.json',
+      };
+      break;
+    }
+
     case 'DATA_REPO_UNCONFIGURED':
     case 'DATA_REPO_INVALID':
     case 'MVN_FORKS_WRONG_JDK':
@@ -445,4 +543,4 @@ function cmdEnvFix(args, raw) {
   output(result, raw);
 }
 
-module.exports = { cmdEnvDoctor, cmdEnvFix, FINDING_IDS };
+module.exports = { cmdEnvDoctor, cmdEnvFix, FINDING_IDS, tryDataRepo };
