@@ -14,10 +14,16 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { ROOT, katana, tempDataRepo } = require('./helpers.cjs');
 
-test('with no KATANA_DATA_REPO and no .katana.local.json, resolveDataRepo() defaults to <repoRoot>/.katana-data', () => {
+test('with no KATANA_DATA_REPO and no .katana.local.json, resolveDataRepo() defaults to <repoRoot>/.katana-data', (t) => {
   // The real repo root has no .katana.local.json committed (it is gitignored),
   // so running with KATANA_DATA_REPO explicitly cleared exercises the true
-  // default path against this checkout.
+  // default path against this checkout. A dev checkout with its own real
+  // .katana.local.json (external data repo configured) can't safely drive
+  // this path without touching that file, so skip rather than fail there.
+  if (fs.existsSync(path.join(ROOT, '.katana.local.json'))) {
+    t.skip('a real .katana.local.json exists in this checkout — run in a clean clone/CI to exercise the default path');
+    return;
+  }
   const env = { ...process.env };
   delete env.KATANA_DATA_REPO;
   const r = spawnSync('node', ['-e',
