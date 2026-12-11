@@ -270,4 +270,6 @@ module.exports = {
   assertEnum,
   readJson,
   setPick,
+  KATANA_TEMP_DIR,
+  ensureKatanaTempDir,
 };
