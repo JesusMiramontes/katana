@@ -1,6 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { readJson } = require('./helpers.cjs');
+const fs = require('node:fs');
+const path = require('node:path');
+const { readJson, ROOT } = require('./helpers.cjs');
 
 // Normalises the ":*" suffix used in the committed settings file to the
 // " *" form the permission dialog writes — the two are equivalent.
@@ -93,4 +95,40 @@ test('settings.local.json.example is valid JSON, uses Edit(// and never Write(',
   assert.ok(hasEditSlashSlash, 'settings.local.json.example must use at least one Edit(// rule');
   const hasWrite = allow.some((rule) => rule.startsWith('Write('));
   assert.ok(!hasWrite, 'settings.local.json.example must never use Write( rules');
+});
+
+test('committed CLAUDE.md contains no GSD: marker (D-24)', () => {
+  const claudeMd = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
+  assert.ok(
+    !claudeMd.includes('GSD:'),
+    'CLAUDE.md contains a GSD: marker — claude_md_path has been reverted to ./CLAUDE.md, or the dump was re-injected. See D-24.'
+  );
+});
+
+test('committed CLAUDE.md still carries the Katana House Rules', () => {
+  const claudeMd = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
+  assert.ok(
+    claudeMd.includes('Katana House Rules'),
+    'CLAUDE.md is missing "Katana House Rules" — the file may have been emptied or deleted rather than rewritten. See D-24.'
+  );
+});
+
+test('claude_md_path redirect to CLAUDE.local.md has not been reverted', () => {
+  const configPath = path.join(ROOT, '.planning', 'config.json');
+  if (!fs.existsSync(configPath)) {
+    // .planning/ is gitignored; a fresh clone has no config.json. Nothing to assert.
+    assert.ok(true, '.planning/config.json absent — redirect check not applicable on a fresh clone');
+    return;
+  }
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  assert.notEqual(
+    config.claude_md_path,
+    './CLAUDE.md',
+    '.planning/config.json claude_md_path has been reverted to ./CLAUDE.md — this re-enables GSD writing the dump back into the committed file. See D-24.'
+  );
+  assert.notEqual(
+    config.claude_md_path,
+    'CLAUDE.md',
+    '.planning/config.json claude_md_path has been reverted to CLAUDE.md — this re-enables GSD writing the dump back into the committed file. See D-24.'
+  );
 });
