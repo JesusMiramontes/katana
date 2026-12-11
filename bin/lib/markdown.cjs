@@ -70,7 +70,16 @@ const EXEMPT_TESTS = Object.freeze([
 ]);
 
 function classifyPath(absPath) {
-  const p = absPath.split(path.sep).join('/');
+  // TRAP: match against the repo-root-relative path, not the raw absolute
+  // path. A GSD executor worktree lives at <repoRoot>/.claude/worktrees/<id>,
+  // so every file's absolute path contains a literal "/.claude/" segment as
+  // an ANCESTOR of the worktree root — which used to make every single file
+  // (including every katana/references/*.md) misclassify as exempt via the
+  // `.claude/` predicate below. Stripping repoRoot() first means the
+  // predicates only ever see the path *inside* this checkout.
+  const normalized = absPath.split(path.sep).join('/');
+  const root = paths.repoRoot().split(path.sep).join('/');
+  const p = normalized.startsWith(root + '/') ? normalized.slice(root.length) : normalized;
   if (EXEMPT_TESTS.some((test) => test(p))) {
     return { governed: false, fileClass: 'exempt' };
   }
