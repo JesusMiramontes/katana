@@ -649,4 +649,4 @@ function cmdEnvFix(args, raw) {
   output(result, raw);
 }
 
-module.exports = { cmdEnvDoctor, cmdEnvFix, FINDING_IDS, tryDataRepo, writeSettingsLocalRules };
+module.exports = { cmdEnvDoctor, cmdEnvFix, FINDING_IDS, tryDataRepo, writeSettingsLocalRules, settingsLocalPath };

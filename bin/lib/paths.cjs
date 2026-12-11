@@ -79,7 +79,7 @@ function resolveDataRepo() {
   if (!value) {
     const defaultPath = path.join(repoRoot(), '.katana-data');
     value = defaultPath;
-    unconfigured = !fs.existsSync(defaultPath);
+    unconfigured = !fs.existsSync(defaultPath) || !fs.statSync(defaultPath).isDirectory();
   }
 
   const isDefault = value === path.join(repoRoot(), '.katana-data');

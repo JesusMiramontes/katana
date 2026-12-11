@@ -160,7 +160,13 @@ function isRootOrHome(target) {
   return false;
 }
 
-/** target === src, or target is nested inside src — fs.cpSync has no self-nesting guard. */
+/**
+ * target === src, or target is nested inside src — fs.cpSync has no self-nesting guard.
+ * The reverse nesting (target is an ancestor of src, e.g. migrating to the public repo
+ * root) has no symmetric check here, but is backstopped by cmdRecordMigrate's
+ * target-exists-and-is-not-empty guard immediately after this call: an ancestor
+ * directory of an existing src can never itself be empty.
+ */
 function isInsideSource(target, src) {
   if (target === src || target.startsWith(src + path.sep)) return true;
   if (fs.existsSync(target) && fs.existsSync(src)) {
@@ -199,12 +205,26 @@ function cmdRecordMigrate(args, raw) {
   if (isInsideSource(target, src)) {
     error('target must not live inside the data dir being migrated: ' + target);
   }
-  if (fs.existsSync(target) && fs.readdirSync(target).length > 0) {
-    error('target exists and is not empty: ' + target);
+  if (fs.existsSync(target)) {
+    if (!fs.statSync(target).isDirectory()) {
+      error('target exists and is not a directory: ' + target);
+    }
+    if (fs.readdirSync(target).length > 0) {
+      error('target exists and is not empty: ' + target);
+    }
   }
   if (!probe.ok) {
     error(probe.detail);
   }
+
+  // 0. Validate both JSON files migration will rewrite *before* the
+  // irreversible copy below — readJson() exits hard on malformed JSON, and
+  // doing that after fs.cpSync would leave an orphaned copy at target with
+  // no cleanup, blocking a clean retry.
+  const env = require('./env.cjs');
+  const configPath = paths.localConfigPath();
+  readJson(configPath, {});
+  readJson(env.settingsLocalPath(), {});
 
   // 1. Record the source's pre-copy state.
   const srcState = captureGitState(src);
@@ -229,14 +249,12 @@ function cmdRecordMigrate(args, raw) {
 
   // 4. Rewrite configuration — preserve every other key (notably java_target).
   const realTarget = fs.realpathSync(target);
-  const configPath = paths.localConfigPath();
   const cfg = readJson(configPath, {});
   cfg.data_repo = realTarget;
   atomicWriteFileSync(configPath, JSON.stringify(cfg, null, 2) + '\n');
 
   // Reuse the existing CLAUDE_SETTINGS_LOCAL_MISSING set-union writer so
   // pre-existing user rules survive.
-  const env = require('./env.cjs');
   const settingsResult = env.writeSettingsLocalRules(realTarget);
 
   // 5. Rename the source — never delete.
