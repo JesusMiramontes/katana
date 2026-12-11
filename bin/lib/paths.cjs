@@ -38,53 +38,108 @@ function readLocalConfig() {
 
 let _cachedDataRepo = null;
 
-function dataRepo() {
-  if (_cachedDataRepo) return _cachedDataRepo;
-
+/**
+ * The one data-dir resolver. Precedence is KATANA_DATA_REPO (the production and
+ * test seam) -> .katana.local.json "data_repo" -> <repoRoot>/.katana-data. The
+ * default is last on purpose: every test drives this through the env var, and a
+ * default that won first would silently redirect the whole suite into the repo.
+ *
+ * Returns { ok, value, detail, unconfigured, isDefault }. `value` is returned
+ * even when ok is false, so `record init` can create and git-init a directory
+ * that fails only the "is a git repository" assertion. Never calls error() —
+ * core.error() exits the process and cannot be caught, which is why this
+ * result-object form exists at all.
+ *
+ * A data dir INSIDE the public repo is allowed: that is the new default, it is
+ * gitignored, and it is its own nested git repo. The .git-existence assertion
+ * below is what keeps `record commit` from walking up into the public repo and
+ * staging the user's practice files there, so it must never be removed.
+ */
+function resolveDataRepo() {
   let value = process.env.KATANA_DATA_REPO;
+  let unconfigured = false;
+
   if (!value) {
     const config = readLocalConfig();
     value = config.data_repo;
   }
 
   if (!value) {
-    error(
-      'No data repo configured. Copy .katana.local.json.example to .katana.local.json and ' +
-      'set "data_repo" to the absolute path of your private katana-practice repo, or run the ' +
-      'katana-setup skill.'
-    );
+    const defaultPath = path.join(repoRoot(), '.katana-data');
+    value = defaultPath;
+    unconfigured = !fs.existsSync(defaultPath);
   }
 
+  const isDefault = value === path.join(repoRoot(), '.katana-data');
+
   if (typeof value !== 'string' || !path.isAbsolute(value)) {
-    error('data_repo must be an absolute path (got: ' + JSON.stringify(value) + ')');
+    return {
+      ok: false,
+      value,
+      unconfigured,
+      isDefault,
+      detail: 'data_repo must be an absolute path (got: ' + JSON.stringify(value) + ')',
+    };
   }
 
   if (!fs.existsSync(value) || !fs.statSync(value).isDirectory()) {
-    error('data_repo does not exist or is not a directory: ' + value);
+    return {
+      ok: false,
+      value,
+      unconfigured,
+      isDefault,
+      detail: 'data_repo does not exist or is not a directory: ' + value,
+    };
   }
 
   if (!fs.existsSync(path.join(value, '.git'))) {
-    error('data_repo is not a git repository: ' + value + ' — run `git init` there first (D-10)');
+    return {
+      ok: false,
+      value,
+      unconfigured,
+      isDefault,
+      detail: 'data_repo is not a git repository: ' + value + ' — run `git init` there first',
+    };
   }
 
-  // realpathSync is used only for the containment check, so a symlink cannot
-  // smuggle the data repo back inside the public repo — the cached/returned
-  // value stays the user-supplied absolute path, not its canonicalized form.
-  const root = repoRoot();
-  const realValue = fs.realpathSync(value);
-  const realRoot = fs.realpathSync(root);
-  if (realValue === realRoot || realValue.startsWith(realRoot + path.sep)) {
-    error('data_repo must live outside the public katana repo (D-08/D-10)');
-  }
+  // realpathSync is defensive here, not a containment check — the containment
+  // refusal that used to live here is gone (the in-repo default is now the
+  // normal, accepted case). Only the /-and-$HOME refusal remains.
+  let realValue = value;
+  try { realValue = fs.realpathSync(value); } catch { /* fall back to the unresolved path */ }
 
   const homedir = require('os').homedir();
   let realHome = null;
   try { realHome = fs.realpathSync(homedir); } catch { /* homedir may not exist in sandboxes */ }
   if (realValue === path.parse(realValue).root || (realHome && realValue === realHome)) {
-    error('data_repo must not be / or your home directory: ' + value);
+    return {
+      ok: false,
+      value,
+      unconfigured,
+      isDefault,
+      detail: 'data_repo must not be / or your home directory: ' + value,
+    };
   }
 
-  _cachedDataRepo = value;
+  return { ok: true, value, unconfigured, isDefault };
+}
+
+function dataRepo() {
+  if (_cachedDataRepo) return _cachedDataRepo;
+
+  const r = resolveDataRepo();
+  if (!r.ok) {
+    if (r.unconfigured) {
+      error(
+        'No data repo configured. Run the katana-setup skill to create the in-repo default ' +
+        '(' + r.value + '), or copy .katana.local.json.example to .katana.local.json and set ' +
+        '"data_repo" to the absolute path of an external katana-practice repo.'
+      );
+    }
+    error(r.detail);
+  }
+
+  _cachedDataRepo = r.value;
   return _cachedDataRepo;
 }
 
@@ -225,6 +280,7 @@ function cmdPathsShow(raw) {
 
 module.exports = {
   repoRoot,
+  resolveDataRepo,
   dataRepo,
   stateDir,
   sessionDir,

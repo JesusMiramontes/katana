@@ -74,25 +74,16 @@ function cmdRecordCommit(args, raw) {
 // ─── record init ──────────────────────────────────────────────────────────
 
 function cmdRecordInit(args, raw) {
-  const env = require('./env.cjs');
-
-  // tryDataRepo() does not return the candidate path on failure, so resolve
-  // it the same way dataRepo()/tryDataRepo() do, independently of the probe
-  // result — init needs the path even when the probe fails on exactly the
-  // one invariant ("is a git repository") it exists to fix.
-  let dataRepoPath = process.env.KATANA_DATA_REPO;
-  if (!dataRepoPath) {
-    const config = require('./core.cjs').readJson(
-      path.join(paths.repoRoot(), '.katana.local.json'), {}
-    );
-    dataRepoPath = config.data_repo;
-  }
-
-  const probe = env.tryDataRepo();
+  // paths.resolveDataRepo() now returns the candidate path even on failure,
+  // so init needs the path even when the probe fails on exactly the one
+  // invariant ("is a git repository") it exists to fix — no second,
+  // independent re-resolution of the env var / local config here.
+  const probe = paths.resolveDataRepo();
   if (!probe.ok && !/is not a git repository/.test(probe.detail || '')) {
     error(probe.detail);
   }
 
+  const dataRepoPath = probe.value;
   if (!dataRepoPath || typeof dataRepoPath !== 'string' || !path.isAbsolute(dataRepoPath)) {
     error('data_repo is not configured as an absolute path');
   }
