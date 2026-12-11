@@ -65,6 +65,7 @@ const HELP = {
                         { verb: 'init-stubs',    description: 'create empty pattern textbook stubs' }],
   knowledge:           [{ verb: 'index',         description: 'regenerate the knowledge index from the event log' }],
   cost:                [{ verb: 'join',           description: 'join recorded Claude Code session ids to transcript token totals, read-only' }],
+  calibration:         [{ verb: 'aggregate',      description: 'build agreement and accuracy tables from saved reviewer run files' }],
   record:              [{ verb: 'commit',        description: 'stage and commit the problem in the data repo' },
                         { verb: 'init',          description: 'create the data repo directory and git init it' },
                         { verb: 'migrate',       description: 'copy the data dir with its history to an external path, then rename the original aside' }],
@@ -371,6 +372,21 @@ function runCommand(command, args, raw) {
       } catch (err) {
         if (err.code === 'MODULE_NOT_FOUND') {
           error('Subcommand not yet implemented: ' + command + ' (missing ./lib/cost.cjs)');
+        }
+        throw err;
+      }
+      break;
+    }
+
+    case 'calibration': {
+      const verb = args[1];
+      try {
+        const calibration = require('./lib/calibration.cjs');
+        if (verb === 'aggregate') calibration.cmdCalibrationAggregate(args, raw);
+        else error('Usage: katana-tools calibration aggregate [--write]');
+      } catch (err) {
+        if (err.code === 'MODULE_NOT_FOUND') {
+          error('Subcommand not yet implemented: ' + command + ' (missing ./lib/calibration.cjs)');
         }
         throw err;
       }
