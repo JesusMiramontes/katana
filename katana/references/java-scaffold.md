@@ -26,8 +26,9 @@ any concatenation, and both resulting paths pass through
 `paths.resolveUnder(paths.practiceDir(), ...)` — the path-traversal mitigation.
 
 **Deliberate divergence from `$GRIND` (the user's prior repo).** The user's
-existing `~/dev/java/grind75` repo puts solution methods directly on the test
-class, in the default package — see `src/test/java/ValidAnagramTest.java`,
+existing pre-Katana Java practice repo (PROJECT.md's "Prior work") puts solution
+methods directly on the test class, in the default package — see
+`src/test/java/ValidAnagramTest.java`,
 where `isAnagram`, `isAnagramV2` and `isAnagramV3` are all methods defined
 *inside* `ValidAnagramTest`. Katana deliberately does not follow that habit.
 Two mechanical reasons force the split:
