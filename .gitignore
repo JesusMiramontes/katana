@@ -27,3 +27,12 @@ practice/target/
 
 # GSD-generated project context — local only
 CLAUDE.local.md
+
+# Katana — the default in-repo data dir: your practice files, notes and event
+# history. It is its own nested git repo and is never part of this repo's history.
+.katana-data/
+.katana-data.migrated-*
+
+# npm — this repo has no dependencies; a lockfile and an install tree are noise
+node_modules/
+package-lock.json

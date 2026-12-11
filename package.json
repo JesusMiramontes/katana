@@ -1,0 +1,11 @@
+{
+  "name": "katana",
+  "private": true,
+  "description": "Katana's deterministic layer: a zero-dependency Node CLI. This manifest exists for engines.node and npm test only — there are deliberately no dependencies.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.cjs"
+  }
+}
