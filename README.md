@@ -66,7 +66,7 @@ local, gitignored config file.
 | Claude Code | >= v2.1.196 | The skills use `${CLAUDE_PROJECT_DIR}`, introduced in that release |
 | Node.js | >= 22 | 18 and 20 are end-of-life. CI tests on 22 and 24 |
 | JDK | 25 | The default `java_target`; configurable in `.katana.local.json` |
-| Maven 3.9 or later | n/a | CI runs 3.10 |
+| Maven | >= 3.9 | CI runs 3.10 |
 | git | any recent version | Used for the private data repo |
 
 ## Setup
