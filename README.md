@@ -34,6 +34,8 @@ flowchart LR
 | blind reviewer | coach doesn't grade itself | [`.claude/agents/katana-code-reviewer.md`](.claude/agents/katana-code-reviewer.md) |
 | event log | history survives compaction | [the event log section of the design doc](docs/DESIGN.md#event-log) |
 
+Measured, not asserted: see [`docs/EVALS.md`](docs/EVALS.md).
+
 ## Demo
 
 One real session, recorded live and excerpted below rather than as a GIF: the owner picks up
