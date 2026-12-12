@@ -193,6 +193,9 @@ function aggregateRuns({ runs, expectations }) {
       throw new Error(`aggregateRuns: no expectation given for case "${caseName}"`);
     }
     const tolerance = expected.tolerance;
+    if (typeof tolerance !== 'number' || !Number.isFinite(tolerance)) {
+      throw new Error(`aggregateRuns: case "${caseName}" has no numeric tolerance in expected.json`);
+    }
     const modalVerdict = verdictAgreement.modal;
 
     const accDims = {};
