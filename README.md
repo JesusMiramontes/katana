@@ -184,6 +184,10 @@ local, gitignored config file.
 
 3. Start your first session: `/katana-session blind75 #1`.
 
+The repo's `.claude/settings.json` turns Claude Code's prompt suggestions off, because the grey
+next-message suggestion can pre-fill the answer to a question the tutor just asked. If you set
+`CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION` in your environment, it overrides that setting.
+
 ## Commands
 
 | command | what it does |

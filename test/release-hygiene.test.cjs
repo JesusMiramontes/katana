@@ -421,3 +421,10 @@ test('the run-file leak scan actually fires on an injected leak, over a temp fix
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('committed settings turn prompt suggestions off', () => {
+  // Claude Code's grey next-message suggestions can pre-fill the answer to a
+  // complexity or recall question mid-session, which defeats the hint gate.
+  const settings = readJson('.claude/settings.json');
+  assert.equal(settings.promptSuggestionEnabled, false);
+});
