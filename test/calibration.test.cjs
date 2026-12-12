@@ -251,7 +251,7 @@ test('renderAccuracyHeadline reports full agreement, full accuracy, and all dime
 
 test('renderAccuracyHeadline counts "verdict agreement" as full per-case consensus, not majority', () => {
   const same = resultOf('PASS', 5, 5, 5);
-  const different = resultOf('PASS', 4, 5, 5);
+  const different = resultOf('FAIL', 5, 5, 5); // verdict itself differs; dimensions do not
   const runs = { optimal: [same, same, same, same, different] };
   const expectations = { optimal: { verdict: 'PASS', dimensions: { correctness: 5, complexity: 5, idiomatic_java: 5 }, tolerance: 1 } };
 

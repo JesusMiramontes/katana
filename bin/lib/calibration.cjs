@@ -277,6 +277,51 @@ function renderAccuracyTable(accuracy) {
 }
 
 /**
+ * The "Headline numbers, with denominators" paragraph that used to be hand-authored prose living
+ * inside the '## Accuracy (generated)' section, sharing upsertSection's heading-to-next-heading
+ * replacement span with renderAccuracyTable's output. upsertSection cannot distinguish generated
+ * content from hand-authored prose within the same span, so every --write silently deleted this
+ * paragraph (see .planning/debug/calibration-aggregate-drops-headline-paragraph.md). Folding its
+ * numbers into the generator removes the drift/content-loss risk: the paragraph is now content
+ * the upsert legitimately owns and regenerates correctly on every run, computed from the exact
+ * same aggregateRuns() output the table above it already renders.
+ *
+ * "Verdict agreement" (fully-agreeing cases, i.e. every run of that case returned the same
+ * verdict) is read from `agreement`, not `accuracy` — accuracy's verdict.matches answers a
+ * different question (does the modal verdict match expected.json), never whether the case's own
+ * runs agreed with each other.
+ */
+function renderAccuracyHeadline(agreement, accuracy) {
+  const caseNames = Object.keys(accuracy.cases);
+  const total = caseNames.length;
+
+  const fullAgreementCases = caseNames.filter((name) => {
+    const v = agreement.cases[name].verdict;
+    return v.n > 0 && v.modal_count === v.n;
+  });
+  const agreementNs = new Set(fullAgreementCases.map((name) => agreement.cases[name].verdict.n));
+  const agreementLabel = agreementNs.size === 1 ? `${[...agreementNs][0]}/${[...agreementNs][0]}` : 'full';
+
+  const verdictAccuracyCount = caseNames.filter((name) => accuracy.cases[name].verdict.matches).length;
+
+  const exactCount = {};
+  const toleranceCount = {};
+  for (const dim of DIMENSIONS) {
+    exactCount[dim] = caseNames.filter((name) => accuracy.cases[name].dimensions[dim].exactly_equal).length;
+    toleranceCount[dim] = caseNames.filter((name) => accuracy.cases[name].dimensions[dim].within_tolerance).length;
+  }
+
+  return (
+    `**Headline numbers, with denominators:** verdict agreement ${fullAgreementCases.length}/${total} cases ` +
+    `at ${agreementLabel}; verdict accuracy ${verdictAccuracyCount}/${total} cases matching \`expected.json\`. ` +
+    `Dimension-level exact match against \`expected.json\`: correctness ${exactCount.correctness}/${total}, ` +
+    `complexity ${exactCount.complexity}/${total}, idiomatic_java ${exactCount.idiomatic_java}/${total}. ` +
+    `Dimension-level within-tolerance (±1) match: correctness ${toleranceCount.correctness}/${total}, ` +
+    `complexity ${toleranceCount.complexity}/${total}, idiomatic_java ${toleranceCount.idiomatic_java}/${total}.`
+  );
+}
+
+/**
  * Upsert one `## <heading>` section's body by heading text, never a
  * whole-file overwrite — the same precedent as textbook.cjs's mergeTextbook.
  * If the heading does not exist yet, it is appended at the end of the file.
@@ -367,7 +412,8 @@ function cmdCalibrationAggregate(args, raw) {
     const calibrationPath = path.join(fixturesDir, 'CALIBRATION.md');
     const current = fs.readFileSync(calibrationPath, 'utf-8');
     let updated = upsertSection(current, 'Agreement (generated)', renderAgreementTable(result.agreement));
-    updated = upsertSection(updated, 'Accuracy (generated)', renderAccuracyTable(result.accuracy));
+    const accuracyBody = `${renderAccuracyTable(result.accuracy)}\n\n${renderAccuracyHeadline(result.agreement, result.accuracy)}`;
+    updated = upsertSection(updated, 'Accuracy (generated)', accuracyBody);
     core.atomicWriteFileSync(calibrationPath, updated);
     result.written_to = calibrationPath;
   }
@@ -380,5 +426,7 @@ module.exports = {
   aggregateRuns,
   modalInfo,
   upsertSection,
+  renderAccuracyTable,
+  renderAccuracyHeadline,
   cmdCalibrationAggregate,
 };
