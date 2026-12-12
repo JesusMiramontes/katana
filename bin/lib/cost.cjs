@@ -40,12 +40,28 @@
  *   the same conversation. Filtering main-thread lines by `attributionSkill`
  *   therefore undercounts — measured on one same-tree transcript, 28 stamped
  *   lines (7,785 output tokens) vs 43 unstamped lines (16,760 output tokens)
- *   later in the very same katana session. Fix: count every deduped
- *   main-thread assistant line whose `timestamp` falls inside the katana
- *   session's own event window (its first event's `ts` to its last event's
- *   `ts`), not by `attributionSkill`. The subagent rule (meta.json
+ *   later in the very same katana session. The subagent rule (meta.json
  *   `agentType`) is unaffected — subagent transcripts are never shared
  *   across skills, so attribution there was never the problem.
+ *
+ *   Trap 5 — a naive event-window filter (first event's `ts` to last
+ *   event's `ts`) still drops both ends of the ONE katana session that
+ *   normally owns a whole Claude Code session (House Rule 4: one problem
+ *   per session invocation). Measured on one same-tree transcript: 5 lines
+ *   before the first katana event (80,626 cache-creation tokens — the skill
+ *   and session.md load) and 7 lines after the last event (1.1M cache-read
+ *   tokens — the final recap) both belong to that one session. Fix: when a
+ *   `claude_session_id` maps to exactly one katana session, count its WHOLE
+ *   transcript, no time filter at all. Only when one Claude Code session
+ *   hosts more than one katana session (the transcript is genuinely shared)
+ *   does a window apply, splitting the transcript between them by each
+ *   session's own event `ts` range — and even then, only the
+ *   chronologically-first session's window start is extended back to the
+ *   transcript's first line (nothing earlier could belong to anyone else).
+ *   The last session's window end is deliberately NOT extended forward:
+ *   trailing lines past the last recorded event could belong to a katana
+ *   session not yet started when the join runs, so they stay unattributed
+ *   rather than risk misattribution.
  */
 
 const fs = require('fs');
@@ -140,11 +156,18 @@ function addUsage(buckets, usage) {
  * count, and the matched file paths (for cost-state lookup). Returns null if
  * the id has no matching main transcript anywhere under projectsRoot.
  *
- * `window` bounds which main-thread lines count: { startMs, endMs }, the
- * katana session's own first-to-last event timestamps. A line with no
- * parseable `timestamp`, or one outside the window, is excluded — see
- * Trap 4 above. `window` is null when the katana session has no event with
- * a parseable `ts`, in which case no main-thread line can be attributed.
+ * `window` controls which main-thread lines count — three shapes:
+ *   - `null`            — unbounded: this claude_session_id belongs to
+ *                          exactly one katana session, count the whole
+ *                          transcript, no time filter (see Trap 5 above).
+ *   - `{ startMs, endMs }` — bounded: the transcript is shared by more than
+ *                          one katana session, count only lines whose
+ *                          `timestamp` falls in range (inclusive). `startMs`
+ *                          may be `-Infinity` for the chronologically-first
+ *                          sharing session.
+ *   - `'exclude'`        — the transcript is shared, but THIS session's own
+ *                          event `ts` values don't parse, so no line in the
+ *                          shared transcript can be safely attributed to it.
  */
 function joinOneClaudeSession(projectsRoot, claudeSessionId, window) {
   const mainPath = findMainTranscript(projectsRoot, claudeSessionId);
@@ -161,10 +184,12 @@ function joinOneClaudeSession(projectsRoot, claudeSessionId, window) {
   for (const line of mainLines) {
     if (line.type !== 'assistant') continue;
     if (!line.message || !line.message.usage) continue;
-    if (!window) continue;
-    const lineMs = Date.parse(line.timestamp);
-    if (Number.isNaN(lineMs)) continue;
-    if (lineMs < window.startMs || lineMs > window.endMs) continue;
+    if (window === 'exclude') continue;
+    if (window) {
+      const lineMs = Date.parse(line.timestamp);
+      if (Number.isNaN(lineMs)) continue;
+      if (lineMs < window.startMs || lineMs > window.endMs) continue;
+    }
     const id = line.message.id;
     if (id === undefined || id === null) continue;
     if (seenMessageIds.has(id)) continue;
@@ -240,6 +265,46 @@ function joinSessionCosts({ events, projectsRoot }) {
 
   const activeMinutesBySession = state.sessionActiveMinutes(events);
 
+  // Pass 1 — every katana session's own event window, and which katana
+  // session(s) each claude_session_id belongs to (global, across the whole
+  // log — a shared transcript can't be detected from one session's events
+  // alone).
+  const ownWindowBySession = new Map();
+  const ownersByClaudeId = new Map();
+  for (const [sessionId, sessionEvents] of bySession.entries()) {
+    const eventMs = sessionEvents.map((e) => Date.parse(e.ts)).filter((t) => !Number.isNaN(t));
+    ownWindowBySession.set(
+      sessionId,
+      eventMs.length > 0 ? { startMs: Math.min(...eventMs), endMs: Math.max(...eventMs) } : null
+    );
+
+    for (const e of sessionEvents) {
+      if ((e.event === 'session_started' || e.event === 'session_resumed') && e.claude_session_id) {
+        if (!ownersByClaudeId.has(e.claude_session_id)) ownersByClaudeId.set(e.claude_session_id, new Set());
+        ownersByClaudeId.get(e.claude_session_id).add(sessionId);
+      }
+    }
+  }
+
+  // Pass 2 — for every claude_session_id shared by more than one katana
+  // session, the chronologically-first owner (by its own window's startMs)
+  // gets its window start extended to the transcript's first line.
+  const firstOwnerByClaudeId = new Map();
+  for (const [claudeSessionId, owners] of ownersByClaudeId.entries()) {
+    if (owners.size <= 1) continue;
+    let firstOwner = null;
+    let firstStart = Infinity;
+    for (const ownerSessionId of owners) {
+      const w = ownWindowBySession.get(ownerSessionId);
+      if (!w) continue;
+      if (w.startMs < firstStart) {
+        firstStart = w.startMs;
+        firstOwner = ownerSessionId;
+      }
+    }
+    if (firstOwner) firstOwnerByClaudeId.set(claudeSessionId, firstOwner);
+  }
+
   const sessions = [];
   for (const [sessionId, sessionEvents] of bySession.entries()) {
     const claudeSessionIds = [];
@@ -252,11 +317,6 @@ function joinSessionCosts({ events, projectsRoot }) {
     }
 
     const activeMin = activeMinutesBySession.get(sessionId) ?? 0;
-
-    const eventMs = sessionEvents.map((e) => Date.parse(e.ts)).filter((t) => !Number.isNaN(t));
-    const window = eventMs.length > 0
-      ? { startMs: Math.min(...eventMs), endMs: Math.max(...eventMs) }
-      : null;
 
     if (claudeSessionIds.length === 0) {
       sessions.push({
@@ -282,6 +342,21 @@ function joinSessionCosts({ events, projectsRoot }) {
     let anyMatched = false;
 
     for (const claudeSessionId of claudeSessionIds) {
+      const owners = ownersByClaudeId.get(claudeSessionId);
+      let window;
+      if (!owners || owners.size <= 1) {
+        window = null; // sole owner — count the whole transcript, no time filter
+      } else {
+        const ownWindow = ownWindowBySession.get(sessionId);
+        if (!ownWindow) {
+          window = 'exclude'; // shared transcript, but this session's own window is unknown
+        } else if (firstOwnerByClaudeId.get(claudeSessionId) === sessionId) {
+          window = { startMs: -Infinity, endMs: ownWindow.endMs };
+        } else {
+          window = ownWindow;
+        }
+      }
+
       const joined = joinOneClaudeSession(projectsRoot, claudeSessionId, window);
       if (!joined) {
         unmatched.push(claudeSessionId);

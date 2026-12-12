@@ -12,11 +12,11 @@ const { tempClaudeProjects, tempDataRepo, katana } = require('./helpers.cjs');
 // fresh under a throwaway directory via tempClaudeProjects and pointed at by
 // KATANA_CLAUDE_PROJECTS_DIR.
 
-const SESSION_1 = 'aaaaaaaa-0000-0000-0000-000000000001'; // dedupe + attribution + subagents + cost-state
+const SESSION_1 = 'aaaaaaaa-0000-0000-0000-000000000001'; // sole owner — dedupe + whole-transcript + subagents + cost-state
 const SESSION_2 = 'aaaaaaaa-0000-0000-0000-000000000002'; // live session, no cost-state line
 const SESSION_UNMATCHED = 'ffffffff-0000-0000-0000-000000000099'; // never written to disk
 const SESSION_TRUNCATED = 'aaaaaaaa-0000-0000-0000-000000000005'; // truncated trailing line
-const SESSION_WINDOW = 'aaaaaaaa-0000-0000-0000-000000000006'; // unstamped in-window + out-of-window lines
+const SESSION_SHARED = 'aaaaaaaa-0000-0000-0000-000000000006'; // one transcript, two katana sessions
 
 function assistantLine({ sessionId, attributionSkill, messageId, usage, isSidechain = false, timestamp = '2026-12-11T00:00:00.000Z' }) {
   return JSON.stringify({
@@ -60,14 +60,21 @@ function buildFixtureTree() {
     messageId: 'msg_dup',
     usage: { input_tokens: 10, cache_creation_input_tokens: 100, cache_read_input_tokens: 1000, output_tokens: 50 },
   });
-  // Stamped katana-session, but its timestamp is well outside s-1's event
-  // window (00:00:00 to 00:00:01) — excluded by the window, not by its
-  // (irrelevant) attributionSkill stamp.
-  const outOfWindowLine = assistantLine({
+  // SESSION_1 is a SOLE owner (only s-1 ever references it) — the whole
+  // transcript counts, no time filter at all. These two lines fall outside
+  // s-1's event window (00:00:00 to 00:00:01) but must still be counted:
+  // real-world analogues are the skill + session.md load before the first
+  // katana event, and the final recap after attempt_finished.
+  const preSessionLine = assistantLine({
     sessionId: SESSION_1,
-    attributionSkill: 'katana-session',
-    messageId: 'msg_other_skill',
-    usage: { input_tokens: 999, cache_creation_input_tokens: 999, cache_read_input_tokens: 999, output_tokens: 999 },
+    messageId: 'msg_pre_session',
+    usage: { input_tokens: 1, cache_creation_input_tokens: 800, cache_read_input_tokens: 1, output_tokens: 1 },
+    timestamp: '2026-12-10T23:59:50.000Z',
+  });
+  const postSessionLine = assistantLine({
+    sessionId: SESSION_1,
+    messageId: 'msg_post_session',
+    usage: { input_tokens: 1, cache_creation_input_tokens: 1, cache_read_input_tokens: 1100, output_tokens: 1 },
     timestamp: '2026-12-11T00:05:00.000Z',
   });
   const unknownTypeLine = JSON.stringify({ type: 'queue-operation', sessionId: SESSION_1 });
@@ -95,20 +102,36 @@ function buildFixtureTree() {
     usage: { input_tokens: 2, cache_creation_input_tokens: 3, cache_read_input_tokens: 4, output_tokens: 5 },
   });
 
-  // Unstamped (no attributionSkill — as real lines are, past the user's
-  // first reply) but inside the katana session's event window: must be
-  // counted. Paired with an unstamped line outside the window: must not.
-  const unstampedInWindowLine = assistantLine({
-    sessionId: SESSION_WINDOW,
-    messageId: 'msg_unstamped_in_window',
+  // SESSION_SHARED is hosted by TWO katana sessions in sequence (s-window-a:
+  // 00:00:00-00:00:10, then s-window-b: 00:01:00-00:01:10) — a shared
+  // transcript, so the window applies. lineBeforeFirst (before s-window-a's
+  // first event) must land on s-window-a, the chronologically-first owner,
+  // whose window start is extended back to the transcript's first line.
+  // lineAfterLast (after s-window-b's last event) must land on NEITHER —
+  // the last owner's window end is deliberately not extended.
+  const lineBeforeFirst = assistantLine({
+    sessionId: SESSION_SHARED,
+    messageId: 'msg_before_first',
+    usage: { input_tokens: 2, cache_creation_input_tokens: 20, cache_read_input_tokens: 200, output_tokens: 10 },
+    timestamp: '2026-12-10T23:59:50.000Z',
+  });
+  const lineInSessionA = assistantLine({
+    sessionId: SESSION_SHARED,
+    messageId: 'msg_in_a',
     usage: { input_tokens: 3, cache_creation_input_tokens: 30, cache_read_input_tokens: 300, output_tokens: 15 },
     timestamp: '2026-12-11T00:00:05.000Z',
   });
-  const unstampedOutOfWindowLine = assistantLine({
-    sessionId: SESSION_WINDOW,
-    messageId: 'msg_unstamped_out_of_window',
-    usage: { input_tokens: 777, cache_creation_input_tokens: 777, cache_read_input_tokens: 777, output_tokens: 777 },
-    timestamp: '2026-12-11T01:00:00.000Z',
+  const lineInSessionB = assistantLine({
+    sessionId: SESSION_SHARED,
+    messageId: 'msg_in_b',
+    usage: { input_tokens: 4, cache_creation_input_tokens: 40, cache_read_input_tokens: 400, output_tokens: 20 },
+    timestamp: '2026-12-11T00:01:05.000Z',
+  });
+  const lineAfterLast = assistantLine({
+    sessionId: SESSION_SHARED,
+    messageId: 'msg_after_last',
+    usage: { input_tokens: 999, cache_creation_input_tokens: 999, cache_read_input_tokens: 999, output_tokens: 999 },
+    timestamp: '2026-12-11T00:02:00.000Z',
   });
 
   const truncatedValidLine = assistantLine({
@@ -123,9 +146,9 @@ function buildFixtureTree() {
   const root = tempClaudeProjects({
     '-tmp-fake-project': {
       files: {
-        [`${SESSION_1}.jsonl`]: [mainLine1, mainLine2, outOfWindowLine, unknownTypeLine, mainCostState].join('\n') + '\n',
+        [`${SESSION_1}.jsonl`]: [preSessionLine, mainLine1, mainLine2, postSessionLine, unknownTypeLine, mainCostState].join('\n') + '\n',
         [`${SESSION_2}.jsonl`]: liveLine + '\n',
-        [`${SESSION_WINDOW}.jsonl`]: [unstampedInWindowLine, unstampedOutOfWindowLine].join('\n') + '\n',
+        [`${SESSION_SHARED}.jsonl`]: [lineBeforeFirst, lineInSessionA, lineInSessionB, lineAfterLast].join('\n') + '\n',
         [`${SESSION_TRUNCATED}.jsonl`]: truncatedValidLine + '\n' + truncatedFragment,
       },
       subagents: {
@@ -160,41 +183,60 @@ test('msg_dup\'s two lines contribute their usage exactly once, not twice', () =
   const events = eventsFor({ session: 's-1', claudeSessionId: SESSION_1 });
   const [record] = cost.joinSessionCosts({ events, projectsRoot });
 
-  // msg_dup once (10/100/1000/50) + agent-x's katana-code-reviewer subagent
-  // (5/50/500/25). The naive doubled figure for msg_dup alone would be 20.
-  assert.equal(record.tokens.output_tokens, 75, 'msg_dup output_tokens counted once (50) + agent-x (25), never 100 + 25');
-  assert.equal(record.tokens.input_tokens, 15, 'msg_dup input_tokens counted once (10) + agent-x (5), never 20 + 5');
+  // msg_dup once (10/100/1000/50) + pre-session (1/800/1/1) + post-session
+  // (1/1/1100/1) + agent-x's katana-code-reviewer subagent (5/50/500/25).
+  // The naive doubled figure for msg_dup alone would add 50 more output.
+  assert.equal(record.tokens.output_tokens, 77, 'msg_dup counted once (50), not twice (100)');
+  assert.equal(record.tokens.input_tokens, 17, 'msg_dup input_tokens counted once (10), not twice (20)');
 });
 
-test('a main-thread line outside the katana session\'s event window is excluded, even when stamped katana-session', () => {
+test('a sole-owner claude_session_id counts the WHOLE transcript — lines before session start and after session end both count', () => {
   const cost = require('../bin/lib/cost.cjs');
   const projectsRoot = buildFixtureTree();
   const events = eventsFor({ session: 's-1', claudeSessionId: SESSION_1 });
   const [record] = cost.joinSessionCosts({ events, projectsRoot });
 
-  // outOfWindowLine's usage values (999/999/999/999) must not appear anywhere
-  // in the totals, despite being stamped katana-session — its timestamp
-  // (00:05:00) falls outside s-1's event window (00:00:00 to 00:00:01).
-  assert.ok(record.tokens.output_tokens < 999, 'out-of-window line excluded from output_tokens');
-  assert.equal(record.tokens.output_tokens, 75, 'exact total excludes the out-of-window line entirely');
+  // preSessionLine (cache_creation 800, before s-1's window starts) and
+  // postSessionLine (cache_read 1100, after s-1's window ends) must both be
+  // present — SESSION_1 has exactly one owner (s-1), so no time filter
+  // applies at all.
+  assert.equal(record.tokens.cache_creation_input_tokens, 951, 'pre-session line (800) is included');
+  assert.equal(record.tokens.cache_read_input_tokens, 2601, 'post-session line (1100) is included');
+  assert.equal(record.message_count, 4, 'pre-session + msg_dup (deduped) + post-session + agent-x');
 });
 
-test('an unstamped main-thread line inside the event window IS counted — attributionSkill stops being stamped mid-conversation', () => {
+test('a claude_session_id shared by two katana sessions splits the transcript by event window, first session\'s start extended to the transcript\'s first line', () => {
   const cost = require('../bin/lib/cost.cjs');
   const projectsRoot = buildFixtureTree();
-  const events = eventsFor({
-    session: 's-window', claudeSessionId: SESSION_WINDOW,
-    startTs: '2026-12-11T00:00:00.000Z', endTs: '2026-12-11T00:00:10.000Z',
-  });
-  const [record] = cost.joinSessionCosts({ events, projectsRoot });
+  const events = [
+    ...eventsFor({
+      session: 's-window-a', claudeSessionId: SESSION_SHARED,
+      startTs: '2026-12-11T00:00:00.000Z', endTs: '2026-12-11T00:00:10.000Z',
+    }),
+    ...eventsFor({
+      session: 's-window-b', claudeSessionId: SESSION_SHARED,
+      startTs: '2026-12-11T00:01:00.000Z', endTs: '2026-12-11T00:01:10.000Z',
+    }),
+  ];
+  const records = cost.joinSessionCosts({ events, projectsRoot });
+  const a = records.find((r) => r.session === 's-window-a');
+  const b = records.find((r) => r.session === 's-window-b');
 
-  // unstampedInWindowLine (3/30/300/15) has no attributionSkill at all, but
-  // its timestamp (00:00:05) falls inside the window — it must be counted.
-  // unstampedOutOfWindowLine (777s, at 01:00:00) must not be.
-  assert.equal(record.tokens.input_tokens, 3, 'the in-window unstamped line is counted');
-  assert.equal(record.tokens.output_tokens, 15, 'the in-window unstamped line is counted');
-  assert.ok(record.tokens.output_tokens < 777, 'the out-of-window unstamped line is excluded');
-  assert.equal(record.message_count, 1, 'only the in-window line contributes a message');
+  // s-window-a is chronologically first: its window start is extended back
+  // to the transcript's first line, so lineBeforeFirst (before either
+  // session's first event) lands on it, along with lineInSessionA.
+  assert.equal(a.tokens.input_tokens, 5, 'lineBeforeFirst (2) + lineInSessionA (3)');
+  assert.equal(a.message_count, 2);
+
+  // s-window-b is bounded normally — only lineInSessionB falls in its
+  // window.
+  assert.equal(b.tokens.input_tokens, 4, 'lineInSessionB only');
+  assert.equal(b.message_count, 1);
+
+  // lineAfterLast (999s, after s-window-b's last event) belongs to neither —
+  // the last owner's window end is deliberately not extended.
+  assert.notEqual(a.tokens.input_tokens, 999 + 5);
+  assert.notEqual(b.tokens.input_tokens, 999 + 4);
 });
 
 test('the agent-x subagent (katana-code-reviewer) IS included', () => {
@@ -204,12 +246,12 @@ test('the agent-x subagent (katana-code-reviewer) IS included', () => {
   const [record] = cost.joinSessionCosts({ events, projectsRoot });
 
   // agent-x contributes 5/50/500/25 — present in the combined total of
-  // 15/150/1500/75 (msg_dup 10/100/1000/50 + agent-x 5/50/500/25).
-  assert.equal(record.tokens.input_tokens, 15);
-  assert.equal(record.tokens.cache_creation_input_tokens, 150);
-  assert.equal(record.tokens.cache_read_input_tokens, 1500);
-  assert.equal(record.tokens.output_tokens, 75);
-  assert.equal(record.message_count, 2, 'one deduped main message + one subagent message');
+  // 17/951/2601/77 (pre-session + msg_dup + post-session + agent-x).
+  assert.equal(record.tokens.input_tokens, 17);
+  assert.equal(record.tokens.cache_creation_input_tokens, 951);
+  assert.equal(record.tokens.cache_read_input_tokens, 2601);
+  assert.equal(record.tokens.output_tokens, 77);
+  assert.equal(record.message_count, 4, 'pre-session + deduped main message + post-session + one subagent message');
 });
 
 test('the agent-y subagent (gsd-planner) is excluded', () => {
@@ -219,10 +261,10 @@ test('the agent-y subagent (gsd-planner) is excluded', () => {
   const [record] = cost.joinSessionCosts({ events, projectsRoot });
 
   // agent-y's usage (7/70/700/35) must not appear — the total would be
-  // 22/220/2200/110 if it leaked in. It stays at 15/150/1500/75.
-  assert.equal(record.tokens.input_tokens, 15, 'agent-y (gsd-planner) excluded from input_tokens');
-  assert.equal(record.tokens.output_tokens, 75, 'agent-y (gsd-planner) excluded from output_tokens');
-  assert.equal(record.message_count, 2, 'agent-y does not add a third message');
+  // 24/1021/3301/112 if it leaked in. It stays at 17/951/2601/77.
+  assert.equal(record.tokens.input_tokens, 17, 'agent-y (gsd-planner) excluded from input_tokens');
+  assert.equal(record.tokens.output_tokens, 77, 'agent-y (gsd-planner) excluded from output_tokens');
+  assert.equal(record.message_count, 4, 'agent-y does not add a fifth message');
 });
 
 test('the unknown-type line with no usage is skipped without throwing', () => {
@@ -318,7 +360,7 @@ test('CLI: `cost join` reaches the fold, reads KATANA_CLAUDE_PROJECTS_DIR, and r
   const result = JSON.parse(r.stdout);
   assert.equal(result.length, 2, 'both sessions reported');
   const s1 = result.find((r) => r.session === 's-1');
-  assert.equal(s1.tokens.output_tokens, 75);
+  assert.equal(s1.tokens.output_tokens, 77);
 });
 
 test('CLI: `cost join --session` filters to one session', () => {
