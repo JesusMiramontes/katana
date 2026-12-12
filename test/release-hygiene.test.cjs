@@ -242,7 +242,7 @@ test('intervals.json pins the three strict start < end records as explicit prose
 // throwaway fixture instead of a tracked file. See CONTRIBUTING.md's commit
 // conventions section for the one place short planning IDs are deliberately kept and
 // explained.
-const PUBLIC_PROSE = ['README.md', 'CONTRIBUTING.md', 'docs/DESIGN.md'];
+const PUBLIC_PROSE = ['README.md', 'CONTRIBUTING.md', 'docs/DESIGN.md', 'docs/EVALS.md'];
 const INTERNAL_ID = /\b(SESS|CAT|PRES|MODE|HINT|CODE|GRADE|LECT|QUIZ|MAST|DUR|INT|SET|BACK|ANKI|REL|SHOW|ONB|EVAL|DOG|WR)-[0-9]{2}\b|\bD-[0-9]{1,2}\b|\bT-[0-9]{2}(-[0-9]{2})?\b/;
 const DANGLING_REF = /PITFALLS\.md|RESEARCH\.md|\b[0-9]{2}-[0-9]{2}-PLAN\.md\b/;
 
@@ -267,7 +267,7 @@ test('public-facing prose carries no internal requirement or decision ID', () =>
   );
 });
 
-test('the prose-ID scan covered README.md, CONTRIBUTING.md and docs/DESIGN.md, each non-trivial', () => {
+test(`the prose-ID scan covered ${PUBLIC_PROSE.join(', ')}, each non-trivial`, () => {
   for (const rel of PUBLIC_PROSE) {
     const abs = path.join(ROOT, rel);
     assert.ok(fs.existsSync(abs), `${rel} is missing — the internal-ID scan would pass vacuously`);
@@ -341,4 +341,83 @@ test('git tracks no file under .planning/', () => {
     `${JSON.stringify(tracked)}. Likely cause: a force-add (git add -f) slipped a planning ` +
     `artifact into the index. Run \`git rm -r --cached .planning\` and commit.`
   );
+});
+
+// T-08-41 / T-08-42: the forty committed rubric-calibration run files are model-generated
+// prose about a path that was handed to the model (a temp directory under the author's own
+// machine), committed to a repository intended to go public. Nothing scanned this directory
+// before plan 09 of phase 08. The scan reuses the exact INTERNAL_ID regex that already governs
+// PUBLIC_PROSE above — never a second copy — so the two definitions can never drift apart, per
+// plan 08's own pre-staging audit (recorded in its summary): both the path/hostname/pid grep and
+// the internal-identifier grep returned clean over these forty files on that round, so no
+// disclosure or narrowing of this scan was required.
+const RUN_FILES_DIR = path.join(ROOT, 'katana/fixtures/rubric-calibration/runs');
+const LEAKED_PATH = /\/Users\/|\/home\/|\/private\/var\/folders\/|\/tmp\/|[A-Za-z0-9-]+\.local\b|\b[0-9]{3,7}@[A-Za-z0-9.-]+/;
+
+function listJsonFilesRecursive(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...listJsonFilesRecursive(abs));
+    } else if (entry.isFile() && entry.name.endsWith('.json')) {
+      out.push(abs);
+    }
+  }
+  return out;
+}
+
+test('the rubric-calibration run-file scan actually found files — not vacuous', () => {
+  const files = listJsonFilesRecursive(RUN_FILES_DIR);
+  assert.ok(
+    files.length >= 40,
+    `found only ${files.length} run files under katana/fixtures/rubric-calibration/runs/ — ` +
+    `expected at least 40. An emptied or renamed directory would otherwise make the leak scan ` +
+    `below pass without having scanned anything.`
+  );
+});
+
+test('rubric-calibration run files carry no absolute path, hostname or process-id-at-hostname', () => {
+  const files = listJsonFilesRecursive(RUN_FILES_DIR);
+  const findings = scanProse(files, LEAKED_PATH);
+  assert.deepEqual(
+    findings,
+    [],
+    `A committed rubric-calibration run file leaks a path/hostname/pid shape: ` +
+    `${JSON.stringify(findings)}. These forty files are model-generated prose about a path on ` +
+    `the author's own machine, committed to a repository intended to go public — do not drop, ` +
+    `re-run or hand-edit a run file to fix a hit; that would bias the denominator the published ` +
+    `agreement/accuracy rates rest on. Re-derive a clean replacement run instead.`
+  );
+});
+
+test('rubric-calibration run files carry no internal requirement or decision ID', () => {
+  const files = listJsonFilesRecursive(RUN_FILES_DIR);
+  const findings = scanProse(files, INTERNAL_ID);
+  assert.deepEqual(
+    findings,
+    [],
+    `A committed rubric-calibration run file leaks an internal ID: ${JSON.stringify(findings)}. ` +
+    `These codes resolve only to planning artifacts outside this repository. Do not drop, ` +
+    `re-run or hand-edit a run file to fix a hit — that would bias the published rates' ` +
+    `denominator; re-derive a clean replacement run instead.`
+  );
+});
+
+test('the run-file leak scan actually fires on an injected leak, over a temp fixture only', () => {
+  // Mirrors the prose guard's own self-test above: proves the scan can fail with zero blast
+  // radius on the real committed run files, using a throwaway fixture instead.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'katana-hygiene-runs-'));
+  try {
+    const dirty = path.join(dir, 'dirty.json');
+    const clean = path.join(dir, 'clean.json');
+    fs.writeFileSync(dirty, '{"note": "ran from /Users/someone/x and mentioned D-99"}\n');
+    fs.writeFileSync(clean, '{"note": "a clean committed run file"}\n');
+    assert.equal(scanProse([dirty], LEAKED_PATH).length, 1, 'leak-path guard missed a planted absolute path');
+    assert.equal(scanProse([dirty], INTERNAL_ID).length, 1, 'leak-path guard missed a planted internal ID');
+    assert.deepEqual(scanProse([clean], LEAKED_PATH), [], 'leak-path guard false-positived on a clean run file');
+    assert.deepEqual(scanProse([clean], INTERNAL_ID), [], 'leak-path guard false-positived on a clean run file');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
