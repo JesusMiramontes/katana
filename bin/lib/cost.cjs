@@ -34,6 +34,18 @@
  *   +16% to +192% on one measured session) and must NOT be reconciled with
  *   it. Reported separately, clearly labelled, as an upper bound covering
  *   the whole Claude Code session (including any non-katana work in it).
+ *
+ *   Trap 4 — `attributionSkill` is only stamped on main-thread lines up to
+ *   the user's first reply; Claude Code stops stamping it for the rest of
+ *   the same conversation. Filtering main-thread lines by `attributionSkill`
+ *   therefore undercounts — measured on one same-tree transcript, 28 stamped
+ *   lines (7,785 output tokens) vs 43 unstamped lines (16,760 output tokens)
+ *   later in the very same katana session. Fix: count every deduped
+ *   main-thread assistant line whose `timestamp` falls inside the katana
+ *   session's own event window (its first event's `ts` to its last event's
+ *   `ts`), not by `attributionSkill`. The subagent rule (meta.json
+ *   `agentType`) is unaffected — subagent transcripts are never shared
+ *   across skills, so attribution there was never the problem.
  */
 
 const fs = require('fs');
@@ -41,17 +53,6 @@ const path = require('path');
 const state = require('./state.cjs');
 const paths = require('./paths.cjs');
 const core = require('./core.cjs');
-
-// The katana skill directory names under `.claude/skills/` — the only
-// `attributionSkill` values a main-thread assistant line may carry to be
-// counted toward a katana session's cost.
-const KATANA_ATTRIBUTION_SKILLS = Object.freeze([
-  'katana-session',
-  'katana-quiz',
-  'katana-interview',
-  'katana-backend',
-  'katana-progress',
-]);
 
 function readJsonLines(filePath) {
   const lines = [];
@@ -138,8 +139,14 @@ function addUsage(buckets, usage) {
  * into a deduped-by-message.id token total, a message count, a skipped-line
  * count, and the matched file paths (for cost-state lookup). Returns null if
  * the id has no matching main transcript anywhere under projectsRoot.
+ *
+ * `window` bounds which main-thread lines count: { startMs, endMs }, the
+ * katana session's own first-to-last event timestamps. A line with no
+ * parseable `timestamp`, or one outside the window, is excluded — see
+ * Trap 4 above. `window` is null when the katana session has no event with
+ * a parseable `ts`, in which case no main-thread line can be attributed.
  */
-function joinOneClaudeSession(projectsRoot, claudeSessionId) {
+function joinOneClaudeSession(projectsRoot, claudeSessionId, window) {
   const mainPath = findMainTranscript(projectsRoot, claudeSessionId);
   if (!mainPath) return null;
 
@@ -154,7 +161,10 @@ function joinOneClaudeSession(projectsRoot, claudeSessionId) {
   for (const line of mainLines) {
     if (line.type !== 'assistant') continue;
     if (!line.message || !line.message.usage) continue;
-    if (!KATANA_ATTRIBUTION_SKILLS.includes(line.attributionSkill)) continue;
+    if (!window) continue;
+    const lineMs = Date.parse(line.timestamp);
+    if (Number.isNaN(lineMs)) continue;
+    if (lineMs < window.startMs || lineMs > window.endMs) continue;
     const id = line.message.id;
     if (id === undefined || id === null) continue;
     if (seenMessageIds.has(id)) continue;
@@ -243,6 +253,11 @@ function joinSessionCosts({ events, projectsRoot }) {
 
     const activeMin = activeMinutesBySession.get(sessionId) ?? 0;
 
+    const eventMs = sessionEvents.map((e) => Date.parse(e.ts)).filter((t) => !Number.isNaN(t));
+    const window = eventMs.length > 0
+      ? { startMs: Math.min(...eventMs), endMs: Math.max(...eventMs) }
+      : null;
+
     if (claudeSessionIds.length === 0) {
       sessions.push({
         session: sessionId,
@@ -267,7 +282,7 @@ function joinSessionCosts({ events, projectsRoot }) {
     let anyMatched = false;
 
     for (const claudeSessionId of claudeSessionIds) {
-      const joined = joinOneClaudeSession(projectsRoot, claudeSessionId);
+      const joined = joinOneClaudeSession(projectsRoot, claudeSessionId, window);
       if (!joined) {
         unmatched.push(claudeSessionId);
         continue;
@@ -331,5 +346,4 @@ function cmdCostJoin(args, raw) {
 module.exports = {
   joinSessionCosts,
   cmdCostJoin,
-  KATANA_ATTRIBUTION_SKILLS,
 };
