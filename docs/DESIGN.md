@@ -178,26 +178,16 @@ If any of those somehow appears in the reviewer's prompt, its own instructions t
 and ignore it, and proceed from only the three input paths plus its own rubric.
 
 **What actually happened**
-The reviewer has run for real 11 times (`review_recorded` events in the log). But the strongest
-honest thing to say about this guardrail is about how its own calibration was checked, not about
-a session it got wrong. `katana/fixtures/rubric-calibration/CALIBRATION.md` documents six
-calibration runs — two runs each over three test cases (an optimal solution, a correct-but-slow
-one, and one that only passes the happy path) — and admits its own method up front:
-
-> this plan's executor had no subagent-spawn tool available … This is the closest available
-> proxy to a real two-session subagent spawn given the tool constraint, but it is not literally
-> two separate Claude Code `Task`-tool invocations in separate context windows … a maintainer
-> with the `Task` tool available should re-run the same six spawns for real.
-
-And a second weakness, visible right in the results table: all six runs returned `PASS`, and for
-all three cases, run 1 and run 2 agreed exactly on verdict and all three dimension scores — no
-case diverged. That is weak evidence of reproducibility (nothing was ever close enough to
-disagree), not strong evidence of it.
+The reviewer has run for real 11 times (`review_recorded` events in the log). The strongest
+honest thing to say about this guardrail is about how its own calibration was checked — and
+that calibration is no longer the six same-agent proxy runs this section used to describe.
+Measured, not asserted: see [`docs/EVALS.md`](EVALS.md) for the real evaluation harness — forty
+independent `claude -p` spawns across eight fixture cases, five runs each, with published
+agreement and accuracy tables and their denominators.
 
 **What's still open**
-**The calibration is still early.** So far one agent has run the reviewer's procedure twice on
-three cases, which is a starting point rather than proof. The next step is a real evaluation
-harness: independent reviewer runs, more cases, and published agreement numbers.
+Open items, if any, are tracked in `docs/EVALS.md` itself rather than duplicated here, so this
+section and that one can't drift out of sync again.
 
 <a id="event-log"></a>
 ## The event log — history survives compaction
