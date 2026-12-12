@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json reports 6 tests run, 2 failures, 0 errors (verdict field: FAIL). First failure test: `pairIncludingFinalElement(PairSumsToTargetTest)`.\n\n**Failing input:** `pairIncludingFinalElement` — `org.opentest4j.AssertionFailedError: expected: <[2, 5]> but was: <[]>` (PairSumsToTargetTest.java:34).\n\n**Verdict: FAIL**\n\n- **correctness: level 2** — the loop bound `i < nums.length - 1` (Solution.java:19) never examines the last index, so the required edge case \"the pair includes the last element of the array\" fails (confirmed by the actual test failure above), and the related case \"duplicate values... where the second occurrence is the final element\" fails for the same reason.\n- **complexity: level 1** — the solution states no complexity anywhere (no comment/Javadoc claim) despite the derivation being available: dominating operation is `HashMap.put`/`HashMap.get`, O(1) expected each (java-operation-costs.md, `HashMap.get`/`put` row), called once per loop iteration (Solution.java:21,24) over `n-1` elements → derived class O(n) time / O(n) space, which does match the catalog's `optimal_time: O(n)` and `optimal_space: O(n)` — but since the code asserts no class at all, per the rubric's level-1 anchor (\"states no complexity at all\") that is the cited level.\n- **idiomatic Java: level 1** — the loop bound `i < nums.length - 1` (Solution.java:19) is exactly the catalog's `common_wrong_approaches` entry (\"a loop bound of nums.length - 1, which never examines the final element\"); the structure actively reproduces the predicted wrong approach rather than merely resembling it.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "7ebe02a2-21ec-47fb-8703-204e02bd0b9e",
+  "total_cost_usd": 0.14842339999999998,
+  "num_turns": 6,
+  "duration_ms": 25588,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:25:26.874Z"
+}

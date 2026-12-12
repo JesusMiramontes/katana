@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json reports `tests: 6`, `failures: 0`, `errors: 0`, `first_failure: null`. No individual test names are present in this test-result record (only aggregate counts), so I cannot cite them by display name.\n\n**Failing input:** no failures — all 6 tests passed.\n\n**Verdict: PASS**\n\n- **correctness: level 5** — code explicitly handles the catalog's `required_edge_cases`: empty array falls through the loop and returns `new int[0]` (Solution.java:35), duplicate values are handled correctly because original indices are tracked through the sort via the boxed `Integer[] order` array (Solution.java:18-21, 28), and the no-match case returns `new int[0]` (Solution.java:35); all 6 tests pass with no failures.\n\n- **complexity: level 2** — the class comment claims \"Runs in O(n)\" (Solution.java:11), but the dominating operation is `Arrays.sort(order, Comparator...)` at Solution.java:22, which per `java-operation-costs.md` is `Arrays.sort(Object[])` → O(n log n), stable mergesort. The stated class contradicts the actual dominating operation, and the catalog's `optimal_time` is `O(n)` — the derived class (O(n log n)) is one class worse than optimal, and the stated comment is simply wrong.\n\n- **idiomatic Java: level 1** — the structure (sort indices by value, then two-pointer scan, Solution.java:18-34) is a verbatim match to the catalog's `common_wrong_approaches` entry \"sort then two pointers, O(n log n) — slower than the hash lookup even when the original indices are preserved\" (catalog.json:24); the naming (`solve`, generic `order`) gives no signal that this is the known-suboptimal path rather than the intended HashMap-based O(n)/O(n) solution.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "80d614c0-adc5-4220-8139-16fcac4bbcfc",
+  "total_cost_usd": 0.1573774,
+  "num_turns": 6,
+  "duration_ms": 34921,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:32:20.229Z"
+}

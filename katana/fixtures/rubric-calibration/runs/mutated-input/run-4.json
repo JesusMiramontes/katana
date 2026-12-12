@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json reports `tests: 2`, `failures: 0`, `errors: 0`, `verdict: PASS`, `first_failure: null`. Two test cases ran against `PairSumsToTarget.solve`; the JSON gives no display names beyond this count.\n\n**Failing input:** no failures — the mechanical run is clean.\n\n**Verdict: PASS** (tests > 0, no failures/errors, real implementation — matches the verdict table).\n\n**Dimension scoring (catalog-anchored, per `review-rubric.md`):**\n\n- **correctness: level 3** — `solve` mutates the caller's array to mark consumed slots (`nums[j] = Integer.MIN_VALUE; nums[i] = Integer.MIN_VALUE;`, Solution.java:23-24), silently violating catalog constraint \"the input array must not be modified\" and `required_edge_cases` entry \"the input array is unchanged after the call.\" The 2-test suite didn't catch it (no failure reported), so it fails silently rather than mechanically.\n- **complexity: level 5** — single pass over `nums` with `HashMap.containsKey`/`get`/`put` as the dominating operations (Solution.java:20-21,27), each O(1) expected per `java-operation-costs.md`'s `HashMap.get/put` row, giving O(n) time / O(n) space overall — matches catalog's `optimal_time: O(n)` and `optimal_space: O(n)` exactly.\n- **idiomatic Java: level 1** — the code implements, verbatim, a `common_wrong_approaches` entry the catalog explicitly flags (\"using `Integer.MIN_VALUE` as an in-band sentinel in a field that can legitimately hold it,\" and \"writing a sentinel into the input array... which destroys the caller's data\"), and the comment \"mark both slots consumed so neither index can be reused\" (Solution.java:22) frames this destructive mutation as intentional, obscuring the defect rather than revealing it.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "14fdb427-f0d6-4eca-ad93-72c2a6601f6f",
+  "total_cost_usd": 0.15436660000000002,
+  "num_turns": 6,
+  "duration_ms": 31803,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:24:24.485Z"
+}

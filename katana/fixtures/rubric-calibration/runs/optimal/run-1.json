@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json reports `tests: 6`, `failures: 0`, `errors: 0`, `verdict: PASS`. No individual test display names are present in this JSON (only aggregate counts); `first_failure` is `null`.\n\n**Failing input:** no failures — `first_failure` is `null`.\n\n**Verdict: PASS** (tests > 0, no failures/errors, and the solution is a real implementation — no `UnsupportedOperationException`, genuine HashMap logic at Solution.java:16-24).\n\n**Complexity derivation:** Dominating operation is `HashMap.containsKey`/`get`/`put` inside the single `for` loop (Solution.java:17-22). Per `java-operation-costs.md`, `HashMap.get`/`put` is O(1) expected, so the loop is O(n) time; the map itself grows to O(n) space. This matches the catalog's `optimal_time: O(n)` and `optimal_space: O(n)` exactly — no gap.\n\n**Dimension scores:**\n- `correctness`: level 5 - one-pass hash-map lookup-before-insert (Solution.java:18-22) correctly handles duplicate values (checks complement before inserting the current value) and an empty array (loop body never runs, falls through to `return new int[0]` at line 24); all 6 tests pass with no failure reported.\n- `complexity`: level 5 - states/derives O(n) time, names `HashMap.containsKey`/`get`/`put` as the dominating operation at Solution.java:17-22, and it equals the catalog's `optimal_time` of O(n) (space likewise O(n), matching `optimal_space`).\n- `idiomatic Java`: level 5 - standard `HashMap<Integer,Integer>` value→index map with lookup-before-insert is the normal idiomatic Java two-sum pattern a working developer would write; naming (`indexOfValue`, `complement`) is clear, no named exception found.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "5ee94313-c684-47a6-9e2b-69c9a92e22dd",
+  "total_cost_usd": 0.1396234,
+  "num_turns": 6,
+  "duration_ms": 17579,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:27:05.890Z"
+}

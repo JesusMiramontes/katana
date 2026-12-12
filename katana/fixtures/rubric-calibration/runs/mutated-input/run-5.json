@@ -1,0 +1,14 @@
+{
+  "result": "Inputs traced: test-result.json reports `tests: 2, failures: 0, errors: 0` (no test names are present in this JSON — only the aggregate counts and `first_failure: null`).\n\nFailing input: none — `first_failure` is `null`, matching `failures: 0, errors: 0`.\n\n**Verdict: PASS** (tests ran, both passed, solution is a real implementation — no `UnsupportedOperationException`, no `fail(\"TODO`).\n\nDimension levels:\n\n- **correctness: level 3** — the method mutates the caller's input array (`nums[j] = Integer.MIN_VALUE; nums[i] = Integer.MIN_VALUE;`, Solution.java:23-24), silently violating the catalog's required edge case \"the input array is unchanged after the call\" (catalog.json:20) and its explicit constraint \"the input array must not be modified\" (catalog.json:15). The other two required edge cases (no pair found, duplicates) appear to pass given the mechanical PASS, so one named edge case fails silently while the rest pass.\n- **complexity: level 5** — single forward pass with `HashMap.containsKey`/`get`/`put` as the dominating operations (Solution.java:18-27), each O(1) expected per `java-operation-costs.md` row 1, giving O(n) time overall — matches the catalog's `optimal_time: \"O(n)\"`. The `HashMap` itself gives O(n) space, matching `optimal_space: \"O(n)\"`.\n- **idiomatic Java: level 3** — naming (`indexOfValue`, `complement`) and the one-pass hashmap structure are otherwise normal, but writing `Integer.MIN_VALUE` sentinels into the caller's array (Solution.java:23-24) is a specific, unnecessary structural choice — the method returns immediately after, so the mutation serves no purpose and is exactly the pattern the catalog's `common_wrong_approaches` warns against (catalog.json:25-26: sentinel-writes destroying caller data, and reuse of `Integer.MIN_VALUE` as an in-band sentinel).",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "b151ddb5-0e43-45f5-9e73-5dea32e3c01c",
+  "total_cost_usd": 0.1538482,
+  "num_turns": 6,
+  "duration_ms": 31176,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:24:58.483Z"
+}

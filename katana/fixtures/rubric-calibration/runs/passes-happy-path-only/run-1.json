@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json reports `tests: 2`, `failures: 0`, `errors: 0`, verdict `PASS`. The JSON carries no per-test display names (no `tests` array), so I can only report the aggregate: 2 tests ran, both passed.\n\n**Failing input:** none — `first_failure` is `null`.\n\n**Verdict: PASS**\n\n- `correctness`: level 2 — `required_edge_cases` entry \"empty input array returns an empty int[], not null\" fails: `Solution.java:16-18` returns `null` for `nums.length == 0` instead of `new int[0]`, contradicting the catalog's explicit contract. The committed tests (2 of them) don't exercise this case, so the verdict stays PASS, but this is a specific, citable defect, not a silent pass of everything — the class's own Javadoc comment admits it (\"returns null instead of an empty result... a silent contract violation the committed tests do not exercise\"), which is exactly `common_wrong_approaches`' second entry.\n- `complexity`: level 5 — single loop over `nums` with `HashMap.containsKey`/`get`/`put` at O(1) expected each (`Solution.java:20-26`, `java-operation-costs.md` row 1), dominating operation is the map lookup/insert inside the `for` loop → O(n) time, O(n) space for the map. Matches catalog `optimal_time: O(n)` and `optimal_space: O(n)` exactly.\n- `idiomatic Java`: level 4 — one named exception: `return new int[0];` (`Solution.java:27`) is reached only when no pair exists, which per the catalog's `restatement` claims \"exactly one such pair exists\" — so this unreachable-by-contract branch is dead defensive code a reviewer would flag as unnecessary, though it has no bearing on correctness or complexity. Naming (`indexOfValue`, `complement`) and `HashMap` use otherwise read as normal idiomatic Java.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "af6d675d-bb48-4dd5-a238-59a36c725a17",
+  "total_cost_usd": 0.1374546,
+  "num_turns": 6,
+  "duration_ms": 15622,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:28:32.371Z"
+}

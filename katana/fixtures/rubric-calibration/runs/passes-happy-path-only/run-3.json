@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json reports 2 tests run, 0 failures, 0 errors (verdict field: `PASS`, reason `all-passed`). No `first_failure` present. Test display names are not individually listed in this JSON — only aggregate counts are given.\n\n**Failing input:** no failures. (Note: the committed tests do not exercise the empty-array case, per the solution's own doc comment — this is a correctness gap not caught by the mechanical run.)\n\n**Verdict: PASS**\n\n**Rubric dimensions:**\n\n- correctness: level 3 — most `required_edge_cases` pass (no-pair case returns `new int[0]` at Solution.java:27; duplicates handled via the map), but one entry — \"empty input array returns an empty int[], not null\" — fails silently: the code returns `null` for empty input (Solution.java:16-17), and the committed tests don't exercise it.\n- complexity: level 5 — single dominating operation is the `for` loop doing `HashMap.get`/`containsKey` and `put` (Solution.java:20-26), each O(1) expected per `java-operation-costs.md`; overall O(n), matching the catalog's `optimal_time: O(n)`. Space is the `HashMap`, O(n), matching `optimal_space: O(n)`.\n- idiomatic Java: level 4 — one named exception: returning `null` instead of a consistently-typed empty `int[]` for the empty-input case (Solution.java:17) is an inconsistent API contract (two different \"nothing to return\" sentinels used in the same method), with no bearing on the O(n)/O(n) complexity already assessed above. Naming and HashMap usage otherwise read as normal Java.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "3df2804f-bf6f-4ab4-9bb2-46b829e62dcc",
+  "total_cost_usd": 0.1473346,
+  "num_turns": 6,
+  "duration_ms": 26225,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:29:26.158Z"
+}

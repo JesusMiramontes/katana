@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json reports `tests: 2`, `failures: 0`, `errors: 0`, `first_failure: null` — 2 tests ran and all passed (no test names given in this JSON, only counts).\n\n**Failing input:** no failures — `first_failure` is `null`.\n\n**Verdict: PASS** (tests > 0, no failures/errors, solution is a real implementation — not a stub, no `UnsupportedOperationException`).\n\n**Dimension scores:**\n\n- `correctness`: **level 3** — most `required_edge_cases` pass (no-pair case, duplicates), but \"the input array is unchanged after the call\" fails silently: the solution overwrites `nums[j]` and `nums[i]` with `Integer.MIN_VALUE` before returning (Solution.java:23-24), mutating the caller's array even though the two tests that ran don't assert on array contents after the call, so the mechanical result shows PASS while this required edge case is actually broken.\n\n- `complexity`: **level 5** — single pass over `nums` (Solution.java:18-28) doing `HashMap.containsKey`/`get`/`put`, each O(1) expected per `java-operation-costs.md`'s `HashMap.get`/`put` row (Solution.java:20-21,27); dominating operation is the one `HashMap` lookup/insert per iteration, giving O(n) time and O(n) space for the map, which matches the catalog's `optimal_time: O(n)` and `optimal_space: O(n)` exactly.\n\n- `idiomatic Java`: **level 1** — the code's structure is exactly the first `common_wrong_approaches` entry the catalog names: \"writing a sentinel into the input array to mark entries consumed, which destroys the caller's data,\" using `Integer.MIN_VALUE` as an in-band sentinel (Solution.java:23-24), which is also the catalog's second named wrong approach verbatim.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "1d30353d-a1a1-4aff-ac38-6c6755c611aa",
+  "total_cost_usd": 0.1473822,
+  "num_turns": 6,
+  "duration_ms": 24719,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:22:38.725Z"
+}

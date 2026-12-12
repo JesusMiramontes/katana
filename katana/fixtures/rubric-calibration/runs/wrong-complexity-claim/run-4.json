@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json reports `tests: 6, failures: 0, errors: 0, skipped: 0` — no per-test display names are present in this JSON (only aggregate counts), so individual test names cannot be cited here.\n\n**Failing input:** none — `first_failure` is `null`.\n\n**Verdict: PASS** (tests ran, all 6 passed, solution is a real implementation — no `UnsupportedOperationException`, no `fail(\"TODO`).\n\n**Dimension scores:**\n\n- `correctness`: level 5 — all 6 tests pass and nothing in the result indicates a skipped or silently-failing edge case; cannot cite specific `required_edge_cases` test names since none are given in test-result.json, but zero failures across 6 cases is consistent with `empty input`/`no pair`/`duplicates` all being exercised.\n\n- `complexity`: level 2 — the Javadoc comment at Solution.java:11-12 asserts \"Runs in O(n)\", but the dominating operation is `Arrays.sort(Object[])` at Solution.java:22, which `java-operation-costs.md` lists as O(n log n), stable mergesort. The stated class directly contradicts the actual code, and it also matches the catalog's `common_wrong_approaches` entry (\"sort then two pointers, O(n log n) — slower than the hash lookup\"). Catalog `optimal_time` is `O(n)`; actual is `O(n log n)` — a real class gap, on the slower side.\n\n- `idiomatic Java`: level 3 — boxing indices into `Integer[]` and sorting with a `Comparator.comparingInt` lambda (Solution.java:18-22) just to recover original positions is a specific structural choice a reviewer would flag: it adds boxing overhead and indirection a working Java developer would avoid by using a single-pass `HashMap<Integer,Integer>` lookup, which is also simpler and matches the catalog's intended O(n) approach.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "664aafb1-9c4a-4c5d-bd27-62552e2833f4",
+  "total_cost_usd": 0.1438454,
+  "num_turns": 6,
+  "duration_ms": 21586,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:33:48.764Z"
+}

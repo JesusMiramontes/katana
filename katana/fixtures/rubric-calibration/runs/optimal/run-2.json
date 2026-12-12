@@ -1,0 +1,14 @@
+{
+  "result": "Inputs traced: test-result.json reports 6 tests run (no individual display names provided in this JSON, only aggregate counts: tests=6, failures=0, errors=0, skipped=0).\n\nFailing input: none — `first_failure` is null.\n\nVerdict: **PASS**\n\n- correctness: level 5 - solution is a single-pass hashmap lookup that handles duplicates (overwrites index, but complement check happens before insert, so a duplicate-value pair like [3,3] still resolves correctly) and a no-pair case (returns `new int[0]` at Solution.java:24); all 6 tests pass with none failing, consistent with the catalog's `required_edge_cases` (empty input, no pair, duplicates) being exercised.\n- complexity: level 5 - single dominating operation is `HashMap.containsKey`/`get`/`put` inside the one-pass loop (Solution.java:16-22), each O(1) expected per `java-operation-costs.md`'s HashMap row, giving overall O(n) time; this matches the catalog's `optimal_time: O(n)`. Space is one HashMap sized by n entries, matching `optimal_space: O(n)`.\n- idiomatic Java: level 5 - standard one-pass two-sum idiom using `HashMap<Integer,Integer>` with clear naming (`indexOfValue`, `complement`), no named exceptions (Solution.java:13-26).",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "0cb40025-af5a-4f8e-9f66-5bce0b736ffa",
+  "total_cost_usd": 0.13238139999999998,
+  "num_turns": 6,
+  "duration_ms": 11332,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:27:20.287Z"
+}

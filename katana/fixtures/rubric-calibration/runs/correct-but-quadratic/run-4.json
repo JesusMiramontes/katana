@@ -1,0 +1,14 @@
+{
+  "result": "Inputs traced: test-result.json reports 6 tests, 0 failures, 0 errors (`verdict: PASS`, `reason: all-passed`). No test display names given beyond this aggregate; file does not break out individual test names.\n\nFailing input: none — `first_failure` is `null`, and `failures`/`errors` are both 0.\n\nVerdict: **PASS** (tests ran, all passed, no `UnsupportedOperationException`, no `fail(\"TODO` placeholder — this is a real implementation).\n\nDimension levels:\n- `correctness`: level 5 - all 6 committed tests pass with no failures, exercising the catalog's required edge cases (`first_failure: null`, test-result.json:9-10).\n- `complexity`: level 4 - dominating operation is `List.contains` called inside the `for` loop over `seen` (Solution.java:19), an O(n) call made n times → O(n^2); catalog's `optimal_time` is `O(n)` (catalog.json:16), so the stated/derived class is one class off, and this gap is explicitly called out in the file's own javadoc comment (lines 10-11) — it is a known, intentional quadratic fixture, not a silent miss.\n- `idiomatic Java`: level 1 - the code's own structure is exactly the `List.contains inside the loop over the same list` entry in the catalog's `common_wrong_approaches` (catalog.json:25) and the operation-costs reference's \"four traps\" list (java-operation-costs.md:39), i.e. the naming/structure matches a named wrong-approach pattern rather than obscuring it, but per the anchor table this specific anti-pattern (ArrayList/List.contains in a loop, Solution.java:19-20) is the textbook disqualifying structural choice for this dimension.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "e0dfb18a-ae4e-4c31-90cc-cbd2e8521150",
+  "total_cost_usd": 0.1339274,
+  "num_turns": 6,
+  "duration_ms": 13546,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:19:08.383Z"
+}

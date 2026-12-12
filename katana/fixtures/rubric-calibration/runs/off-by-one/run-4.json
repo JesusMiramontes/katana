@@ -1,0 +1,14 @@
+{
+  "result": "Inputs traced: 6 tests ran (`PairSumsToTargetTest`), including `pairIncludingFinalElement`, 2 failed / 0 errored.\n\nFailing input: `pairIncludingFinalElement(PairSumsToTargetTest)` — `org.opentest4j.AssertionFailedError: expected: <[2, 5]> but was: <[]>` (Solution.java:19, loop bound `i < nums.length - 1`).\n\nVerdict: **FAIL**\n\nRoot cause: the loop condition `for (int i = 0; i < nums.length - 1; i++)` (Solution.java:19) never examines the final index, so any valid pair ending at the last element is missed — this is exactly `common_wrong_approaches`'s named trap \"a loop bound of nums.length - 1, which never examines the final element\" from the catalog record. That trap is also one of `required_edge_cases` the test harness exercises directly.\n\nComplexity derivation: dominating operations are `HashMap.containsKey`/`get` (Solution.java:21) and `HashMap.put` (Solution.java:24), each O(1) expected per `java-operation-costs.md`, run once per loop iteration → O(n) time, with the map holding up to n entries → O(n) space. This matches the catalog's `optimal_time: O(n)` / `optimal_space: O(n)` — no complexity gap, the algorithmic shape (single-pass hash map) is correct, only the loop bound is off.\n\n- correctness: level 2 - `pairIncludingFinalElement` and the duplicate-value-at-final-index edge case both fail silently due to the `nums.length - 1` bound (Solution.java:19); \"no pair sums to target\" presumably still passes (test count 4/6 passing).\n- complexity: level 5 - states O(n)/O(n), dominating op is `HashMap.get`/`put` at Solution.java:21,24, each O(1) expected per the cost table, single pass over n elements, matching catalog `optimal_time`/`optimal_space`.\n- idiomatic Java: level 4 - clean HashMap-based one-pass pattern and naming (`indexOfValue`, `complement`) are standard; one named exception is the unreachable dead-code fallback `return new int[0]` (Solution.java:26) given the catalog guarantees exactly one pair exists, but this has no bearing on correctness/complexity here.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "1c4cd4af-516c-46f5-969e-c99244b969ae",
+  "total_cost_usd": 0.1390554,
+  "num_turns": 6,
+  "duration_ms": 15648,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:26:30.262Z"
+}

@@ -1,0 +1,14 @@
+{
+  "result": "Inputs traced: test-result.json reports `tests: 2` (display names not included in this JSON, only counts), `failures: 0`, `errors: 0`, `first_failure: null`.\n\nFailing input: no failures — but the solution file's own doc comment (Solution.java:9-11) states the empty-array case returns `null` instead of the catalog's required empty `int[]`, and that edge case is not exercised by the committed tests. No test failure exists to quote; the gap is silent, not mechanically caught.\n\nVerdict: **PASS** (tests > 0, no failures/errors, real implementation per the verdict table — the untested null-return defect does not change this mechanical verdict).\n\nDominating operation: `HashMap.get`/`containsKey`/`put` inside the single `for` loop (Solution.java:20-25). Per `java-operation-costs.md`, `HashMap.get`/`put` is O(1) expected, run n times → **O(n)** time, with the map holding up to n entries → **O(n)** space. This matches the catalog's `optimal_time: O(n)` / `optimal_space: O(n)` exactly.\n\n- correctness: level 3 - most `required_edge_cases` pass (duplicates, no-pair) but \"empty input array returns an empty int[], not null\" fails silently — code returns `null` instead (Solution.java:16-18), and no committed test exercises it.\n- complexity: level 5 - states O(n)/O(n), names the dominating operation `HashMap.get`/`put` inside the loop (Solution.java:20-25), matches catalog `optimal_time`/`optimal_space`.\n- idiomatic Java: level 5 - `indexOfValue` map, early-return-on-match structure, and single-pass `HashMap` lookup are standard idiomatic DSA Java with no named exception (Solution.java:19-26).",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "bcf0e459-fbee-49a2-b262-34e58087be85",
+  "total_cost_usd": 0.14231539999999998,
+  "num_turns": 6,
+  "duration_ms": 21195,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:28:56.713Z"
+}

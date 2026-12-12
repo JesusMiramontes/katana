@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** 4 tests ran (JUnit, class `PairSumsToTargetTest`), with 2 failures and 1 error; 1 test passed. Display names beyond `first_failure` aren't enumerated in the JSON, so I can only name the one given.\n\n**Failing input:** `emptyArrayReturnsEmptyResult(PairSumsToTargetTest)` — `java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0` at `Solution.java:17`.\n\n**Verdict: FAIL**\n\n- correctness: level 1 - only the happy path passes; 3 of 4 tests fail/error, including the empty-array required edge case, which crashes rather than returning an empty array (`Solution.java:17`, `indexOfValue.put(nums[0], 0)` runs unconditionally before any length check).\n- complexity: level 5 - names a single pass over `nums` with `HashMap.containsKey`/`get`/`put` each O(1) expected (per `java-operation-costs.md`) at `Solution.java:20,26`, giving O(n) time / O(n) space, matching the catalog's `optimal_time`/`optimal_space` of O(n)/O(n).\n- idiomatic Java: level 3 - returns `null` instead of the required empty `int[]` on no-match (`Solution.java:28`), a structural choice a reviewer would flag against the catalog's explicit \"return empty array, never null\" contract.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "e9f27930-b245-4a49-8185-8495dc0399f4",
+  "total_cost_usd": 0.1420686,
+  "num_turns": 6,
+  "duration_ms": 19351,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:20:21.597Z"
+}

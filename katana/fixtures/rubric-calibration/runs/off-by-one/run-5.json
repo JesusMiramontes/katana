@@ -1,0 +1,14 @@
+{
+  "result": "Inputs traced: 6 tests ran in `PairSumsToTargetTest`, 2 failures, 0 errors (test-result.json). Solution is a real HashMap implementation, not a stub.\n\nFailing input: `pairIncludingFinalElement(PairSumsToTargetTest)` — `AssertionFailedError: expected: <[2, 5]> but was: <[]>` (test-result.json first_failure). This matches the catalog's documented `common_wrong_approaches` entry: \"a loop bound of nums.length - 1, which never examines the final element\" — and indeed Solution.java:19 uses `i < nums.length - 1`.\n\nVerdict: **FAIL**\n\n- correctness: level 2 - `required_edge_cases` entry \"the pair includes the last element of the array\" fails (and by extension likely \"duplicate values ... second occurrence is the final element\" too), named defect: loop bound `i < nums.length - 1` at Solution.java:19 skips the last element entirely.\n- complexity: level 4 - dominating operation is `HashMap.get`/`containsKey` inside the loop at Solution.java:21 (O(1) expected per java-operation-costs.md), giving overall O(n), matching catalog's `optimal_time: O(n)`; named gap: the loop itself never reaches the final index so the stated class is not fully exercised/correct behavior, though the complexity class of the (buggy) algorithm as written is still O(n).\n- idiomatic Java: level 4 - standard HashMap-based two-sum idiom, clear naming (`indexOfValue`, `complement`); one named exception: returns `new int[0]` on no-match instead of throwing/documenting absence, a minor deviation (Solution.java:26) with no bearing on correctness or complexity here since the catalog guarantees exactly one pair exists.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "ec506980-da3e-469c-bc34-58427d31dd28",
+  "total_cost_usd": 0.1350854,
+  "num_turns": 6,
+  "duration_ms": 12559,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:26:45.607Z"
+}

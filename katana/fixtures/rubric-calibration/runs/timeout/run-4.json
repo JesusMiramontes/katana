@@ -1,0 +1,14 @@
+{
+  "result": "Inputs traced: test-result.json's `verdict` is `TIMEOUT` (reason `fork-timeout`), `tests: 0` — zero tests ran; the Maven run was killed on a wall clock before any report was produced, not a case of \"no tests found.\"\n\nFailing input: none — there is no mechanical evidence either way (no `first_failure`).\n\nVerdict: **NOT-VERIFIED**\n\nDimension levels (attached detail only, verdict stands regardless):\n\n- correctness: level 1 - only a \"happy path\" shape is even present in the code and no `required_edge_cases` entry (empty array, no-pair, duplicates) can be confirmed to pass, because `tests` is 0 and the run timed out before any report existed (test-result.json, no report; Solution.java has no empty/no-match handling for an int[] return, lines 16-21).\n- complexity: level 4 - the dominating operation is self-evidently the full subset enumeration via the recursive `search` calling itself twice per index (Solution.java:31-34), which is exponential O(2^n); this is not merely \"one class off\" the catalog's `optimal_time: O(n)` but matches `common_wrong_approaches`' named entry \"recursive enumeration of every subset\" (catalog.json:27) verbatim — the catalog itself predicts this gap, so it is named rather than silently wrong.\n- idiomatic Java: level 2 - mutable instance field `result` used as an out-of-band recursion sentinel instead of a return value or an explicit early-exit structure (Solution.java:14,17,24,54), and `checkLeaf` re-scans the whole `used` array on every leaf rather than tracking indices during the recursion (Solution.java:37-56) — a reviewer would flag both as non-idiomatic structure, independent of the correctness/complexity verdict.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "61a107f0-46d8-40ca-ac49-04db61e6c12b",
+  "total_cost_usd": 0.13521260000000002,
+  "num_turns": 6,
+  "duration_ms": 14130,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:31:16.510Z"
+}

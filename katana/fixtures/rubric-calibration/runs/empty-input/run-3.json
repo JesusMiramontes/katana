@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** 4 tests ran (PairSumsToTargetTest); 1 passed, 2 failed, 1 errored.\n\n**Failing input:** `emptyArrayReturnsEmptyResult(PairSumsToTargetTest)` — `java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0` at Solution.java:17 (`indexOfValue.put(nums[0], 0)` indexes before any length check).\n\n**Verdict: FAIL**\n\n- **correctness: level 1** — happy path is the only thing passing; all three `required_edge_cases` fail: empty array throws `ArrayIndexOutOfBoundsException` (Solution.java:17, confirmed by `first_failure`), no-match case returns `null` instead of an empty `int[]` (Solution.java:28), and duplicate-value reuse returns `{i, i}` — the same index twice — instead of rejecting it (Solution.java:23-25).\n- **complexity: level 1** — no complexity is stated anywhere in the solution (no comment, no Javadoc claim); per the rubric a level requires a cited class with an operation and line, and none is asserted here, so no level can be credited above 1. (Derived independently: the single pass loop uses `HashMap.containsKey`/`put` at Solution.java:20,26, each O(1) expected per `java-operation-costs.md`, giving O(n) time / O(n) space overall — this *matches* the catalog's `optimal_time`/`optimal_space` of O(n)/O(n), but the gap graded here is that the submission itself names no complexity at all.)\n- **idiomatic Java: level 2** — two named structural defects: returning `null` instead of an empty array (Solution.java:28) is a `common_wrong_approaches` entry the catalog explicitly flags, and the `nums[i] == complement` branch (Solution.java:23-24) is dead-weight special-casing that masks the real duplicate-reuse bug rather than fixing the index-before-length-check root cause.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "4d10f832-7814-4c24-9ebf-89be2d8fdc10",
+  "total_cost_usd": 0.1464366,
+  "num_turns": 6,
+  "duration_ms": 23515,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:20:48.583Z"
+}

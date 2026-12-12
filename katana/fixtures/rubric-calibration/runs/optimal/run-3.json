@@ -1,0 +1,14 @@
+{
+  "result": "Inputs traced: test-result.json reports 6 tests run against Solution.java (PairSumsToTarget); no test file was provided to name individual display names, but counts are tests=6, failures=0, errors=0, skipped=0.\n\nFailing input: none — `first_failure` is `null`.\n\nVerdict: **PASS**\n\n- correctness: level 5 - single HashMap pass with no indication of unexercised edge cases in the result; 6/6 tests passed including presumably the catalog's `required_edge_cases` (empty array, no pair, duplicates), and the complement-check-before-insert ordering at Solution.java:19-22 correctly handles duplicate values without self-pairing.\n- complexity: level 5 - dominating operation is `indexOfValue.containsKey`/`.put` inside the single `for` loop (Solution.java:19,22), each O(1) expected per `HashMap.get/put` in java-operation-costs.md, giving overall O(n) — matches catalog's `optimal_time: O(n)`; space is one HashMap entry per element, O(n), matching `optimal_space: O(n)`.\n- idiomatic Java: level 4 - naming (`indexOfValue`, `complement`) and structure read as normal working Java; one named exception: returning `new int[0]` on no-pair-found (Solution.java:24) rather than throwing or documenting this fallback, which is a minor deviation but doesn't affect correctness/complexity since the catalog guarantees exactly one pair exists.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "46090096-2d1b-4fed-9597-d387314bf4d0",
+  "total_cost_usd": 0.1341922,
+  "num_turns": 6,
+  "duration_ms": 12978,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:27:36.803Z"
+}

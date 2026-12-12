@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json records counts only (no per-test names): `tests=6`, `failures=0`, `errors=0`, `skipped=0`, `first_failure=null`.\n\n**Failing input:** none — no failures or errors recorded.\n\n**Verdict: PASS** — 6 tests ran, none failed, and Solution.java is a real HashMap-based implementation (no `UnsupportedOperationException`, no `fail(\"TODO\")` placeholder).\n\n**Complexity derivation:** dominating operations are `indexOfValue.containsKey` (Solution.java:19) and `indexOfValue.put` (Solution.java:22) inside the single `for` loop (Solution.java:17). Per `java-operation-costs.md`, `HashMap.get`/`put`/`containsKey` are O(1) expected, so one pass over `nums` is O(n) time; the map itself holds up to n entries, O(n) space. This matches the catalog's `optimal_time: O(n)` and `optimal_space: O(n)` exactly — no gap.\n\n**Dimension scores:**\n- correctness: level 5 — empty input falls through the loop untouched and returns `new int[0]` (Solution.java:24); duplicate values are handled correctly because the complement check (line 19) happens before the current value is stored (line 22), preventing self-pairing; no-pair input also returns `int[0]` without throwing. All 6 mechanical tests pass with zero failures/errors.\n- complexity: level 5 — states/derives O(n) time, O(n) space; dominating op is `HashMap.containsKey`/`put` inside the loop (Solution.java:19,22), matching catalog's `optimal_time`/`optimal_space` exactly.\n- idiomatic Java: level 5 — standard single-pass two-sum idiom, descriptive `indexOfValue`/`complement` names, correct `Map`/`HashMap` interface-to-impl typing; no named exception.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "59ec63ae-701f-4e92-bd54-446322e614d1",
+  "total_cost_usd": 0.14196140000000002,
+  "num_turns": 6,
+  "duration_ms": 19895,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:28:13.974Z"
+}

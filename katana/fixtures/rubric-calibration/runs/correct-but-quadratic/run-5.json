@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json reports `tests: 4` — correction, `tests: 6`, `failures: 0`, `errors: 0`, `verdict: PASS`. No individual test display names are present in the JSON (only aggregate counts); `first_failure` is `null`.\n\n**Failing input:** none — no failures or errors reported.\n\n**Verdict: PASS** — 6 tests ran, none failed or errored, and the solution is a real implementation (no `UnsupportedOperationException`, no `fail(\"TODO\")` stub).\n\n**Dimension scores (per `katana/references/review-rubric.md`):**\n\n- `correctness`: level 5 — the three catalog `required_edge_cases` (empty array, no pair sums to target, duplicate values) are each handled correctly in code: empty input skips the loop and returns `new int[0]` (Solution.java:17,25), no-pair falls through to the same empty-array return (Solution.java:25), and duplicates are safe because `seen.contains`/`indexOf` is checked before the current value is added (Solution.java:19-23) — consistent with 6/6 tests passing.\n- `complexity`: level 4 — dominating operation is `seen.contains(complement)` called inside the `for` loop over `nums` (Solution.java:19), which per `java-operation-costs.md`'s `List.contains inside a loop over the same list` row is O(n²); the file's own docstring (Solution.java:10-11) names this operation and states the resulting class is quadratic, one class worse than the catalog's `optimal_time: O(n)`, and the gap is explicitly acknowledged rather than hidden.\n- `idiomatic Java`: level 3 — using an `ArrayList` with `contains`/`indexOf` as a lookup structure (Solution.java:16,19-20) is a specific structural choice a reviewer would flag, since a `HashMap<Integer,Integer>` is the standard idiom for this exact two-sum-style lookup.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "25f8d211-068b-4b53-a282-ac30fca824d1",
+  "total_cost_usd": 0.15099659999999998,
+  "num_turns": 6,
+  "duration_ms": 30161,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:19:41.587Z"
+}

@@ -1,0 +1,14 @@
+{
+  "result": "Inputs traced: test-result.json reports `tests: 6`, `failures: 0`, `errors: 0` (display names not individually listed in the JSON, only aggregate counts; no per-test names available beyond the aggregate).\n\nFailing input: none — `first_failure` is `null`.\n\nVerdict: **PASS**\n\n- correctness: level 5 - catalog's `required_edge_cases` (\"empty input array\", \"no pair sums to the target\", \"duplicate values in the array\") are plausibly covered by the 6 passing tests (all passed, 0 failures/errors); single-pass hashmap logic at Solution.java:16-24 naturally handles duplicates (checks complement before inserting current value) and no-pair falls through to `return new int[0]` (Solution.java:24).\n- complexity: level 5 - dominating operation is `HashMap.get`/`containsKey`/`put` inside the single `for` loop (Solution.java:17-23), each O(1) expected per `java-operation-costs.md`, giving overall class O(n); this matches the catalog's `optimal_time: \"O(n)\"` and `optimal_space: \"O(n)\"` (one HashMap sized to n entries).\n- idiomatic Java: level 4 - naming (`indexOfValue`, `complement`) and structure are normal single-pass two-sum idiom; one named exception: returning `new int[0]` for the no-pair case (Solution.java:24) rather than throwing or documenting the contract, though the catalog states exactly one pair always exists so this is dead-code/defensive only and has no bearing on correctness or complexity.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "839869f4-4010-4d25-bf0f-5b9289409331",
+  "total_cost_usd": 0.13310539999999998,
+  "num_turns": 6,
+  "duration_ms": 11571,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:27:51.230Z"
+}

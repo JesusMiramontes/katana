@@ -1,0 +1,14 @@
+{
+  "result": "Inputs traced: the test-result JSON's `verdict` is `TIMEOUT` (reason `fork-timeout`), `tests` is 0 — no test names ran at all; the Maven fork never produced a report.\n\nFailing input: none — there is no mechanical evidence because the run timed out before any test executed.\n\nVerdict: **NOT-VERIFIED**\n\n- correctness: level 1 - no test ran to exercise any `required_edge_cases` entry (catalog's `empty input array`, `no pair sums to the target`, `duplicate values`); zero evidence either way (test-result.json: `tests: 0`).\n- complexity: level 4 - dominating operation is the unbounded recursive subset enumeration at `Solution.java:32,34` (two recursive calls per index, no pruning), which is the exact `common_wrong_approaches` entry (\"recursive enumeration of every subset ... does not finish for inputs of a few dozen elements\") — this is almost certainly *why* the run timed out; derived class is O(2^n) time / O(n) space, versus catalog's `optimal_time: O(n)` / `optimal_space: O(n)` — a full class gap on time, named and explaining the TIMEOUT.\n- idiomatic Java: level 2 - mutable instance field `result` used as a side-channel return value from recursive helpers (`Solution.java:14,17,24,54`) instead of returning a value, plus no early base-case pruning on partial sums, both choices a reviewer would flag.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "fe660591-ffb6-4f19-8cfb-9f027d1d3522",
+  "total_cost_usd": 0.1340638,
+  "num_turns": 6,
+  "duration_ms": 11423,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:30:25.801Z"
+}

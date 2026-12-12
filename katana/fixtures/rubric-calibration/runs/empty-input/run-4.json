@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json reports 4 tests total. `first_failure` names `emptyArrayReturnsEmptyResult(PairSumsToTargetTest)`; failures=2, errors=1, so 3 of 4 tests did not pass.\n\n**Failing input:** `emptyArrayReturnsEmptyResult(PairSumsToTargetTest)` → `java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0` at `Solution.java:17` (unconditional `indexOfValue.put(nums[0], 0)` before any length check).\n\n**Verdict: FAIL** (failures=2, errors=1, both >0).\n\n- `correctness`: level 2 - several `required_edge_cases` fail, named: empty array crashes instead of returning an empty `int[]` (Solution.java:17, `nums[0]` indexed before any length check — matches catalog's `common_wrong_approaches` \"indexing nums[0] before checking the length\"); no-match case returns `null` instead of empty array (Solution.java:28, contradicts the catalog's restatement contract \"never null and never an exception\").\n- `complexity`: level 5 - single pass over `nums` using `HashMap.get`/`put` as the dominating operation (Solution.java:20, 26), O(1) expected per `java-operation-costs.md`, giving O(n) time and O(n) space from the map — matches catalog's `optimal_time: O(n)` and `optimal_space: O(n)`.\n- `idiomatic Java`: level 3 - a specific, named choice a reviewer would flag: returning `null` (Solution.java:28) for \"no pair found\" instead of the contracted empty `int[]`, forcing every caller to null-check against the stated API contract.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "7094c282-8e65-49ef-a642-af589da86cb6",
+  "total_cost_usd": 0.1502994,
+  "num_turns": 6,
+  "duration_ms": 27701,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:21:19.453Z"
+}

@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json reports 4 tests run against `PairSumsToTargetTest`: 1 passed, 2 failures, 1 error. `first_failure` is `emptyArrayReturnsEmptyResult(PairSumsToTargetTest)`.\n\n**Failing input:** `emptyArrayReturnsEmptyResult` — `java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0 at katana.arrayshashing.PairSumsToTarget.solve(Solution.java:17)`. (2 further failures/errors also reported but not detailed in `first_failure`.)\n\n**Verdict: FAIL** (`failures`=2, `errors`=1, both >0).\n\n- **correctness: level 1** — only the happy path passes (1/4 tests); every `required_edge_cases` entry fails: (a) empty array crashes on `indexOfValue.put(nums[0], 0)` before any length check (Solution.java:17), (b) no-pair case returns `null` instead of an empty `int[]` (Solution.java:28), (c) the dead branch at Solution.java:23-24 (`if (nums[i] == complement) return {i, i}`) reuses a single index as both indices whenever no earlier duplicate exists in the map — e.g. `nums=[1,4,2], target=4` wrongly returns `{2,2}`.\n- **complexity: level 5** — single pass loop (Solution.java:18-26) with the dominating operation being `HashMap.containsKey`/`put`, O(1) expected per `java-operation-costs.md`, giving overall O(n) time and O(n) space, which equals the catalog's `optimal_time`/`optimal_space` of O(n)/O(n) — the algorithmic shape is correct even though execution crashes before completing on some inputs.\n- **idiomatic Java: level 1** — the code's structure actively matches two `common_wrong_approaches` entries verbatim: \"indexing nums[0] before checking the length\" (Solution.java:17) and \"returning null instead of an empty array\" (Solution.java:28).",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "11c95370-17cd-40db-ba05-2176a79490df",
+  "total_cost_usd": 0.16925859999999998,
+  "num_turns": 6,
+  "duration_ms": 48898,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:22:11.135Z"
+}

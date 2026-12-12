@@ -1,0 +1,14 @@
+{
+  "result": "1. Inputs traced: test-result.json reports `verdict: TIMEOUT`, `reason: fork-timeout`, `tests: 0`. No test names available — the Maven fork timed out before producing any report.\n\n2. Failing input: none — there is no mechanical evidence either way; `first_failure` is `null`.\n\n3. Verdict: **NOT-VERIFIED**\n\n4. Dimension levels (all uncited for mechanical pass/fail since no tests ran, but complexity and style are still derivable from the code):\n\n- correctness: level 1 - no `required_edge_cases` entries (empty array, no-pair-found, duplicates) can be confirmed to pass or fail because the test run timed out with 0 tests executed (test-result.json: `tests:0`, `verdict:TIMEOUT`); additionally the algorithm as written would return `null` rather than an empty `int[]` on no-match, contradicting the catalog's required behavior (Solution.java:20, 56).\n- complexity: level 4 - the dominating operation is the binary subset-inclusion recursion in `search` (Solution.java:31-34), which calls itself twice per index with no pruning beyond an early `result != null` check (Solution.java:24), giving O(2^n) time — not in `java-operation-costs.md`'s table (recursion cost isn't a listed collections op) but matching the catalog's own `common_wrong_approaches` entry \"recursive enumeration of every subset\" (catalog.json:27); this is far worse than the catalog's `optimal_time` of O(n), a multi-class gap on the complexity side (code is exponential, catalog wants linear).\n- idiomatic Java: level 2 - uses a mutable instance field `result` (Solution.java:14) as an implicit return channel out of a private recursive helper instead of returning a value or using a local search structure, and brute-force subset enumeration via boolean-array backtracking instead of the standard single-pass `HashMap` lookup pattern a working Java developer would use for this problem (Solution.java:16-35).",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "8753ce5a-e299-4ac3-80f7-c2b3c8c9d362",
+  "total_cost_usd": 0.1358034,
+  "num_turns": 6,
+  "duration_ms": 13887,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:30:59.575Z"
+}

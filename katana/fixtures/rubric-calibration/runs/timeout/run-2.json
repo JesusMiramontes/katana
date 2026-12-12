@@ -1,0 +1,14 @@
+{
+  "result": "**1. Inputs traced:** Test-result verdict is `TIMEOUT` (reason: `fork-timeout`); `tests` is 0 — zero tests ran, no trustworthy mechanical evidence.\n\n**2. Failing input:** None — `first_failure` is `null`; the run never completed, so no assertion evidence exists.\n\n**3. Verdict: NOT-VERIFIED**\n\n**4. Dimensions:**\n- `correctness`: level 1 - no `required_edge_cases` were exercised at all; mechanical evidence is absent (TIMEOUT, tests=0), so none of \"empty array\", \"no pair sums\", or \"duplicates\" can be confirmed passing (test-result.json).\n- `complexity`: level 4 - the dominating operation is the double recursive call in `search` (Solution.java:32,34), which branches on every index with no pruning beyond an early `result != null` check, giving O(2^n) time against the catalog's `optimal_time` of O(n) (catalog.json:17) — this gap is itself likely the cause of the fork timeout, named here.\n- `idiomatic Java`: level 2 - the problem is solved by brute-force subset enumeration via mutual recursion (Solution.java:16-35) matching `common_wrong_approaches`'s \"recursive enumeration of every subset, which does not finish for inputs of a few dozen elements\" (catalog.json:27) verbatim, plus mutable instance field `result` used as recursion state (Solution.java:14,17,24,54) instead of a return value - a structural choice a reviewer would flag.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "92d8cd36-a008-4209-9c59-5428a9e2c162",
+  "total_cost_usd": 0.1360914,
+  "num_turns": 6,
+  "duration_ms": 13863,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:30:42.500Z"
+}

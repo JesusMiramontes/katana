@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json shows `tests: 4` wait — actually `tests: 6`, `failures: 0`, `errors: 0`, `first_failure: null`. No individual test names are present in this test-result JSON (only aggregate counts), so I can state only the counts: 6 tests ran, 0 failures, 0 errors, 0 skipped.\n\n**Failing input:** none — `first_failure` is `null`.\n\n**Verdict: PASS**\n\n- `tests` (6) > 0, no failures/errors, and the solution is a real implementation (no `UnsupportedOperationException`, no `fail(\"TODO`), so per the verdict table this is `PASS`.\n\n**correctness: level 5** — empty array falls through the `while` loop untouched and returns `new int[0]`, not `null` (Solution.java:35); \"no pair found\" also returns `new int[0]` via the same line (Solution.java:35); duplicate values are safe because the algorithm sorts an index array by value and returns the *original* indices (`order[lo]`/`order[hi]`) rather than sorted positions (Solution.java:18-22, 28) — all three catalog `required_edge_cases` are covered, and the 6/6 passing tests corroborate this.\n\n**complexity: level 2** — the Javadoc comment claims \"Runs in O(n)\" (Solution.java:11), but the dominating operation is `Arrays.sort(Object[])` at Solution.java:22, which `java-operation-costs.md` costs at O(n log n) (stable mergesort). The two-pointer scan after the sort is O(n) and not dominant. The stated class (O(n)) is contradicted by the code's actual dominating operation — this is literally the catalog's first `common_wrong_approaches` entry (\"sort then two pointers, O(n log n)... asserting O(n) in a comment without naming the operation\"). Derived class: **O(n log n) time, O(n) space** (the `Integer[] order` array) vs. catalog's `optimal_time: O(n)` / `optimal_space: O(n)` — the gap is on the **time** side only; this submission is a classic O(n log n) wrong-approach, not the catalog's optimal hash-based solution.\n\n**idiomatic Java: level 3** — the chosen structure boxes every index into an `Integer[]` and sorts via `Comparator.comparingInt` purely to recover original indices after sorting (Solution.java:18-22), where a single-pass `HashMap<Integer,Integer>` lookup is the idiomatic Java approach to this exact problem — a reviewer would flag this specific structural choice.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "027156bb-8cbe-4f5c-900e-d39c89ff1530",
+  "total_cost_usd": 0.1483534,
+  "num_turns": 6,
+  "duration_ms": 25937,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:33:24.469Z"
+}

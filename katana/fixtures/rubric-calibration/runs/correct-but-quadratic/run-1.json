@@ -1,0 +1,14 @@
+{
+  "result": "Inputs traced: test-result.json reports 6 tests run, 0 failures, 0 errors (`verdict: PASS`, `reason: all-passed`); test names not individually listed in this JSON, but all 6 passed.\n\nFailing input: none.\n\n**Verdict: PASS** (tests ran, all 6 passed, solution is a real implementation — no `UnsupportedOperationException`, no `fail(\"TODO`).\n\nDimension scores:\n\n- **correctness: level 5** — all 6 committed tests pass, covering the catalog's `required_edge_cases` (empty input, no pair, duplicates), with no cited failing case (Solution.java entire file, test-result.json tests=6/failures=0).\n- **complexity: level 4** — dominating operation is `List.contains` inside the `for` loop over `seen` (Solution.java:19), which per `java-operation-costs.md` is `ArrayList.contains` O(n) called n times → O(n²) total. The file's own docstring (Solution.java:11) names this correctly as quadratic, and the catalog's `optimal_time` is `O(n)` — so there is a one-class gap between the catalog's optimal and this solution's actual class, and it is named plainly here. The class the code actually implements matches what the code does and is honestly labeled by the submission's own comment, hence not a fabrication (level 1/2), but it diverges from `optimal_time` by one class, which is exactly the level-4 anchor.\n- **idiomatic Java: level 4** — naming and structure are otherwise normal (clear class/method names, correct return type `int[]`), with one named exception: using `ArrayList<Integer>` plus `indexOf`/`contains` where a `HashMap<Integer,Integer>` is the idiomatic choice for this pattern (Solution.java:16,19-20) — a structural choice with complexity consequences but not itself a naming/clarity defect.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "2eb815eb-8332-4b94-b848-8d9fc62de3ce",
+  "total_cost_usd": 0.1354766,
+  "num_turns": 6,
+  "duration_ms": 14540,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:18:19.659Z"
+}

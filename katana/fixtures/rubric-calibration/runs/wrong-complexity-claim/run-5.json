@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json reports `tests: 6`, `failures: 0`, `errors: 0`, `skipped: 0` — the JSON gives no individual display names, only aggregate counts; `first_failure` is `null`.\n\n**Failing input:** none — all 6 tests passed.\n\n**Verdict: PASS**\n\n- `correctness: level 5` — code returns `new int[0]` (not null) for the empty/no-pair case (Solution.java:35), and the sort-by-value-with-original-index array (`order`, Solution.java:18-22) preserves distinct original indices even when values duplicate, so duplicate-value inputs still resolve to two distinct indices; all 6 recorded tests pass with no failure.\n- `complexity: level 2` — the Javadoc comment claims \"O(n) - a single pass with constant-time lookups\" (Solution.java:11), but the actual dominating operation is `Arrays.sort(Object[])` on `order` at Solution.java:22, which per `java-operation-costs.md` is O(n log n) stable mergesort, followed by an O(n) two-pointer scan. The stated class is contradicted by the code, and this is exactly the catalog's `common_wrong_approaches` entry: \"sort then two pointers, O(n log n) - slower than the hash lookup.\" Catalog `optimal_time` is `O(n)`; actual is `O(n log n)` — the gap is on the code-is-slower side, not a reviewer error.\n- `idiomatic Java: level 4` — naming and structure are otherwise clear and readable, but boxing primitives into an `Integer[]` solely to sort-with-comparator (Solution.java:18-22) instead of the standard single-pass `HashMap` lookup is a named structural choice a reviewer would flag, with no bearing on the test-pass verdict itself.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "eb7a9738-2e6d-463e-8df6-82702a546464",
+  "total_cost_usd": 0.1507054,
+  "num_turns": 6,
+  "duration_ms": 30334,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:34:22.443Z"
+}

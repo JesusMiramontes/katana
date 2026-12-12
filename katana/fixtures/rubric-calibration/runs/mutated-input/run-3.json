@@ -1,0 +1,14 @@
+{
+  "result": "**Inputs traced:** test-result.json reports `tests: 2`, `failures: 0`, `errors: 0`, `skipped: 0` (no individual test names given, only counts).\n\n**Failing input:** none — `first_failure` is `null`.\n\n**Verdict: PASS** (mechanical: tests > 0, no failures/errors, solution is a real implementation — not a stub, no `UnsupportedOperationException`).\n\n**Dimension scoring** (`katana/references/review-rubric.md` anchors):\n\n- **correctness: level 3** — most `required_edge_cases` pass, but \"the input array is unchanged after the call\" fails silently: the code writes `Integer.MIN_VALUE` sentinels into `nums[j]`/`nums[i]` (Solution.java:23-24), mutating the caller's array even though no surefire test apparently exercises post-call array equality (0 failures reported against only 2 tests).\n- **complexity: level 5** — single pass loop, dominating operation is `HashMap.containsKey`/`get` (Solution.java:20-21), each O(1) expected per `java-operation-costs.md`'s `HashMap.get/put` row, giving overall O(n) time and O(n) space, matching the catalog's `optimal_time: O(n)` / `optimal_space: O(n)`.\n- **idiomatic Java: level 1** — Solution.java:23-24's `nums[j] = Integer.MIN_VALUE; nums[i] = Integer.MIN_VALUE;` is literally the catalog's `common_wrong_approaches` entries (\"writing a sentinel into the input array...\" and \"using `Integer.MIN_VALUE` as an in-band sentinel in a field that can legitimately hold it\") — the structure actively does what that field predicts as the wrong approach.",
+  "is_error": false,
+  "subtype": "success",
+  "terminal_reason": "completed",
+  "session_id": "ba40cba4-1531-4919-8a96-23703e0e6493",
+  "total_cost_usd": 0.15571420000000002,
+  "num_turns": 6,
+  "duration_ms": 33403,
+  "permission_denials": [],
+  "canonical_model": "claude-sonnet-5",
+  "claude_version": "2.1.277 (Claude Code)",
+  "captured_at": "2026-12-12T01:23:49.931Z"
+}
