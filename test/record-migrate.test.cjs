@@ -1,4 +1,4 @@
-// Tests for `record migrate <path>` (D-04, plan 07-04).
+// Tests for `record migrate <path>`.
 //
 // House Rule 1: this suite must never touch the real, gitignored
 // .katana.local.json or .claude/settings.local.json. Every invocation sets

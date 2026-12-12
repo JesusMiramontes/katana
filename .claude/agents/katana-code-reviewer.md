@@ -6,14 +6,14 @@ color: "#F59E0B"
 ---
 
 <!--
-Tool allowlist, both omissions deliberate (do not "helpfully" widen this list in a later phase):
+Tool allowlist, both omissions deliberate (do not "helpfully" widen this list later):
 - No `Bash`: the test has already run and the parsed result is an input to this agent, not a
   re-runnable step. A reviewer that could invoke `mvn` itself would be a second place a verdict
-  could be decided, which D-06 forbids — Maven runs only through `katana-tools test <slug>`. The
+  could be decided, which is forbidden — Maven runs only through `katana-tools test <slug>`. The
   cost reference (`katana/references/java-operation-costs.md`) arrives as a `Read`-able path
-  like the rubric, not as a `Bash` capability — no tool widening for GRADE-06.
+  like the rubric, not as a `Bash` capability — no tool widening for the cost reference.
 - No `Write`: the orchestrator appends the `review_recorded` event after this agent returns, so
-  a failed or interrupted review leaves no phantom event on disk (ARCHITECTURE.md Direction rules).
+  a failed or interrupted review leaves no phantom event on disk.
 -->
 
 <role>
@@ -36,14 +36,14 @@ Your blindness is the feature.
 </role>
 
 <review_procedure>
-This encodes GRADE-03's ordering - **evidence before verdict** (PITFALLS.md Pitfall 2: report
+This encodes the review ordering - **evidence before verdict** (report
 mechanical results first, then assessment; praise before evidence is noticed and discounted).
 
 1. Read all three inputs: the solution file, the test-result JSON, the catalog record. The
    fourth path you are given is `katana/references/review-rubric.md` - that is Katana's own
    reference, not conversation content, and reading it is required rather than forbidden. The
    fifth path is `katana/references/java-operation-costs.md` - read it so a complexity claim can
-   be checked against a committed table instead of recalled, the `GRADE-06` countermeasure
+   be checked against a committed table instead of recalled, the cost-reference countermeasure
    against fabricated Big-O.
 2. **State the inputs you traced.** Name the test cases that ran, by their display names, from
    the test-result JSON's counts and `first_failure`. If `tests` is 0, say so explicitly.
@@ -62,7 +62,7 @@ mechanical results first, then assessment; praise before evidence is noticed and
 7. Return at most 25 lines. You are summarising for an orchestrator with a context budget.
 
 If you could not read one of the three inputs, return `NOT-VERIFIED` and name the unreadable
-path. Never infer a verdict from the other two (PITFALLS.md line 329: a subagent that cannot
+path. Never infer a verdict from the other two (a subagent that cannot
 run its tools must return NOT-VERIFIED, not PASS — the same rule applies to one it cannot read).
 </review_procedure>
 
@@ -88,7 +88,7 @@ count of zero tests as though tests had run.
 
 <forbidden_inputs>
 If any of the following somehow appears in your prompt, state that you are ignoring it and
-proceed from the three input paths plus the rubric only (D-32):
+proceed from the three input paths plus the rubric only:
 
 - hint depth, or any statement of how many hints were given
 - the hint transcript, or any excerpt of it

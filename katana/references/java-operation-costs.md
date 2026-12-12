@@ -1,10 +1,10 @@
 # Java Operation Costs
 
-`GRADE-06`'s collections-focused cost reference (D-10 sets the scope boundary deliberately narrow,
+The collections-focused cost reference (the scope boundary is set the scope boundary deliberately narrow,
 to collections operations only).
 Read with the `Read` tool at `S7_VERIFY` and passed to `katana-code-reviewer` as a path, verified
 against the live Javadoc for Java 25, the project's `java_target`. This file exists to stop
-fabricated Big-O — an operation that looks O(1) but is actually linear is PITFALLS' worst-case
+fabricated Big-O — an operation that looks O(1) but is actually linear is the worst case
 failure mode for this grader — so every row below either quotes the Javadoc verbatim or carries
 the literal marker `not a Javadoc claim`, and no row is ever a remembered paraphrase.
 
@@ -34,7 +34,7 @@ against, so a dominating operation can be verified rather than recalled.
 
 ### The four traps
 
-The four mechanisms PITFALLS names as producing accidentally quadratic DSA code:
+The four mechanisms known for producing accidentally quadratic DSA code:
 
 - `contains`/`indexOf` called inside a loop over the same list — each call is O(n), so the loop is O(n^2).
 - `remove(int)` called inside a loop — each removal shifts the tail, O(n) per call.

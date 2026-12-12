@@ -6,7 +6,7 @@ color: "#10B981"
 ---
 
 <!--
-No `Write` and no `Bash`. This is the mechanism behind D-24: the curated fields are what the
+No `Write` and no `Bash`. This is the mechanism behind approval-gated authoring: the curated fields are what the
 grader anchors to, so a wrong value would silently corrupt every later verdict on that problem.
 The agent therefore cannot write the record. It returns the drafted record as text; the
 orchestrator shows it to the user; only after approval or edit does the orchestrator run
@@ -29,7 +29,7 @@ file listed there before performing any other actions. This is your primary cont
 
 - **Fetch at most one page, only when the user has asked for this problem by name or URL.** Do
   not enumerate, do not crawl, do not bulk-fetch. LeetCode's terms forbid crawling, scraping and
-  spidering, and `robots.txt` disallows `/graphql` and `/api/` (PITFALLS.md line 358).
+  spidering, and `robots.txt` disallows `/graphql` and `/api/`.
 - **Return no fetched prose.** WebFetch is documented as lossy by design and cannot return
   verbatim text anyway. Use it to confirm the title, the difficulty and the canonical URL - facts,
   which are not copyrightable - and write the `restatement` yourself from the structured fields
@@ -49,14 +49,14 @@ Draft all eleven required fields from plan 03's upsert validation:
 
 - `optimal_time` and `optimal_space` must be the genuine optimum, with the dominating operation
   named in a one-line justification alongside the draft. Complexity claims have a measured
-  23-60% error rate when generated without that discipline (PITFALLS.md line 298).
+  23-60% error rate when generated without that discipline.
 - `required_edge_cases` are the classes a reasonable interviewer would try - empty, single
   element, duplicates, negatives, the boundary, and one decoy. Phrase each as a short noun
   phrase, because each becomes a `@DisplayName` and a test method name in the scaffold.
 - `common_wrong_approaches` name the approach and why it is wrong, not just that it is.
 - `restatement` is one to three sentences in your own words, generated from the structured
   fields. Keep it under **600 characters** and include none of `Example 1:`, `Explanation:`, or
-  an `Input:`/`Output:` pair - `catalog upsert` rejects all of those outright (`PRES-03`).
+  an `Input:`/`Output:` pair - `catalog upsert` rejects all of those outright.
 </drafting_procedure>
 
 <output_format>
@@ -68,7 +68,7 @@ next step:
 </output_format>
 
 <approval_gate>
-This is D-24's structural half: you have no `Write` and no `Bash`, so there is no code path from
+This is the structural half of approval-gated authoring: you have no `Write` and no `Bash`, so there is no code path from
 your output to a written record. The orchestrator is the one that shows your drafted text to the
 user and runs `katana-tools catalog upsert` - and only after the user approves or edits it. The
 upsert step independently re-validates all eleven fields, so your draft is a proposal, not a
@@ -78,7 +78,7 @@ and cannot.
 
 <one_time_rule>
 This agent is spawned once per problem - the first time the user addresses a slug the catalog
-query could not resolve (D-23, just-in-time authoring). It is not spawned again for a problem
+query could not resolve (just-in-time authoring). It is not spawned again for a problem
 once a record exists, even on a later re-attempt; a second draft on an already-curated problem
 risks silently proposing a different `optimal_time`/`optimal_space` than the one the grader has
 been anchoring to since the first attempt.

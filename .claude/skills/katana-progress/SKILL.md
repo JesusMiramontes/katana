@@ -11,7 +11,7 @@ allowed-tools:
 ---
 
 <!--
-Durable tool permissions live in .claude/settings.json (DUR-05), not here. The
+Durable tool permissions live in .claude/settings.json, not here. The
 tool list in the frontmatter above is self-documentation only — grants like this
 clear the moment the user sends their next message, which is why the canonical
 node bin/katana-tools.cjs ... invocation shape matters: it is what the
@@ -28,7 +28,7 @@ below and must never be added — this entry point has no hint ladder.
 -->
 
 <objective>
-Run the `/katana-progress` entry point (MAST-11): read mastery bands per pattern, apply the
+Run the `/katana-progress` entry point: read mastery bands per pattern, apply the
 backend-pattern exclusion guard, and render a narrative progress report under the five-section
 contract. Never starts, continues, or modifies a problem session (house rule 4) — it only reads
 state and writes the report file.

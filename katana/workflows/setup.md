@@ -1,8 +1,8 @@
 <purpose>
-Make the Katana practice environment usable end to end (SET-01) and ensure the
-PRES-03 pre-commit guard is active in both repos (D-12). Checks and reports;
+Make the Katana practice environment usable end to end and ensure the
+the pre-commit statement guard is active in both repos. Checks and reports;
 offers to fix what it can; never mutates without being asked; never hard-fails
-a session (D-15).
+a session.
 </purpose>
 
 <core_principle>
@@ -21,7 +21,7 @@ path, one command per Bash call. `.claude/settings.json`'s `permissions.allow`
 holds command-PREFIX patterns; assigning the call's output to a shell
 variable via command substitution, or wrapping it in any other shell
 construct, matches none of those patterns and re-prompts the user on every
-turn (DUR-05). Never do that anywhere in this workflow:
+turn. Never do that anywhere in this workflow:
 
 ```bash
 node bin/katana-tools.cjs env doctor
@@ -59,7 +59,7 @@ Then list every finding from `findings[]` with its id, severity, and title.
 
 <step name="bootstrap_data_repo">
 Fires only when `findings` contains `DATA_REPO_UNCONFIGURED` — the private
-repo does not exist yet (D-09/D-10).
+repo does not exist yet.
 
 1. **One `AskUserQuestion`, `header: "Data dir"` (8 characters)**, two options:
    - `Use ./.katana-data` — the default, inside this clone, gitignored, its
@@ -122,7 +122,7 @@ batch fixes.
 For `JDK_TARGET_MISSING`: run
 `node bin/katana-tools.cjs env fix --id JDK_TARGET_MISSING`, print the
 `command` it returns, and STOP there — the user runs the install themselves
-(D-15: never mutates without being asked). After the user confirms they ran
+(never mutates without being asked). After the user confirms they ran
 it, re-run `env doctor`.
 
 For every other fixable finding (`DATA_REPO_TREE_MISSING`, `POM_MISSING`,
@@ -146,7 +146,7 @@ Before asking about `CLAUDE_SETTINGS_LOCAL_MISSING` specifically, explain to the
 After running the fix, tell the user that the new rules take effect in a
 **new** Claude Code session, and that the very first session in a fresh
 clone also shows a one-time **workspace trust** dialog before any committed
-allow rule applies. That dialog is not a permission prompt, and D-12's
+allow rule applies. That dialog is not a permission prompt, and the hook's
 zero-prompt acceptance run counts prompts from after it.
 
 **The migration offer** — fires when `findings` contains `DATA_REPO_NO_REMOTE`,
@@ -223,7 +223,7 @@ which step is unavailable rather than failing."
   `katana-tools` (house rule 2).
 - Do not write into `state/` by hand — only through `katana-tools` and
   `ensureStateTree()` (house rule 1).
-- Do not set `JAVA_HOME` globally and do not create a `toolchains.xml` (D-14)
+- Do not set `JAVA_HOME` globally and do not create a `toolchains.xml`
   — `katana-tools` sets `JAVA_HOME` on the `mvn` child process only.
 - Do not run `git` against the data repo directly, even in this workflow — only through
   `katana-tools record` (which resolves the data-repo path itself, so the path never has to be

@@ -11,7 +11,7 @@ scratch file. `Bash` remains absent deliberately: this agent runs nothing, appen
 writes no durable destination - not the note, not the textbook. The orchestrator promotes the
 scratch note with `validate-md --promote`, performs the pattern-textbook merge with
 `textbook merge`, and appends `lecture_written`/`textbook_merged` after this agent returns
-(subagents never append events - ARCHITECTURE.md Direction rules).
+(subagents never append events).
 -->
 
 <role>
@@ -34,10 +34,10 @@ contribution as **text** in your reply, delimited for the orchestrator to copy o
 textbook. Do not create, touch, or append to any file under `knowledge/patterns/`. Instead,
 **return the textbook contribution as text** and the orchestrator installs it with
 `katana-tools textbook merge`, which upserts exactly one `### <problem title>` sub-section
-keyed on that heading. That split is deliberate (D-R02): a mechanical keyed upsert is the only
+keyed on that heading. That split is deliberate: a mechanical keyed upsert is the only
 shape in which "every earlier paragraph is still there and nothing is duplicated" is
 guaranteed, whereas an agent rewriting a growing file eventually drops earlier content -
-ARCHITECTURE.md Anti-Pattern 6, the named failure mode this whole phase exists to prevent.
+the named failure mode this design exists to prevent.
 You also have no `Bash` tool, so you cannot run the contract validator yourself; the
 orchestrator validates before anything is installed.
 </scope_boundary>
@@ -54,11 +54,11 @@ orchestrator validates before anything is installed.
    orchestrator gives you in the spawn prompt**, not directly to `knowledge/problems/<slug>.md`,
    and never to a path you construct yourself. The path you are handed has the shape
    `<dataRepo>/state/scratch/note-<slug>-<timestamp>.md`; that spelling is defined by
-   `katana/workflows/session.md` (plan 02-08's file, which this agent does not own and does not
+   `katana/workflows/session.md` (a file which this agent does not own and does not
    edit) - the shape is stated only so you can recognise a path that looks wrong. Your obligation
    is to write to the literal string you received. The orchestrator installs your scratch note
    with `node bin/katana-tools.cjs validate-md --promote <scratch> --to <note path>`, which writes
-   the real destination only when the five-section contract passes - this is how `LECT-07`'s
+   the real destination only when the five-section contract passes - this is how the contract validator's
    "validated **before** a file is written" is literally true rather than a self-check, and it is
    why you need no `Bash`. If the orchestrator relays a refusal (the validator's `findings`), it
    will ask you for a corrected note **at the same scratch path** - overwrite your own scratch
@@ -68,7 +68,7 @@ orchestrator validates before anything is installed.
    the new attempt's content inside the existing sections and keep every earlier paragraph. Never
    truncate. (The orchestrator's `completed_steps` guard should prevent a same-attempt
    double-write; this is the backstop.)
-4. **Write no third-party statement text.** Reference the slug and the canonical URL (`PRES-03`).
+4. **Write no third-party statement text.** Reference the slug and the canonical URL.
    The same rule applies to the textbook contribution in step 5 below.
 5. **Compose the textbook contribution.** Read the existing textbook at the pattern path you are
    given, if it exists - it is given **to read, not to rewrite**; do not restate a point an
@@ -76,7 +76,7 @@ orchestrator validates before anything is installed.
    near-duplicates an existing one. Then compose, from the catalog record's `restatement`,
    `signature` and `constraints` only:
    - one `### <problem title>` block, titled with the catalog record's `title` verbatim, at most
-     **8 non-blank lines** (the `knowledge/patterns/*.md` per-sub-section budget, D-R03) -
+     **8 non-blank lines** (the `knowledge/patterns/*.md` per-sub-section budget) -
      covering the invariant, the dominating operation and why it gives the stated complexity,
      and the specific mistake made this attempt if there was one, mirroring the worked example in
      `katana/templates/pattern-textbook.md`. Phrase any mistake as a generalized trap, never

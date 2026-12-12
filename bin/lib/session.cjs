@@ -2,7 +2,7 @@
  * Session — checkpoint/resume state machine over state/session/current.json,
  * plus the init-session context bootstrap.
  *
- * DUR-04 is satisfied by omission: Katana never persists session state from a
+ * Compaction safety is satisfied by omission: Katana never persists session state from a
  * SessionEnd hook. SessionEnd hooks share a 1.5 second total budget across all
  * hooks, cannot block, and have their output discarded — using one here would be
  * silent data loss by design. Every write in this module happens at an explicit
@@ -19,18 +19,18 @@ const paths = require('./paths.cjs');
 
 // The drill sits after `S3_MODE`, not after `S2_PRESENT`, for two reasons that both reduce to
 // the guard above. First, the drill must size itself from the selected mode (`quiz` asks 3-4
-// MCQs, every other mode asks one — D-R06, D-01), and a step that runs before `S3_MODE` cannot
+// MCQs, every other mode asks one), and a step that runs before `S3_MODE` cannot
 // know the mode. Second, if the drill were indexed before `S4_SCAFFOLD` *and* re-entered from
 // `S4_SCAFFOLD` to get the longer form, the incoming index would be lower than the recorded one,
 // so the guard would silently discard the `--state` while the union merge still added `drilled`
 // to `completed_steps` — a `/clear` mid-drill would then resume at `S4_SCAFFOLD` with `drilled`
-// already set and the drill skipped, breaking Phase 1 success criterion 4. Positioned here the
+// already set and the drill skipped, breaking the resume guarantee. Positioned here the
 // drill is entered exactly once, from `S3_MODE`'s exit, and there is no backward transition to
 // discard.
 const STATES = Object.freeze([
   'S0_INIT', 'S1_SELECT', 'S2_PRESENT', 'S3_MODE', 'S3Q_DRILL', 'S4_SCAFFOLD', 'S4T_TEACH',
   'S5_ATTEMPT', 'S6_HINT', 'S7_VERIFY', 'S8_REVIEW', 'S9_LECTURE',
-  'S10_RECALL', 'S11_ANKI', // accepted now (schema stability), not written until Phase 2/4
+  'S10_RECALL', 'S11_ANKI', // accepted now (schema stability), not written by every workflow
   'S12_RECORD', 'S13_NEXT',
 ]);
 
@@ -40,9 +40,9 @@ const COMPLETED_STEP_TOKENS = Object.freeze([
   'recall_quizzed', 'attempt_finished', 'committed',
 ]);
 
-// The per-attempt tokens cleared by hint reset (D-19) — kept here since session.cjs owns
+// The per-attempt tokens cleared by hint reset — kept here since session.cjs owns
 // completed_steps and hints.cjs calls back into it. `textbook_merged` is per-attempt because
-// otherwise a re-attempt would never deepen the textbook at all (D-R04); that is only safe
+// otherwise a re-attempt would never deepen the textbook at all; that is only safe
 // because `katana-tools textbook merge` upserts by the `### <Problem Title>` heading, so a
 // second merge updates that problem's own block rather than duplicating it. `recall_quizzed` is
 // per-attempt for the same reason — each re-attempt earns its own post-lecture recall check.
@@ -155,8 +155,8 @@ function cmdSessionCheckpoint(args, raw) {
   }
 
   // --quick is a value flag, not a presence flag, so an override *out* of
-  // quick mode can clear it — same reasoning as --mode (D-17). Only the
-  // literal strings "true"/"false" are accepted (T-07-08); anything else
+  // quick mode can clear it — same reasoning as --mode. Only the
+  // literal strings "true"/"false" are accepted; anything else
   // exits non-zero rather than silently merging a truthy string.
   let quickBool = null;
   if (quick !== null) {

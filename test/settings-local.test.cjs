@@ -1,6 +1,6 @@
-// Tests for the CLAUDE_SETTINGS_LOCAL_MISSING finding and its fix (plan 05-10).
+// Tests for the CLAUDE_SETTINGS_LOCAL_MISSING finding and its fix.
 //
-// House Rule 1 (and T-05-66 in the plan's threat register): this suite must
+// House Rule 1: this suite must
 // never touch the real, gitignored .claude/settings.local.json or the real
 // private data repo. Every run drives a sandbox: a tempDataRepo() plus a
 // KATANA_SETTINGS_LOCAL_PATH override pointing at a temp file. That env var

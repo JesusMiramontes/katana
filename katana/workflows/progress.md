@@ -1,5 +1,5 @@
 <purpose>
-Run the `/katana-progress` narrative-report entry point (`MAST-11`): tell the user where they
+Run the `/katana-progress` narrative-report entry point: tell the user where they
 stand on every DSA pattern, in five ordinal bands with supporting evidence, never a percentage
 and never a numeric score — without starting, continuing, or clobbering a problem session.
 </purpose>
@@ -8,7 +8,7 @@ and never a numeric score — without starting, continuing, or clobbering a prob
 This workflow appends no events and writes `current.json` for no reason. It never runs `session
 checkpoint` and never runs `session archive`.
 
-**The canonical invocation shape, fixed by plan 01-01 and mandatory in every bash block in this
+**The canonical invocation shape, fixed early and mandatory in every bash block in this
 file:**
 
 ```bash
@@ -18,7 +18,7 @@ node bin/katana-tools.cjs <noun> <verb> [flags]
 Bare `node`, repo-relative path, one command per Bash call, **no assignment and no `$( )` command
 substitution**. `permissions.allow` holds command-PREFIX patterns, so wrapping the canonical
 invocation in a variable assignment plus command substitution matches nothing and re-prompts on
-every turn (DUR-05). Read the JSON from the tool result directly. **When the result begins with
+every turn. Read the JSON from the tool result directly. **When the result begins with
 `@file:`, make a second, separate Bash call**:
 
 ```bash
@@ -55,7 +55,7 @@ Read the per-pattern mastery projection:
 node bin/katana-tools.cjs state read --patterns
 ```
 
-Read the quick-vs-full session-time comparison (D-13):
+Read the quick-vs-full session-time comparison:
 
 ```bash
 node bin/katana-tools.cjs state read --session-stats
@@ -69,7 +69,7 @@ node bin/katana-tools.cjs paths --pick data_repo
 </step>
 
 <step name="P2_FILTER">
-**The BACK-03 report-assembly guard — independent of the guard already inside `state.cjs`'s
+**The backend report-assembly guard — independent of the guard already inside `state.cjs`'s
 recompute; do not assume one makes the other unnecessary.** Before composing any sentence,
 discard every key from `P1_READ`'s result whose name matches `/^backend-/`. A backend-* key must
 never be iterated into the report body, the evidence list, or any summary count.
@@ -82,16 +82,15 @@ of rendering an empty report, and end the workflow here.
 For each remaining pattern, build one narrative line:
 
 - If `obs_solve < 3`: say "insufficient evidence" for solving and do not claim a band above
-  `attempted` (`MAST-06`).
+  `attempted`.
 - If `obs_solve >= 3`: state the `band` plainly and cite up to two entries from `evidence`
-  (`{problem, outcome}`) as the supporting evidence `MAST-11` requires, e.g. "guided — solved
+  (`{problem, outcome}`) as the supporting evidence the report requires, e.g. "guided — solved
   with hints on two-sum, revealed on group-anagrams."
 
 Apply the identical `obs_recall < 3` floor independently on the recall track, citing `recall_band`
-separately from the solve band (`MAST-12`) — never averaged, never shown as one number.
+separately from the solve band — never averaged, never shown as one number.
 
-**No percentage anywhere** — `quiz_accuracy` or any ratio field is internal only, never printed
-(`MAST-05`).
+**No percentage anywhere** — `quiz_accuracy` or any ratio field is internal only, never printed.
 
 **Render the `--session-stats` result as 2-3 lines, not a markdown table**, appended inside `## Info`
 after the per-pattern narrative lines: `knowledge/progress.md` is `progress-report` class with a

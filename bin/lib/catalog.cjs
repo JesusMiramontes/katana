@@ -1,12 +1,11 @@
 /**
  * Catalog — resolves a free-form reference (list+number, slug, title, pattern,
- * or LeetCode URL) to exactly one catalog record (CAT-01), and writes new
- * records after user approval of the curated grader-anchor fields (CAT-02,
- * D-24).
+ * or LeetCode URL) to exactly one catalog record, and writes new
+ * records after user approval of the curated grader-anchor fields.
  *
  * Storage is sharded one file per pattern under catalog/problems/<pattern>.json
- * (D-26) — findRecord() never concatenates all shards into memory at once
- * (PITFALLS.md "catalog loaded into context whole", ~60-80 problem trap).
+ * — findRecord() never concatenates all shards into memory at once
+ * (loading the whole catalog into context breaks down at ~60-80 problems).
  */
 
 const fs = require('fs');
@@ -101,7 +100,7 @@ function cmdCatalogQuery(args, raw) {
           output({ found: true, matched_by: 'list', list: listName, index, ...record }, raw);
           return;
         }
-        // Listed but not yet authored: route to katana-catalog-builder (D-23)
+        // Listed but not yet authored: route to katana-catalog-builder
         // instead of misreporting the index as out of range.
         output({
           found: false,
@@ -211,7 +210,7 @@ function cmdCatalogUpsert(args, raw) {
   if (missing.length > 0) {
     error(
       'catalog record is missing required field(s): ' + missing.join(', ') +
-      '. CAT-02 curated fields are what the grader anchors to - a missing value silently ' +
+      '. Curated fields are what the grader anchors to - a missing value silently ' +
       'corrupts every later verdict on this problem.'
     );
   }
@@ -236,7 +235,7 @@ function cmdCatalogUpsert(args, raw) {
     }
   }
 
-  // PRES-03 enforced at the data layer: reject suspected verbatim statement text.
+  // No verbatim statements, enforced at the data layer: reject suspected verbatim statement text.
   const restatement = record.restatement || '';
   const looksLikeStatement =
     restatement.length > 600 ||
@@ -247,7 +246,7 @@ function cmdCatalogUpsert(args, raw) {
   if (looksLikeStatement) {
     error(
       'restatement looks like a pasted problem statement. It must be Katana own 1-3 sentence ' +
-      'gist generated from the structured fields (PRES-03, PROJECT.md legal constraint).'
+      'gist generated from the structured fields (no verbatim third-party problem text).'
     );
   }
 

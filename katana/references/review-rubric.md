@@ -1,20 +1,20 @@
 # Review Rubric
 
-`GRADE-01`/`GRADE-03`/`GRADE-04`'s scoring reference, loaded verbatim by `katana-code-reviewer`
-at S8_REVIEW. Never paraphrased inline in the agent's own prompt - PITFALLS.md Pitfall 7 names
+The scoring reference, loaded verbatim by `katana-code-reviewer`
+at S8_REVIEW. Never paraphrased inline in the agent's own prompt.md Pitfall 7 names
 prompt-variance as the largest source of verdict-variance, so this file is the one canonical copy.
 
 ## What is?
 
 `katana-code-reviewer`'s scoring reference: the verdict vocabulary, the evidence-before-verdict
-ordering, and five behavioural, catalog-anchored levels per dimension (`GRADE-02`). Phase 3's
-`INT-04` consumes this file unchanged for interview scoring.
+ordering, and five behavioural, catalog-anchored levels per dimension. Interview
+scoring consumes this file unchanged for interview scoring.
 
 ## Info
 
 ### Verdict vocabulary
 
-The single definition (`GRADE-04` - `NOT-VERIFIED` is first-class, not a soft fail):
+The single definition (`NOT-VERIFIED` is first-class, not a soft fail):
 
 | verdict | means |
 |---|---|
@@ -24,9 +24,9 @@ The single definition (`GRADE-04` - `NOT-VERIFIED` is first-class, not a soft fa
 
 `NOT-VERIFIED` is **not** a soft FAIL and **not** a soft PASS. It is the honest answer when the
 evidence is absent, and it is the single most important of the three because the alternative is
-a false PASS, which PITFALLS.md line 323 calls the worst failure in this system.
+a false PASS, the worst failure in this system.
 
-### Ordering rule (`GRADE-03`)
+### Ordering rule
 
 Inputs traced, then the failing input, then the verdict - in that order, always. This is an
 obligation, not a style preference: mechanical results first, assessment second, because
@@ -76,8 +76,7 @@ One row per dimension, one column per level, each cell a short observable behavi
 | `complexity` | states a class, names the single dominating operation with its file and line, that operation matches the code, and the class equals the catalog's `optimal_time` | names the dominating operation with file and line and it matches the code, but the class is one class off `optimal_time`, and the gap is stated | states a class that matches the code but names no dominating operation, or names one that is not the dominant cost | states a class the code contradicts - e.g. claims O(n) while a linear-cost call from `katana/references/java-operation-costs.md` runs inside the loop at a named line | states no complexity at all, or asserts a class with neither an operation nor a line |
 | `idiomatic Java` | naming, structure, and standard-library use all read as a working Java developer's normal code, with no named exception | one named exception in naming, structure, or standard-library use, with no bearing on correctness or complexity | a specific, named structural or naming choice a reviewer would flag in a real review | multiple named structural or naming choices a reviewer would flag | the code's naming or structure actively obscures what a `common_wrong_approaches` entry would predict |
 
-Anchor to the catalog, not to taste - the per-problem curated data does the discriminating
-(PITFALLS Pitfall 7).
+Anchor to the catalog, not to taste - the per-problem curated data does the discriminating.
 
 ### The persisted shape
 
@@ -102,15 +101,15 @@ by problem, making the two-session comparison criterion 5 asks for impossible. `
 - `NOT-VERIFIED` is not a soft FAIL and not a soft PASS - it is the honest answer to absent
   evidence, and the worst outcome this rubric exists to prevent is a false `PASS`.
 - Inputs traced, then the failing input, then the verdict - always in that order.
-- `GRADE-02`/`05`/`06`/`07` have landed: fifteen behavioural anchors live here (`### The
+- Fifteen behavioural anchors live here (`### The
   anchors`), the Java operation-cost reference lives at
   `katana/references/java-operation-costs.md`, and the tutor's pre-user complexity statement
   lives in `katana/workflows/session.md` at `S7_VERIFY`.
-- A fourth `communication` dimension is Phase 3's `INT-04` (D-05) and is deliberately **not**
+- A fourth `communication` dimension belongs to interview scoring and is deliberately **not**
   present here - this file stays at three dimensions.
 - The five levels are detail attached to the verdict and are never averaged into a score.
 - This file is loaded verbatim, never paraphrased inline, because prompt variance is verdict
-  variance (PITFALLS.md Pitfall 7).
+  variance.
 
 ## TL;DR
 

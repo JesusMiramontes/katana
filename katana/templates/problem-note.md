@@ -1,6 +1,6 @@
 # Problem Note Template
 
-`LECT-01`, `LECT-02`, `LECT-06`'s output contract: the per-problem session note written to
+Output contract: the per-problem session note written to
 `<dataRepo>/knowledge/problems/<slug>.md` at `S9_LECTURE`, under the five-section contract from
 `katana/references/md-section-contract.md`.
 
@@ -96,9 +96,9 @@ url: {{URL}}
 - **Write no third-party statement text into this file.** Reference `{{SLUG}}` and the canonical
   URL. The same rule applies to `{{REFERENCE_SOLUTION}}` — fresh code, never copied. The
   pre-commit hook will reject a commit that violates this, which is a slow way to find
-  out (`PRES-03`).
-- The Phase 2 additions are named here so the shape is stable: the per-pattern textbook merge is
-  `LECT-03`/`LECT-04`/`LECT-05` and the machine section validator is `LECT-07`. Phase 1 writes
+  out.
+- The later additions are named here so the shape is stable: the per-pattern textbook merge is
+  the textbook merge, plus the machine section validator. The first version writes
   this one file only.
 
 </guidelines>

@@ -1,9 +1,9 @@
 # Mode Selection
 
-The Phase 1 resolution of "flexible but guided" (`MODE-02`, `MODE-03`): propose-then-confirm,
+The resolution of "flexible but guided": propose-then-confirm,
 stated with raw event-log evidence, with override recognised from plain English at any point.
-Phase 3 swapped the evidence clause for a mastery band (`MAST-01..12`); the sentence shape and
-the turn shape survived that swap unchanged (D-21).
+A later change swapped the evidence clause for a mastery band; the sentence shape and
+the turn shape survived that swap unchanged.
 
 ## What is?
 
@@ -15,9 +15,9 @@ in a single turn. It is never a menu.
 
 The four modes are exactly `teach`, `quiz`, `attempt`, `reveal`.
 
-### Propose-then-confirm (D-20)
+### Propose-then-confirm
 
-1. **Gather mastery bands, not raw evidence** — Phase 3 computes a band per pattern (`MAST-05`):
+1. **Gather mastery bands, not raw evidence** — the mastery model computes a band per pattern:
    `node bin/katana-tools.cjs state read --patterns` (canonical invocation shape) plus
    `node bin/katana-tools.cjs state read --problem <slug>`. The usable facts are prior attempts
    on this problem, anything logged against its patterns, and the prior hint depth.
@@ -44,7 +44,7 @@ The four modes are exactly `teach`, `quiz`, `attempt`, `reveal`.
    `{"mode":"<m>","evidence":"<the sentence you said>"}`. On a change append `mode_overridden`
    with `{"mode":"<new>","from":"<old>"}`.
 
-### Quick mode (D-10, ONB-03)
+### Quick mode
 
 - **The first-attempt veto is the overriding rule, checked first:** if **any** of the problem's
   patterns has `obs_solve == 0` in `state read --patterns`, quick mode is **never proposed**, full
@@ -62,7 +62,7 @@ The four modes are exactly `teach`, `quiz`, `attempt`, `reveal`.
   proposed; and `state read --patterns` returns `{}` when no mastery snapshot exists, which makes
   every pattern read unseen and quick never get proposed — a fail-safe direction, not a bug to fix.
 
-### Override recognition (D-22, MODE-03)
+### Override recognition
 
 Recognise an override from any phrasing containing one of the four mode words — "actually just
 teach me", "quiz me first", "let me attempt it", "reveal it." Restate the new mode in one line,
@@ -72,18 +72,17 @@ a hint-ladder escalation ask.
 
 ## Key takeaways
 
-- The anti-pattern is named explicitly (`ARCHITECTURE.md` Anti-Pattern 7, `PITFALLS.md` line
-  371): **the tutor states a decision and its basis; it does not open with a menu.** "What would
+- The anti-pattern is named explicitly: **the tutor states a decision and its basis; it does not open with a menu.** "What would
   you like to do?" is the failure mode the user rejected. The step-3 prompt confirms a stated
   decision, which is a different thing, and the difference is the whole product.
 - Evidence is always a sentence a teacher would say, inline, before the question — never a bare
   verdict with no reason attached.
 - An override is recognised the instant one of the four mode words appears in the user's own
   phrasing, anywhere in the problem, and is logged every time.
-- Bands are real as of Phase 3 (`MAST-05`); the mode sentence now names the specific band that
+- Bands are real; the mode sentence now names the specific band that
   drove the decision, never a bare evidence dump.
 - One `AskUserQuestion` call, once per problem — asking again mid-problem is what makes a session
-  feel aimless (`PITFALLS.md` Pitfall 10).
+  feel aimless.
 
 ## TL;DR
 

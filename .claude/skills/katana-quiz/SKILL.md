@@ -11,7 +11,7 @@ allowed-tools:
 ---
 
 <!--
-Durable tool permissions live in .claude/settings.json (DUR-05), not here. The
+Durable tool permissions live in .claude/settings.json, not here. The
 tool list in the frontmatter above is self-documentation only — grants like this one
 clear the moment the user sends their next message, which is why the
 canonical node bin/katana-tools.cjs ... invocation shape matters: it is what
@@ -23,13 +23,13 @@ durable goes through katana-tools (house rule 1).
 katana/references/hint-ladder.md is deliberately absent from
 <execution_context> below and must never be added. This entry point has no
 hint ladder, and keeping the ladder out of context is the structural
-guarantee (ARCHITECTURE.md Pattern 5), not an instruction.
+guarantee, not an instruction.
 katana/references/quiz-authoring.md is likewise absent, and is read with the
 Read tool at Q3_ASK every time — do not "optimise" either back into the list.
 -->
 
 <objective>
-Run the `/katana-quiz <pattern>` prove-recall entry point (D-02, `QUIZ-01`): prove recall on a
+Run the `/katana-quiz <pattern>` prove-recall entry point: prove recall on a
 DSA pattern through a short mixed quiz plus one free-recall question, scored and recorded as a
 signal separate from solve performance. It never starts, continues, or modifies a problem session
 (house rule 4) — it only appends events.

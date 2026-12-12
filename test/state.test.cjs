@@ -136,7 +136,7 @@ test('backend quiz events land under their own backend-* pattern key', () => {
   assert.ok(r.json['backend-concurrency']);
 });
 
-test('backend-* patterns never get a band or recall_band key (BACK-03)', () => {
+test('backend-* patterns never get a band or recall_band key', () => {
   const dataRepo = tempDataRepo();
   katana(['state', 'append', '--type', 'quiz_graded', '--patterns', 'backend-concurrency',
     '--json', '{"entry":"backend","asked":5,"correct":4}'], { dataRepo });
@@ -147,7 +147,7 @@ test('backend-* patterns never get a band or recall_band key (BACK-03)', () => {
   assert.equal('recall_band' in r.json['backend-concurrency'], false);
 });
 
-test('(MAST-04/06) three solved_unaided attempts cross the observation floor and the band leaves attempted', () => {
+test('three solved_unaided attempts cross the observation floor and the band leaves attempted', () => {
   const dataRepo = tempDataRepo();
   for (const p of ['p1', 'p2', 'p3']) {
     katana(['state', 'append', '--type', 'attempt_finished', '--problem', p,
@@ -160,7 +160,7 @@ test('(MAST-04/06) three solved_unaided attempts cross the observation floor and
   assert.notEqual(r.json['two-pointers'].band, 'attempted');
 });
 
-test('(MAST-06 floor) a single solved_unaided attempt still bands as attempted', () => {
+test('a single solved_unaided attempt still bands as attempted', () => {
   const dataRepo = tempDataRepo();
   katana(['state', 'append', '--type', 'attempt_finished', '--problem', 'p1',
     '--patterns', 'stack',
@@ -170,7 +170,7 @@ test('(MAST-06 floor) a single solved_unaided attempt still bands as attempted',
   assert.equal(r.json['stack'].band, 'attempted');
 });
 
-test('(MAST-12) a quiz-only streak raises recall_band without raising the solve band', () => {
+test('a quiz-only streak raises recall_band without raising the solve band', () => {
   const dataRepo = tempDataRepo();
   for (let i = 0; i < 3; i++) {
     katana(['state', 'append', '--type', 'quiz_graded', '--patterns', 'greedy',
@@ -183,7 +183,7 @@ test('(MAST-12) a quiz-only streak raises recall_band without raising the solve 
   assert.notEqual(r.json['greedy'].recall_band, 'unseen');
 });
 
-test('(INT-05) an interview collapse caps the band one step down, lifted by a later solved attempt', () => {
+test('an interview collapse caps the band one step down, lifted by a later solved attempt', () => {
   const dataRepo = tempDataRepo();
   for (const p of ['p1', 'p2', 'p3']) {
     katana(['state', 'append', '--type', 'attempt_finished', '--problem', p,
@@ -213,21 +213,21 @@ test('(INT-05) an interview collapse caps the band one step down, lifted by a la
   assert.equal(afterLift.json['tries'].interview_capped, false);
 });
 
-test('(MAST-07) stalenessDecay is exported and returns a bounded positive decay past the grace period', () => {
+test('stalenessDecay is exported and returns a bounded positive decay past the grace period', () => {
   const { stalenessDecay } = require('../bin/lib/state.cjs');
   const decay = stalenessDecay(40);
   assert.ok(decay > 0);
   assert.ok(decay <= 30);
 });
 
-test('(INT-05/WR-01) applyInterviewCap never promotes an unseen or attempted band', () => {
+test('applyInterviewCap never promotes an unseen or attempted band', () => {
   const { applyInterviewCap } = require('../bin/lib/state.cjs');
   const collapsed = { signal: 'no_hire', ts: '2026-01-01T00:00:00.000Z' };
   assert.equal(applyInterviewCap('unseen', collapsed, null), 'unseen');
   assert.equal(applyInterviewCap('attempted', collapsed, null), 'attempted');
 });
 
-test('(MAST-09/10) state read --due restricts to the single in-progress pattern during acquisition', () => {
+test('state read --due restricts to the single in-progress pattern during acquisition', () => {
   const dataRepo = tempDataRepo();
   katana(['state', 'append', '--type', 'attempt_finished', '--problem', 'p1',
     '--patterns', 'two-pointers',
@@ -239,7 +239,7 @@ test('(MAST-09/10) state read --due restricts to the single in-progress pattern 
   assert.equal(r.json.withhold_label, false);
 });
 
-test('(MAST-08) weightedRandomPick is non-deterministic while still biased', () => {
+test('weightedRandomPick is non-deterministic while still biased', () => {
   const { weightedRandomPick } = require('../bin/lib/state.cjs');
   const seen = new Set();
   for (let i = 0; i < 2000; i++) {
@@ -303,7 +303,7 @@ test('a data repo that is not a git repo is refused', () => {
   assert.match(r.stderr, /not a git repository/);
 });
 
-// ─── sessionStats (D-13, --session-stats) ──────────────────────────────────────
+// ─── sessionStats (--session-stats) ──────────────────────────────────────
 
 const ev = (session, seq, event, minutes, extra = {}) => ({
   v: 1, ts: new Date(Date.parse('2026-12-01T10:00:00.000Z') + minutes * 60000).toISOString(),

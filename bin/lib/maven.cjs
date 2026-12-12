@@ -1,9 +1,9 @@
 /**
  * Maven — the process oracle. This is the one module where a verdict is
- * decided (D-06). `mvn` runs only through runMaven(), which sets JAVA_HOME
- * on the child process only (D-14), and the verdict is built from the exit
+ * decided. `mvn` runs only through runMaven(), which sets JAVA_HOME
+ * on the child process only, and the verdict is built from the exit
  * code plus `target/surefire-reports/<FQCN>.txt`, never from stdout
- * (CODE-05). A zero-test run can never become PASS (CODE-06).
+ *. A zero-test run can never become PASS.
  */
 
 const fs = require('fs');
@@ -19,7 +19,7 @@ const VERDICTS = Object.freeze(['PASS', 'FAIL', 'NOT-VERIFIED', 'TIMEOUT']);
 // TwoSumTest-jvmRun1.dump or TwoSumTest-jvmRun1.dumpstream.
 const JVM_DUMP_RE = /-jvmRun\d+\.dump(stream)?$/;
 
-// ─── JDK resolution (D-14) ──────────────────────────────────────────────────
+// ─── JDK resolution ──────────────────────────────────────────────────
 
 function resolveJavaHome() {
   const target = paths.javaTarget();
@@ -40,7 +40,7 @@ function runMaven(mvnArgs, opts = {}) {
   return { ...result, javaHome: jh };
 }
 
-// ─── Surefire report parsing (CODE-05 - the only source of counts) ─────────
+// ─── Surefire report parsing (the only source of counts) ─────────
 
 function parseSurefireReport(reportPath) {
   if (!fs.existsSync(reportPath)) {
@@ -87,7 +87,7 @@ function parseSurefireReport(reportPath) {
   };
 }
 
-// ─── Stale surefire-dump sweep (T-08-01) ───────────────────────────────────
+// ─── Stale surefire-dump sweep ───────────────────────────────────
 //
 // *-jvmRun*.dump and *.dumpstream files accumulate in
 // target/surefire-reports/ and are never cleaned by Maven, so without a
@@ -114,12 +114,12 @@ function hasDump(reportPath) {
   return fs.readdirSync(reportsDir).some((entry) => JVM_DUMP_RE.test(entry));
 }
 
-// ─── Verdict mapping (CODE-06, T-08-03) ────────────────────────────────────
+// ─── Verdict mapping ────────────────────────────────────
 //
-// The one place a verdict is produced (D-06). There is no code path from
+// The one place a verdict is produced. There is no code path from
 // tests === 0 to PASS. The grader seeing zero failures and saying "correct"
 // on a run that never executed is the worst failure in this system
-// (PITFALLS.md line 323). Both timeout branches are evaluated before the
+//. Both timeout branches are evaluated before the
 // compile-error branch, because mapping a timeout to
 // NOT-VERIFIED/compile-error is actively misleading.
 //
@@ -140,7 +140,7 @@ function decideVerdict({ exitCode, parsed, dumpPresent, mavenTimedOut }) {
   return { verdict: 'PASS', reason: 'all-passed' };
 }
 
-// ─── test <slug> (CODE-04/05/06) ─────────────────────────────────────────────
+// ─── test <slug> ─────────────────────────────────────────────
 
 function cmdTest(args, raw) {
   const slug = assertSlug(args[1], 'problem slug');
@@ -154,12 +154,12 @@ function cmdTest(args, raw) {
 
   // Delete any stale report before the run - a stale report from a previous
   // run is the most plausible way to report a PASS for a run that did not
-  // happen (T-03-03).
+  // happen.
   if (fs.existsSync(derived.report)) {
     fs.unlinkSync(derived.report);
   }
 
-  // Sweep stale surefire dumps before the run (T-08-01) - see sweepStaleDumps
+  // Sweep stale surefire dumps before the run - see sweepStaleDumps
   // for why this is the single most important correctness detail here.
   sweepStaleDumps(derived.report);
 
@@ -194,7 +194,7 @@ function cmdTest(args, raw) {
   }
 
   // Full stdout/stderr go to scratch, never into the orchestrator context
-  // (T-03-06). Only the path is returned.
+  //. Only the path is returned.
   const scratchDir = paths.scratchDir();
   fs.mkdirSync(scratchDir, { recursive: true });
   const ts = new Date().toISOString().replace(/[:.]/g, '-');
@@ -235,7 +235,7 @@ function cmdTest(args, raw) {
 
   if (!result.javaHome.resolved) {
     out.java_warning = 'JDK ' + result.javaHome.target + ' not found via /usr/libexec/java_home - ' +
-      'mvn forked on its default JDK. Run the katana-setup skill to install it (SET-01).';
+      'mvn forked on its default JDK. Run the katana-setup skill to install it.';
   }
 
   output(out, raw);

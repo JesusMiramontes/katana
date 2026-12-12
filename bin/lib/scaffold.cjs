@@ -1,7 +1,7 @@
 /**
  * Scaffold — turns a catalog record into a compiling Maven solution stub and
- * adversarial test class (CODE-01, CODE-02), proven to compile before the
- * user is handed the files (CODE-03).
+ * adversarial test class, proven to compile before the
+ * user is handed the files.
  *
  * derivePaths() is exported so session.cjs and maven.cjs compute identical
  * paths from the same rule — see katana/references/java-scaffold.md for the
@@ -146,7 +146,7 @@ function cmdScaffoldProblem(args, raw) {
 
   const record = catalog.findRecord(slug);
   if (!record) {
-    error('No catalog record for ' + slug + '. Author one first (D-23) via katana-catalog-builder.');
+    error('No catalog record for ' + slug + '. Author one first via katana-catalog-builder.');
   }
 
   // Self-healing: materialise practice/pom.xml and the src trees if absent.
@@ -201,7 +201,7 @@ function cmdScaffoldProblem(args, raw) {
     atomicWriteFileSync(derived.test, filled);
   }
 
-  // Prove it compiles before handing off (CODE-03).
+  // Prove it compiles before handing off.
   const maven = require('./maven.cjs');
   let compileResult = maven.runMaven(['-q', '-o', '-B', '-f', paths.pomPath(), 'test-compile']);
   let warmed = false;

@@ -1,6 +1,6 @@
 # Resume Protocol
 
-`DUR-01`/`DUR-02`/`DUR-03` and the compaction rule (`DUR-04`), as a per-state checkpoint table and
+Durable resume and the compaction rule, as a per-state checkpoint table and
 an idempotence table — the specific defence against a compaction causing a silent replay of a
 side-effecting step.
 
@@ -48,7 +48,7 @@ causing a silent replay:
 | `S8_REVIEW` | `review_recorded` | would append a second review event and double-count the signal |
 | `S9_LECTURE` | `lecture_written`, `textbook_merged` | would write the note twice and merge the pattern chapter twice; the merge upserts by heading so a repeat is an update rather than a duplicate, but a second `lecture_written` event double-counts the signal |
 | `S3Q_DRILL` | `drilled` | would ask a question whose answer the user has since been told at `S9_LECTURE`, and append a second recall signal for one asking |
-| `S10_RECALL` | `recall_quizzed` | would append a second `quiz_graded` event for one quiz, inflating the recall signal that `MAST-12` keeps separate from solve performance |
+| `S10_RECALL` | `recall_quizzed` | would append a second `quiz_graded` event for one quiz, inflating the recall signal kept separate from solve performance |
 | `S12_RECORD` | `attempt_finished` | would double-count the attempt in every later mastery computation |
 
 ### Per-attempt scope
@@ -57,15 +57,14 @@ Which of the three new tokens clear on hint reset / re-attempt, and why — auth
 `bin/lib/session.cjs`'s `PER_ATTEMPT_STEPS`, quoted here rather than restated in parallel wording:
 
 - `textbook_merged` and `recall_quizzed` are **per-attempt**: cleared alongside `lecture_written`
-  on a re-attempt, so a second attempt legitimately deepens the textbook and re-tests recall
-  (D-R04) — safe only because `textbook merge` upserts by the `### <problem title>` heading, so a
+  on a re-attempt, so a second attempt legitimately deepens the textbook and re-tests recall — safe only because `textbook merge` upserts by the `### <problem title>` heading, so a
   second merge updates that problem's own section rather than duplicating it.
 - `drilled` is **not** per-attempt: the drill's answer is revealed at `S9_LECTURE`, so re-asking
   it on a re-attempt would test memory of the answer rather than discrimination.
 
 ### The three operating rules
 
-1. **Resume is the first step of every invocation and it is unprompted** (D-28). Run
+1. **Resume is the first step of every invocation and it is unprompted**. Run
    `node bin/katana-tools.cjs session resume`, and when it returns `resume: true` say the
    returned `announce` sentence and continue from the reported state. The tutor does not ask
    whether to resume.
@@ -93,7 +92,7 @@ Which of the three new tokens clear on hint reset / re-attempt, and why — auth
   session cannot lose its place.
 - `S3Q_DRILL`, `S4_SCAFFOLD`, `S8_REVIEW`, `S9_LECTURE`, `S10_RECALL`, and `S12_RECORD` are
   exactly the six states a compacted or crashed session must never silently re-run.
-- Session state is never persisted via a `SessionEnd` hook (`DUR-04`): those hooks share a 1.5
+- Session state is never persisted via a `SessionEnd` hook: those hooks share a 1.5
   second total budget across all hooks, cannot block, and have their output discarded — silent
   data loss by design. Every write happens at an explicit transition inside the workflow instead.
 - Resume is a read-only operation — it reports and continues, it never deletes anything. Only

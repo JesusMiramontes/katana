@@ -2,7 +2,7 @@
  * Paths — the single module every other katana-tools module calls to learn
  * where the private data repo (and the public repo's own catalog) lives.
  *
- * D-10: the private repo's path is never hardcoded, never derived from cwd.
+ * The private repo's path is never hardcoded, never derived from cwd.
  * It comes from a gitignored local config, KATANA_DATA_REPO env var, or an
  * explicit error telling the user how to fix it.
  */
@@ -47,7 +47,7 @@ function readLocalConfig() {
   }
 }
 
-// ─── Data repo resolution + validation (T-01-01) ──────────────────────────────
+// ─── Data repo resolution + validation ──────────────────────────────
 
 let _cachedDataRepo = null;
 
@@ -221,7 +221,7 @@ function knowledgeIndexPath() {
   return path.join(knowledgeDir(), 'INDEX.md');
 }
 
-// The catalog stays in the PUBLIC repo — D-25.
+// The catalog stays in the PUBLIC repo.
 function catalogDir() {
   return path.join(repoRoot(), 'catalog');
 }
@@ -280,7 +280,7 @@ function ensureStateTree() {
 /**
  * Join baseDir with the given segments, then assert the resolved real path is
  * still contained within baseDir. Every module that builds a path from user
- * input goes through this (T-01-02).
+ * input goes through this.
  */
 function resolveUnder(baseDir, ...segments) {
   const joined = path.join(baseDir, ...segments);

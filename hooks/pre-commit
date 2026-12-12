@@ -1,9 +1,9 @@
 #!/bin/sh
-# katana pre-commit — PRES-03 enforcement (D-12)
+# katana pre-commit — no verbatim problem statements, no private paths
 #
 # Two independent mechanisms protect against a third-party problem statement
 # or the private data-repo path ever landing in git history: the .gitignore
-# from plan 01-01, and this hook. Gitignore alone is insufficient because a
+# and this hook. Gitignore alone is insufficient because a
 # statement could be pasted into a note as easily as into the catalog, and
 # once something is committed it lives in git history forever.
 #
@@ -35,7 +35,7 @@ reject() {
   echo "  line:   $_line"
   echo "  why:    $_why"
   echo "  fix:    move the pasted statement to state/scratch/ (gitignored) and reference the"
-  echo "          canonical URL instead (PRES-03). Restate the problem in your own words."
+  echo "          canonical URL instead. Restate the problem in your own words."
   echo "  bypass: KATANA_ALLOW_STATEMENT=1 git commit ...   (only for a genuine false positive)"
   REJECTED=1
 }
@@ -62,9 +62,9 @@ done
 # is exempt from the content scan in section 2.
 FIXTURE_PATH="hooks/fixtures/pasted-statement.sample.md"
 
-# ─── Private data-repo path, read without a jq dependency (T-04-02) ─────────
+# ─── Private data-repo path, read without a jq dependency ─────────
 #
-# Generalized off a hardcoded conventional-repo-name literal (D-05): the path
+# Generalized off a hardcoded conventional-repo-name literal: the path
 # to check for is now whatever the configured data dir actually is, falling
 # back to the in-repo default <toplevel>/.katana-data when no config file is
 # present — exactly as paths.resolveDataRepo() falls back in the CLI.

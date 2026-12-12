@@ -1,4 +1,4 @@
-// Tests for paths.resolveDataRepo() — the unified resolver (ONB-01 / D-01).
+// Tests for paths.resolveDataRepo() — the unified resolver.
 //
 // Precedence must stay KATANA_DATA_REPO -> .katana.local.json "data_repo" ->
 // <repoRoot>/.katana-data, in that order, with the default strictly last:

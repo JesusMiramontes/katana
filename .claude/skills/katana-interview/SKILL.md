@@ -13,9 +13,9 @@ allowed-tools:
 ---
 
 <!--
-Durable tool permissions live in .claude/settings.json (DUR-05), not here.
+Durable tool permissions live in .claude/settings.json, not here.
 
-INT-02: katana/references/hint-ladder.md is deliberately absent from <execution_context>
+No hints in an interview: katana/references/hint-ladder.md is deliberately absent from <execution_context>
 below and must never be added, and the workflow never reads it. Interview mode runs at hint
 ceiling zero structurally: the ladder is never in this context, so it cannot leak by reflex.
 
@@ -25,7 +25,7 @@ reviewer, and appends events.
 -->
 
 <objective>
-Run one mock coding interview end to end (INT-01..04): resolve a problem, present it as an
+Run one mock coding interview end to end: resolve a problem, present it as an
 interviewer would, hold a hint-free timeboxed conversation with follow-ups, verify with
 `mvn test`, grade the code blind with `katana-code-reviewer`, score communication against
 `katana/references/interview-rubric.md`, record `interview_scored`, and debrief.

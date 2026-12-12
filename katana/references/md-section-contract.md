@@ -1,6 +1,6 @@
 # Markdown Section Contract
 
-`LECT-06`'s contract, applying from the very first note: every generated teaching/reference
+The section contract, applying from the very first note: every generated teaching/reference
 markdown file carries exactly five `H2` headings, in this order, and nothing else at `H2`.
 
 ## What is?
@@ -17,7 +17,7 @@ as an `H2` (`##`) in the generated file, and nothing else at `H2`.
 ### Per-section job and length budget
 
 "Short but complete and well organized" is the user's explicit formatting requirement, and an
-unbounded section defeats it. The budget is per file class (D-R03), not flat, because the bounded
+unbounded section defeats it. The budget is per file class, not flat, because the bounded
 unit differs by class — one problem's worth of insight, one rule-set, or one accreting textbook:
 
 | file class | What is? | Info | Key takeaways | TL;DR | ELI5 |
@@ -31,17 +31,16 @@ governed `katana/references/*.md` files today, by the line-counting rule below, 
 `event-vocabulary.md` 60 total / largest `###` sub-section 17; `hint-ladder.md` 53 / 33;
 `resume-protocol.md` 43 / 15; `java-scaffold.md` 40 / no sub-sections; `md-section-contract.md`
 35 / 16; `mode-selection.md` 32 / 24; `context-budget.md` 24 / 8; `review-rubric.md` 21 / 9. Three
-of the eight already exceed the flat 40 that Phase 1 wrote down, and this phase grows two of them
-further (`resume-protocol.md` to roughly 48 in plan 02-09, `review-rubric.md` to roughly 46 in
-plan 02-05) and adds two more large ones (`quiz-authoring.md` at roughly 61 in plan 02-06,
-`java-operation-costs.md` at roughly 25 in plan 02-05). 36-per-sub-section clears today's worst
+of the eight already exceed the flat 40 first written down, and later work grew two of them
+further (`resume-protocol.md` to roughly 48, `review-rubric.md` to roughly 46) and added two more
+large ones (`quiz-authoring.md` at roughly 61, `java-operation-costs.md` at roughly 25). 36-per-sub-section clears today's worst
 sub-section (33) and every planned addition; 80-total clears today's worst file (60) and the
 largest planned file (61).
 
-D-R03 mandates per-file-class budgets; it does not mandate that the reference class stay at 40. A
+The design mandates per-file-class budgets; it does not mandate that the reference class stay at 40. A
 flat 40 here would order a wave-1 executor to delete 20 non-blank lines from the file that
 documents the 15 frozen event types and 13 from the file that documents the six hint rungs — load
-bearing Phase 1 content that other files quote verbatim. The reference class is therefore budgeted
+bearing early content that other files quote verbatim. The reference class is therefore budgeted
 per `###` sub-section for exactly that reason: the bounded unit in a reference file is one rule-set
 or one table, not the file, and a file-level cap on a reference that documents a frozen enum can
 only be met by deleting the enum. A reference file with no `###` sub-sections is measured by the
@@ -50,11 +49,11 @@ total cap alone.
 The textbook gets its own row too because its content is unbounded by design — one
 `### <Problem Title>` sub-section accretes per problem lectured against that pattern, so a flat
 40-line `Info` cap would force merges to start deleting earlier sub-sections at around ten
-problems per pattern, which is the exact negation of `LECT-03`. The per-sub-section budget keeps
+problems per pattern, which is the exact negation of the accretion goal. The per-sub-section budget keeps
 "short but complete" enforceable at the unit that is actually bounded (one problem's worth of
 insight) without capping history.
 
-`TL;DR` and `ELI5` are the load-bearing sections for recall (`PITFALLS.md` line 374), so they are
+`TL;DR` and `ELI5` are the load-bearing sections for recall, so they are
 written last and with care rather than padded to fill space.
 
 ### The line-counting rule
@@ -73,9 +72,9 @@ The contract **governs** teaching and reference content — everything a human r
 something:
 
 - per-problem session notes (`knowledge/problems/*.md`)
-- the per-pattern textbook (`knowledge/patterns/*.md`, Phase 2)
+- the per-pattern textbook (`knowledge/patterns/*.md`)
 - every file under `katana/references/`
-- the generated progress report (Phase 3)
+- the generated progress report
 
 The contract **exempts**, by name and with the reason:
 
@@ -88,13 +87,13 @@ The contract **exempts**, by name and with the reason:
 - `README.md`, `CLAUDE.md`, and anything under `.planning/` (a local-only, gitignored GSD
   planning directory) — repo documentation and planning artifacts
 
-This exempt list is the validator's exclusion set, so `LECT-07` has an unambiguous target rather
+This exempt list is the validator's exclusion set, so the validator has an unambiguous target rather
 than a judgement call; no file silently falls outside both the governed and exempt lists because
 every file reaches a verdict by name, not by falling through a default.
 
-### The machine validator (LECT-07)
+### The machine validator
 
-`LECT-07` is shipped: `node bin/katana-tools.cjs validate-md <path>` returns the verdict for a
+The validator is shipped: `node bin/katana-tools.cjs validate-md <path>` returns the verdict for a
 file already on disk, and `node bin/katana-tools.cjs validate-md --promote <scratch path> --to
 <destination path>` installs the scratch file at the destination **only when `valid` is `true`**
 — that is what makes "a file that violates it is rejected before it is written, not after"
@@ -137,7 +136,7 @@ use `***` for a horizontal rule in a governed file.
   editing, not a section that is simply thorough.
 - `TL;DR` and `ELI5` carry the recall weight and deserve the most editing care, not the least.
 - The governed/exempt split is explicit and by name, so no file silently falls outside both lists.
-- `validate-md` ships as `LECT-07`'s machine check; what remains template-enforced is section
+- `validate-md` ships as the machine check; what remains template-enforced is section
   *content* quality, which no script can judge.
 - The budget is per file class, not flat — the reference class is per-`###`-sub-section because
   it documents frozen enums and rule-sets, and the pattern-textbook class has no total `Info` cap

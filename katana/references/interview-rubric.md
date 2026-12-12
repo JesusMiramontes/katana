@@ -1,6 +1,6 @@
 # Interview Rubric
 
-The communication half of `INT-04`, read by `/katana-interview` at `I6_SCORE`. The code half is
+The communication half of interview scoring, read by `/katana-interview` at `I6_SCORE`. The code half is
 `review-rubric.md`, applied unchanged by the blind `katana-code-reviewer`.
 
 ## What is?

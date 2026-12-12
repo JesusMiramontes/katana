@@ -91,7 +91,7 @@ preflight() {
 
 # Discover case directories by listing the fixtures directory — never
 # hardcoded and never taken from an argument, so a case name can never
-# become attacker-controlled text on this script's command line (T-08-29).
+# become attacker-controlled text on this script's command line.
 discover_cases() {
   find "$FIXTURES_DIR" -maxdepth 1 -mindepth 1 -type d -name 'runs' -prune -o \
        -maxdepth 1 -mindepth 1 -type d -print | xargs -n1 basename | sort
@@ -139,7 +139,7 @@ PROMPT
 # per-run file, including for a failed run. Normalises any $TMPDIR-rooted
 # prefix in the saved `result` text out to a stable placeholder before the
 # file is written — the per-run temp directory is author-machine-specific
-# and these files get committed (T-08-30).
+# and these files get committed.
 save_run_file() {
   local raw_json_path="$1"
   local run_dir="$2"

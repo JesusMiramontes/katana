@@ -1,5 +1,5 @@
-// Constructed-absence tests for the four findings landed in bin/lib/env.cjs
-// by plan 07-05: GIT_MISSING, GIT_IDENTITY_MISSING, CLAUDE_CODE_VERSION_OLD,
+// Constructed-absence tests for four findings in bin/lib/env.cjs:
+// GIT_MISSING, GIT_IDENTITY_MISSING, CLAUDE_CODE_VERSION_OLD,
 // DATA_REPO_NO_REMOTE.
 //
 // katana() in test/helpers.cjs only overrides KATANA_DATA_REPO, so these

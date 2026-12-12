@@ -1,9 +1,9 @@
 /**
- * Env — the SET-01 doctor. One command measures the Java/Maven environment
+ * Env — the environment doctor. One command measures the Java/Maven environment
  * and the private data-repo wiring, reports findings with severities, and
- * fixes only what it is explicitly asked to fix (D-15).
+ * fixes only what it is explicitly asked to fix.
  *
- * `cmdEnvDoctor` must never let a bad environment crash the process (T-04-06):
+ * `cmdEnvDoctor` must never let a bad environment crash the process:
  * `dataRepo()` is wrapped so a missing/invalid config becomes a finding, not
  * an `error()` exit, and every probe is defensive about a missing `mvn`/`git`.
  */
@@ -61,7 +61,7 @@ function compareDotted(a, b) {
 /**
  * paths.dataRepo() calls core.error(), which writes to stderr and calls
  * process.exit(1) directly — it never throws, so a try/catch around
- * paths.dataRepo() cannot recover from it (T-04-06 would otherwise kill the
+ * paths.dataRepo() cannot recover from it (it would otherwise kill the
  * whole `env doctor` invocation on the single most common finding). The
  * assertions themselves now live in paths.resolveDataRepo() (the one
  * resolver, consumed by paths.cjs/env.cjs/record.cjs); this is a thin
@@ -103,7 +103,7 @@ function expectedSettingsRules(realDataRepo) {
 /**
  * Set-union read-modify-write of the per-user permission rules for a given
  * data repo path into settings.local.json. Shared by `env fix --id
- * CLAUDE_SETTINGS_LOCAL_MISSING` and `record migrate` (D-04 step 4) so the
+ * CLAUDE_SETTINGS_LOCAL_MISSING` and `record migrate` so the
  * merge logic — which must never discard rules the user (or Claude Code
  * itself, via "Yes, and don't ask again") saved on their own — lives in
  * exactly one place.
@@ -161,7 +161,7 @@ function cmdEnvDoctor(raw) {
   const findings = [];
   const javaTarget = paths.javaTarget();
 
-  // ── git availability and identity (ONB-02) ──
+  // ── git availability and identity ──
   const gitV = execCmd('git', ['--version']);
   const gitMissing = gitV.exitCode !== 0 && /not found|No such file|ENOENT/i.test(gitV.stderr + gitV.stdout);
   if (gitMissing || (gitV.stdout + gitV.stderr).trim() === '') {
@@ -198,7 +198,7 @@ function cmdEnvDoctor(raw) {
     }
   }
 
-  // ── Claude Code version (ONB-02) ──
+  // ── Claude Code version ──
   // Desktop-app users have no CLI to query, so an absent binary is "unknown",
   // not a failure — never a blocker, only a warning either way.
   const claudeV = execCmd('claude', ['--version']);
@@ -223,7 +223,7 @@ function cmdEnvDoctor(raw) {
   const javaHomeV = execCmd('/usr/libexec/java_home', ['-V']);
   const javaHomesRaw = (javaHomeV.stdout + '\n' + javaHomeV.stderr).trim();
 
-  // ── target JDK resolution (D-14) ──
+  // ── target JDK resolution ──
   const resolved = maven.resolveJavaHome();
   if (!resolved.resolved) {
     findings.push(finding(
@@ -231,7 +231,7 @@ function cmdEnvDoctor(raw) {
       'Target JDK ' + javaTarget + ' is not installed',
       '/usr/libexec/java_home -v ' + javaTarget + ' failed: ' + (resolved.detail || 'not found'),
       true,
-      'env fix --id JDK_TARGET_MISSING returns the install command for the user to run (D-15: never installs unprompted)',
+      'env fix --id JDK_TARGET_MISSING returns the install command for the user to run (never installs unprompted)',
       'brew install --cask temurin@' + javaTarget
     ));
   }
@@ -282,7 +282,7 @@ function cmdEnvDoctor(raw) {
     ));
   }
 
-  // ── data repo wiring (D-08/D-09/D-10) ──
+  // ── data repo wiring ──
   const dr = tryDataRepo();
   let dataRepoValue = null;
   let dataRepoIsDefault = false;
@@ -326,7 +326,7 @@ function cmdEnvDoctor(raw) {
       ));
     }
 
-    // ── no remote on the in-repo default (ONB-02/D-03) ──
+    // ── no remote on the in-repo default ──
     // Gated on the in-repo default only: the risk named is `git clean -fdx`
     // INSIDE the public repo, which cannot touch an external repo, and the
     // owner's existing external data repo (which also has no remote today)
@@ -434,7 +434,7 @@ function cmdEnvDoctor(raw) {
     ));
   }
 
-  // ── per-user permission rules for the data repo (REL-01) ──
+  // ── per-user permission rules for the data repo ──
   // The committed .claude/settings.json deliberately carries no write or read
   // rule for the private data repo: its path is per-user and must never appear
   // in a committed file (house rule). /katana-setup writes those rules into the
@@ -442,7 +442,7 @@ function cmdEnvDoctor(raw) {
   // spill and every generated differential test prompts, and so does every
   // read of the data repo, which sits outside the working directory.
   //
-  // Gated on NOT the in-repo default (ONB-01/D-02): on the default path the
+  // Gated on NOT the in-repo default: on the default path the
   // rules are already committed as two relative Edit(/...) rules in
   // .claude/settings.json, so there is nothing for a per-user file to add --
   // an unconditional finding here would nag forever and offer a fix that
@@ -471,7 +471,7 @@ function cmdEnvDoctor(raw) {
 
   const ok = !findings.some((f) => f.severity === 'blocker');
 
-  // Blockers first (D-09): a stable sort by severity rank preserves the
+  // Blockers first: a stable sort by severity rank preserves the
   // existing within-severity ordering while guaranteeing every blocker is
   // printed before any warning or info finding.
   const SEVERITY_RANK = { blocker: 0, warning: 1, info: 2 };
@@ -501,7 +501,7 @@ function cmdEnvFix(args, raw) {
   assertEnum(id, FINDING_IDS, 'finding id');
 
   // Exactly one fix per invocation — never a loop over FINDING_IDS, never a
-  // fix the doctor did not report (T-04-04).
+  // fix the doctor did not report.
   let result;
   switch (id) {
     case 'JDK_TARGET_MISSING': {
@@ -512,7 +512,7 @@ function cmdEnvFix(args, raw) {
         requires_user: true,
         command: 'brew install --cask temurin@' + javaTarget,
         detail: 'Installing a JDK is a multi-hundred-megabyte system change this script has no ' +
-          'mandate to make unprompted (D-15). The user may prefer another vendor than Temurin.',
+          'mandate to make unprompted. The user may prefer another vendor than Temurin.',
       };
       break;
     }
@@ -610,7 +610,7 @@ function cmdEnvFix(args, raw) {
         fixed: false,
         requires_user: true,
         command: 'git config --global user.name "Your Name" && git config --global user.email "you@example.com"',
-        detail: 'The tool will not write a user\'s global git config unprompted (D-15).',
+        detail: 'The tool will not write a user\'s global git config unprompted.',
       };
       break;
     }

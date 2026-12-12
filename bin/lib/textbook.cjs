@@ -2,20 +2,20 @@
  * Textbook — the only mechanical writer of `<dataRepo>/knowledge/patterns/<pattern>.md`.
  *
  * `mergeTextbook` upserts exactly one `### <Problem Title>` sub-section under `## Info`,
- * keyed on heading text (D-R02), so a second lecture against the same problem replaces
+ * keyed on heading text, so a second lecture against the same problem replaces
  * that problem's own block and nothing else moves. `cmdTextbookInitStubs` renders a Tier 1
- * stub per pattern (D-R07/LECT-08), skipping any pattern that already has one.
+ * stub per pattern, skipping any pattern that already has one.
  *
- * The decisions that forced this shape: D-R02 (the keyed upsert is what makes "nothing
+ * The decisions that forced this shape: the keyed upsert (it makes "nothing
  * lost, nothing duplicated" a property of the script, not of an LLM's good intentions),
- * D-06 (lectures append worked examples rather than restate the pattern), and D-R03 (the
+ * lectures appending worked examples rather than restating the pattern, and the
  * per-sub-section budget, because a flat `## Info` cap and an accreting textbook are
  * mathematically incompatible past ~10 problems per pattern).
  *
  * The obvious simpler version — a lecturer `Write` of a freshly regenerated whole file —
- * is ARCHITECTURE.md Anti-Pattern 6: it silently drops every earlier sub-section the
+ * a known anti-pattern: it silently drops every earlier sub-section the
  * instant the model's context window doesn't happen to reproduce them, which is the exact
- * failure mode this whole phase exists to prevent. So the only sanctioned mutation after
+ * failure mode this design exists to prevent. So the only sanctioned mutation after
  * stub creation is read-inside-the-lock, upsert-by-heading-text, validate-before-write,
  * atomic-write — never a whole-file regeneration.
  */
@@ -79,7 +79,7 @@ function isUnder(baseDir, absPath) {
 }
 
 /** --block must resolve inside the data repo or the public repo root; a symlinked scratch
- * file pointing elsewhere is caught by the realpath check inside isUnder (T-02-15). */
+ * file pointing elsewhere is caught by the realpath check inside isUnder. */
 function resolveBlockPath(blockArg) {
   const abs = path.isAbsolute(blockArg) ? blockArg : path.resolve(process.cwd(), blockArg);
   if (isUnder(paths.dataRepo(), abs) || isUnder(paths.repoRoot(), abs)) {
@@ -88,7 +88,7 @@ function resolveBlockPath(blockArg) {
   core.error('--block path escapes ' + paths.repoRoot() + ' and ' + paths.dataRepo());
 }
 
-// ─── problemTitle validation (T-02-13) ─────────────────────────────────────
+// ─── problemTitle validation ─────────────────────────────────────
 
 /**
  * problemTitle is free text from the catalog record's `title` field — the only
@@ -364,10 +364,10 @@ function mergeTextbook({ pattern, problemTitle, problemSlug, blockBody, takeaway
     const scratchPath = path.join(paths.scratchDir(), `textbook-merge-${pattern}-${process.pid}.md`);
     fs.writeFileSync(scratchPath, mergedContent, 'utf-8');
 
-    // The exported finding-emitter from plan 02-01. Classifies by `dest`, validates the
+    // The exported finding-emitter from the textbook module. Classifies by `dest`, validates the
     // in-memory string. Do not re-implement budget checking or finding emission here —
     // a second copy is how the validator and the merger come to disagree about what is
-    // over budget, which negates plan 02-01's must-have.
+    // over budget, which defeats the budget.
     const validation = markdown.validateContent(mergedContent, dest);
     try {
       fs.unlinkSync(scratchPath);

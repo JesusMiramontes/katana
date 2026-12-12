@@ -5,7 +5,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { katana, tempDataRepo } = require('./helpers.cjs');
 
-// scaffold problem forks mvn to prove the stub compiles (CODE-03); these
+// scaffold problem forks mvn to prove the stub compiles; these
 // tests are meaningless without it, so skip rather than fail when it's absent.
 const HAS_MVN = spawnSync('mvn', ['-v'], { stdio: 'ignore' }).error === undefined;
 

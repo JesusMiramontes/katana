@@ -15,7 +15,7 @@ allowed-tools:
 ---
 
 <!--
-Durable tool permissions live in .claude/settings.json (DUR-05), not here. The allowed-tools
+Durable tool permissions live in .claude/settings.json, not here. The allowed-tools
 list above is self-documentation only — grants like this one clear the moment the user sends
 their next message, which is why the workflow's canonical invocation shape
 (node bin/katana-tools.cjs ...) matters: it is what the command-prefix patterns in
@@ -23,8 +23,7 @@ settings.json actually match across a 30-plus-turn session.
 
 hint-ladder.md is deliberately absent from <execution_context> below. The workflow reads it
 with the Read tool at S6_HINT, every time it enters that step. Keeping it out of this skill's
-context is what keeps a future katana-interview structurally hint-blind (ARCHITECTURE.md
-Pattern 5) — the ladder is never in context by default, so it cannot be followed by reflex.
+context is what keeps a future katana-interview structurally hint-blind — the ladder is never in context by default, so it cannot be followed by reflex.
 Do not "optimise" it back into the list below.
 -->
 

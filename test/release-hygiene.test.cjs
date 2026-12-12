@@ -91,7 +91,7 @@ test('allow list contains the two committed in-repo data-dir Edit rules, single-
   assert.equal(
     settings.permissions.additionalDirectories,
     undefined,
-    'Phase 5\'s absolute-path additionalDirectories entry must not be copied across for the in-repo default'
+    'The external repo\'s absolute-path additionalDirectories entry must not be copied across for the in-repo default'
   );
   assert.ok(
     !allow.some((rule) => rule.startsWith('Read(')),
@@ -143,11 +143,11 @@ test('settings.local.json.example is valid JSON, uses Edit(// and never Write(',
   assert.ok(!hasWrite, 'settings.local.json.example must never use Write( rules');
 });
 
-test('committed CLAUDE.md contains no GSD: marker (D-24)', () => {
+test('committed CLAUDE.md contains no GSD: marker', () => {
   const claudeMd = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
   assert.ok(
     !claudeMd.includes('GSD:'),
-    'CLAUDE.md contains a GSD: marker — claude_md_path has been reverted to ./CLAUDE.md, or the dump was re-injected. See D-24.'
+    'CLAUDE.md contains a GSD: marker — claude_md_path has been reverted to ./CLAUDE.md, or the dump was re-injected.'
   );
 });
 
@@ -155,7 +155,7 @@ test('committed CLAUDE.md still carries the Katana House Rules', () => {
   const claudeMd = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8');
   assert.ok(
     claudeMd.includes('Katana House Rules'),
-    'CLAUDE.md is missing "Katana House Rules" — the file may have been emptied or deleted rather than rewritten. See D-24.'
+    'CLAUDE.md is missing "Katana House Rules" — the file may have been emptied or deleted rather than rewritten.'
   );
 });
 
@@ -179,8 +179,8 @@ test('claude_md_path redirect to CLAUDE.local.md has not been reverted', () => {
   );
 });
 
-// D-26: catalog constraint strings must never carry LeetCode's verbatim
-// inequality notation (REL-07). The regex covers a bare "<" as well as
+// Catalog constraint strings must never carry LeetCode's verbatim
+// inequality notation. The regex covers a bare "<" as well as
 // "<="/">="/">" — the strict `start < end` forms used by the three
 // interval records would slip past a "<=|>="-only check.
 const INEQUALITY_RE = /<=|>=|\s<\s|\s>\s/;
@@ -235,7 +235,7 @@ test('intervals.json pins the three strict start < end records as explicit prose
   );
 });
 
-// T-06-18 / T-06-20: public-facing prose must not carry an internal requirement or
+// Public-facing prose must not carry an internal requirement or
 // decision ID, and must not reference a file that lives only in the gitignored
 // planning tree. The scan is a function over a list of absolute paths — not three
 // inlined readFileSync calls — specifically so the self-test below can run it over a
@@ -293,7 +293,7 @@ test('public-facing prose references no file that lives only in the gitignored p
 });
 
 test('the prose guard actually fires on a planted ID, over a temp fixture only', () => {
-  // T-06-33: this self-test must never write to, append to, or restore a git-tracked
+  // This self-test must never write to, append to, or restore a git-tracked
   // file. README.md is owned by other plans in adjacent waves with no branch
   // isolation; a restore-from-copy here would silently clobber concurrent work. A
   // mkdtempSync fixture proves the guard can fail with zero blast radius.
@@ -312,7 +312,7 @@ test('the prose guard actually fires on a planted ID, over a temp fixture only',
   }
 });
 
-// T-06-18 follow-up (06-REVIEW WR-01): .gitignore is committed to the same public repo
+// Follow-up: .gitignore is committed to the same public repo
 // but was outside the PUBLIC_PROSE scan's reach — its own comments had carried internal
 // decision IDs the guard exists to catch elsewhere. Scanned separately rather than
 // folded into PUBLIC_PROSE because its total size is far below that list's 2000-char
@@ -343,7 +343,7 @@ test('git tracks no file under .planning/', () => {
   );
 });
 
-// T-08-41 / T-08-42: the forty committed rubric-calibration run files are model-generated
+// The forty committed rubric-calibration run files are model-generated
 // prose about a path that was handed to the model (a temp directory under the author's own
 // machine), committed to a repository intended to go public. Nothing scanned this directory
 // before plan 09 of phase 08. The scan reuses the exact INTERNAL_ID regex that already governs
@@ -427,4 +427,21 @@ test('committed settings turn prompt suggestions off', () => {
   // complexity or recall question mid-session, which defeats the hint gate.
   const settings = readJson('.claude/settings.json');
   assert.equal(settings.promptSuggestionEnabled, false);
+});
+
+// The same guard over everything that ships, not just the public prose: code
+// comments, workflows, references, templates, agents and skills. Planning IDs
+// and planning-only filenames mean nothing to a reader of a public repo.
+test('shipped code, workflows and agents carry no internal planning ID or planning-only file', () => {
+  const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' })
+    .split('\n')
+    .filter((rel) => /^(bin|katana|\.claude|hooks|scripts|\.github)\/|^CLAUDE\.md$/.test(rel))
+    .filter((rel) => !rel.endsWith('.json'));
+  assert.ok(tracked.length > 40, 'shipped-file scan found too few files — it would pass vacuously');
+  const planningOnly = /PITFALLS\.md|RESEARCH\.md|ARCHITECTURE\.md|\bPhase [0-9]\b|\bplan [0-9]{2}-[0-9]{2}\b/;
+  const findings = [
+    ...scanProse(tracked.map((rel) => path.join(ROOT, rel)), INTERNAL_ID),
+    ...scanProse(tracked.map((rel) => path.join(ROOT, rel)), planningOnly),
+  ];
+  assert.deepEqual(findings, [], `shipped files carry planning references: ${JSON.stringify(findings)}`);
 });

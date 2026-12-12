@@ -32,8 +32,8 @@ sibling methods. Katana deliberately does not follow that habit. Two
 mechanical reasons force the split:
 
 1. `-Dtest=<Class>Test` (the only verification path Katana ever invokes, per
-   `CODE-05`) needs a distinct test class to select by name.
-2. The paths-only reviewer handoff (D-31) needs a distinct solution file to
+   class selection) needs a distinct test class to select by name.
+2. The paths-only reviewer handoff needs a distinct solution file to
    hand to `katana-code-reviewer` — the reviewer is never given the test file's
    assertions or the conversation, only the solution path, the parsed test
    result JSON, and the catalog record.

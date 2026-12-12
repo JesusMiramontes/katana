@@ -1,6 +1,6 @@
 /**
  * Read-file — reads back a payload that katana-tools itself spilled to disk
- * (D-09). Confined to KATANA_TEMP_DIR via paths.resolveUnder, which realpaths
+ *. Confined to KATANA_TEMP_DIR via paths.resolveUnder, which realpaths
  * the base and rejects traversal; anything else is refused by name. This is a
  * determinism and scoping contract, not an enforcement boundary: `cat` is in
  * Claude Code's built-in read-only command set and runs unprompted regardless.

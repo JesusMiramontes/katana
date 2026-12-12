@@ -1,6 +1,6 @@
 /**
  * Markdown — the five-H2 section-contract scanner shared by `validate-md` and
- * the (plan 02-04) textbook merge. LECT-07, D-09.
+ * the textbook merge.
  *
  * A general Markdown AST (remark/mdast) would correctly parse CommonMark, but
  * it means `package.json` and `node_modules` in a repo that is zero-dependency
@@ -203,7 +203,7 @@ function nextHeadingLine(headingsByLine, line) {
  * Judge the string `raw` AS IF it already lived at `destPath` — classifying
  * by `destPath`, never by anything on disk. This is what lets `--promote`
  * validate a scratch candidate before it is written, and what lets plan
- * 02-04's `mergeTextbook` validate an in-memory merged string. Exporting
+ * `mergeTextbook` validate an in-memory merged string. Exporting
  * `validateContent` (not just `validateMarkdown`) is not a convenience: if
  * the merger re-implemented budget checking and finding emission, the
  * validator and the merger could disagree about what is over budget, which
@@ -480,7 +480,7 @@ function isContainedIn(baseDir, absPath) {
   return realToCheck === realBase || realToCheck.startsWith(realBase + path.sep);
 }
 
-/** Resolve a CLI-supplied path to absolute, requiring containment in repoRoot() or dataRepo() (T-02-01). */
+/** Resolve a CLI-supplied path to absolute, requiring containment in repoRoot() or dataRepo(). */
 function resolveGovernedPath(inputPath) {
   const abs = path.isAbsolute(inputPath) ? inputPath : path.resolve(process.cwd(), inputPath);
   const root = paths.repoRoot();

@@ -1,6 +1,6 @@
 # Quiz Authoring
 
-`QUIZ-01` through `QUIZ-09`: the single quiz spec read by three call sites — `S3Q_DRILL`,
+The single quiz spec read by three call sites — `S3Q_DRILL`,
 `S10_RECALL`, and `/katana-quiz` — and none of them restates it, exactly as `hint-ladder.md` is
 read at `S6_HINT` without being duplicated. It is read with the `Read` tool at the top of each of
 those steps, every time.
@@ -13,15 +13,15 @@ shaping limits, and the `quiz_graded` payload.
 
 ## Info
 
-### The question kinds and where their keys come from (QUIZ-02..07)
+### The question kinds and where their keys come from
 
 | kind | header (<=12 chars) | key source | distractor source |
 |---|---|---|---|
-| approach-selection (`QUIZ-02`) | `Approach` | `record.patterns[0]` | 3 other pattern names from `catalog patterns`, chosen as plausible-for-the-shape |
-| complexity-with-traps (`QUIZ-03`) | `Complexity` | `record.optimal_time` / `record.optimal_space` | complexity classes named inside `record.common_wrong_approaches`, plus one off-by-one-class variant |
-| edge-case-in-a-snippet (`QUIZ-04`) | `Edge case` | one entry of `record.required_edge_cases` | the other `required_edge_cases` entries |
-| post-lecture recall (`QUIZ-05`) | `Recall` | a bullet from the just-written note's `## Key takeaways` | **default:** a takeaway from a *different* pattern's textbook, chosen as a plausible-but-wrong-pattern misconception. **Fallback** (only when no other pattern has a textbook yet, e.g. this is the user's first pattern): the note's own other bullets — but then the question must name the specific sub-topic the key bullet covers ("which takeaway is about the counting invariant specifically"), never a generic "which is the core takeaway", so the fallback distractor is wrong for being off-topic rather than merely secondary |
-| free recall (`QUIZ-06`) | prose turn, no header | the same sources, judged by the tutor | n/a |
+| approach-selection | `Approach` | `record.patterns[0]` | 3 other pattern names from `catalog patterns`, chosen as plausible-for-the-shape |
+| complexity-with-traps | `Complexity` | `record.optimal_time` / `record.optimal_space` | complexity classes named inside `record.common_wrong_approaches`, plus one off-by-one-class variant |
+| edge-case-in-a-snippet | `Edge case` | one entry of `record.required_edge_cases` | the other `required_edge_cases` entries |
+| post-lecture recall | `Recall` | a bullet from the just-written note's `## Key takeaways` | **default:** a takeaway from a *different* pattern's textbook, chosen as a plausible-but-wrong-pattern misconception. **Fallback** (only when no other pattern has a textbook yet, e.g. this is the user's first pattern): the note's own other bullets — but then the question must name the specific sub-topic the key bullet covers ("which takeaway is about the counting invariant specifically"), never a generic "which is the core takeaway", so the fallback distractor is wrong for being off-topic rather than merely secondary |
+| free recall | prose turn, no header | the same sources, judged by the tutor | n/a |
 
 ### The operating rules
 
@@ -29,7 +29,7 @@ Phrased as obligations, never prohibitions — research measured prohibition-phr
 across a long session while requirement-phrased rules held at 100% (`hint-ladder.md` lines 30-36).
 
 1. **Name the field every key came from.** Every question's key traces to a named catalog field or
-   note section (`QUIZ-07`), and the field name goes into the `key_sources` array of the
+   note section, and the field name goes into the `key_sources` array of the
    `quiz_graded` payload. If you cannot name the field, ask a different question.
 2. **Make every distractor a named misconception traceable to a catalog field.**
    `common_wrong_approaches` for approach and complexity; a sibling `required_edge_cases` entry for
@@ -37,16 +37,16 @@ across a long session while requirement-phrased rules held at 100% (`hint-ladder
    pattern), falling back to the note's own other bullets keyed to the *named sub-topic* — never
    "the core takeaway" generically — only when no other pattern has a textbook yet. If three
    distractors cannot be found, ask fewer questions rather than inventing filler.
-3. **Shape every MCQ to the limits** (`QUIZ-08`): 1 to 4 questions per `AskUserQuestion` call, 2 to
+3. **Shape every MCQ to the limits**: 1 to 4 questions per `AskUserQuestion` call, 2 to
    4 options per question, `header` at most 12 characters, question strings distinct within a
    batch. The `Other` row is added by the UI, so an `Other` option is never authored — see
    `katana/references/mode-selection.md` for that rule; it is not restated here.
 4. **Randomise which option index is correct.** Do not place the key first or last every time.
-5. **Deliver free recall as a plain prose turn** (`QUIZ-06`, D-03): one batched
+5. **Deliver free recall as a plain prose turn**: one batched
    `AskUserQuestion` for up to 4 MCQs, then one plain-text turn asking the user to state the
    invariant or the trigger in their own words. Judge the prose answer `pass` / `partial` / `fail`
    — three-valued, for the same drift reason the code verdict is three-valued.
-6. **Record every quiz** (`QUIZ-09`) with the exact invocation (canonical shape: bare `node`,
+6. **Record every quiz** with the exact invocation (canonical shape: bare `node`,
    repo-relative, no `$( )`):
 
 ```bash
@@ -68,7 +68,7 @@ node bin/katana-tools.cjs state append --type quiz_graded --problem <slug> --pat
    An event appended without `--problem` for a problem-scoped quiz is invisible to `state read
    --problem <slug>`.
 
-### Quick mode (D-12)
+### Quick mode
 
 In quick mode `S10_RECALL` asks **zero MCQs** — the shaping limits above govern the full-mode batch
 only. The recall quiz collapses to the single pattern-trigger question, asked in exactly these
@@ -89,13 +89,13 @@ backward re-entry from `S4_SCAFFOLD` would silently skip the drill on resume.
 ```
 | entry point | step | entry value | shape | feedback |
 |---|---|---|---|---|
-| discrimination drill (D-01) | `S3Q_DRILL`, after mode selection, before the scaffold | `discrimination` | 1 MCQ, `header: "Approach"` | **withheld until after the attempt** (D-R01) |
-| quiz mode (D-R06) | the same `S3Q_DRILL` step, when the mode selected at `S3_MODE` is `quiz` | `discrimination` | 3-4 MCQs across kinds, then proceed into the normal attempt | withheld until after the attempt |
+| discrimination drill | `S3Q_DRILL`, after mode selection, before the scaffold | `discrimination` | 1 MCQ, `header: "Approach"` | **withheld until after the attempt** |
+| quiz mode | the same `S3Q_DRILL` step, when the mode selected at `S3_MODE` is `quiz` | `discrimination` | 3-4 MCQs across kinds, then proceed into the normal attempt | withheld until after the attempt |
 | post-lecture recall | `S10_RECALL`, after the note is written | `post-lecture` | up to 4 batched MCQs, then 1 prose free-recall turn | immediate |
-| prove-recall (D-02) | `/katana-quiz <pattern>` | `prove-recall` | up to 4 batched MCQs, then 1 prose free-recall turn; no coding | immediate |
+| prove-recall | `/katana-quiz <pattern>` | `prove-recall` | up to 4 batched MCQs, then 1 prose free-recall turn; no coding | immediate |
 ```
 
-### The withholding rule (D-R01)
+### The withholding rule
 
 > At `S3Q_DRILL`, deliver the question, record the answer, and **say out loud that you are not
 > revealing whether it was right yet, and why** — telling the user the technique now would hand

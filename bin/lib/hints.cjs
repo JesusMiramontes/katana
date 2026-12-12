@@ -1,7 +1,7 @@
 /**
  * Hints — the on-disk rung ceiling with the mechanical disk-evidence gate.
  *
- * There is no GSD analog for this module. D-16 requires the rung N+1 unlock to
+ * The hint gate requires the rung N+1 unlock to
  * be checked by the script, not trusted from a prompt — prohibition-phrased
  * instructions decay from 73% compliance at turn 5 to 33% at turn 16 (Pitfall 1),
  * and sessions run 30-80 turns. The gate lives here so it cannot be talked around.
@@ -11,7 +11,7 @@ const fs = require('fs');
 const core = require('./core.cjs');
 const paths = require('./paths.cjs');
 
-// ─── The five rungs (HINT-01) — single source of truth ─────────────────────────
+// ─── The five rungs — single source of truth ─────────────────────────
 
 const RUNGS = Object.freeze([
   { n: 1, id: 'leading-question', label: 'a leading question that redirects attention and names nothing' },
@@ -220,7 +220,7 @@ function cmdHintRaise(args, raw) {
       for (let r = ceiling + 1; r < target; r++) skippedList.push(r);
       core.error(
         `Raising from ${ceiling} to ${target} skips rung(s) ${skippedList.join(', ')}. The tutor must ` +
-        `get one explicit confirmation from the user and then pass --jump (D-18).`
+        `get one explicit confirmation from the user and then pass --jump.`
       );
     }
     jumped = true;
@@ -267,7 +267,7 @@ function cmdHintRaise(args, raw) {
   core.output(result, raw);
 }
 
-// ─── hint reset (D-19) ──────────────────────────────────────────────────────────
+// ─── hint reset ──────────────────────────────────────────────────────────
 
 function cmdHintReset(args, raw) {
   const { problem } = parseNamedArgs(args, ['problem']);

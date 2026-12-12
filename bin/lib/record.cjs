@@ -1,6 +1,6 @@
 /**
  * Record — the data-repo git gateway. This is the one module where git writes
- * into the private data repo (D-08). git runs only through core.execCmd with
+ * into the private data repo. git runs only through core.execCmd with
  * array args and a fixed cwd resolved from .katana.local.json — never a shell
  * string and never a caller-supplied -C argument, so no workflow file ever has
  * to compose the private path into a command. Honest scope note: the read-only
@@ -115,7 +115,7 @@ function cmdRecordInit(args, raw) {
 // ─── record migrate <path> ────────────────────────────────────────────────
 
 /**
- * Capture the three verification facts (D-04 step 3) for a repo: commit
+ * Capture the three verification facts for a repo: commit
  * count, HEAD sha, and working-tree status. A repo with zero commits (a
  * freshly `record init`'d one) has no HEAD — `rev-list --count HEAD` exits
  * non-zero in that case, which is a legal "no HEAD" state, not an error.
@@ -182,7 +182,7 @@ function isInsideSource(target, src) {
 /**
  * record migrate <path> — copy the configured data dir, with its full git
  * history, to an external path; never delete the source. The safety shape
- * (D-04) is non-negotiable and runs in this exact order: refuse -> copy ->
+ * is non-negotiable and runs in this exact order: refuse -> copy ->
  * verify -> rewrite config -> rename the source -> print (never run) the
  * remote-add command.
  */

@@ -39,7 +39,7 @@ jobs:
           node --test --test-reporter=tap test/*.test.cjs | tee /tmp/test.tap
 
       # node --test exits 0 when subtests skip, so the exit code above is not
-      # sufficient (D-29 / D-37.1). The TAP summary line is the assertion.
+      # sufficient. The TAP summary line is the assertion.
       - name: Fail if any test was skipped
         shell: bash
         run: |

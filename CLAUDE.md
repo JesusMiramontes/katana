@@ -66,5 +66,5 @@ No `npm install` is needed. The scaffold tests require `mvn` on `PATH`.
 ## Commit conventions
 
 Module scope in the subject, plan ID as a body trailer. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for the decoder, including the plan-ID scopes used up to
-Phase 4.
+[CONTRIBUTING.md](CONTRIBUTING.md) for the decoder, including the plan-ID scopes used in the
+project's early history.

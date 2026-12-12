@@ -1,7 +1,7 @@
 # Context Budget
 
 Copied and adapted from GSD's `references/context-budget.md`, plus the Katana-specific direction
-rules from `ARCHITECTURE.md` Part 6, plus a per-problem session budget. These rules are what keep
+rules, plus a per-problem session budget. These rules are what keep
 a 30-to-80-turn teaching session inside the GOOD tier instead of drifting into context rot.
 
 ## What is?
@@ -41,7 +41,7 @@ ladder or the mode contract to instruction decay.
 
 **One problem per session invocation.** After `S12_RECORD`, suggest `/clear` then
 `/katana-session` rather than continuing into a second problem in the same context — instruction
-decay is measurable from turn 16 and pronounced by turn 40 (`PITFALLS.md` line 345), and a fresh
+decay is measurable from turn 16 and pronounced by turn 40, and a fresh
 problem deserves a fresh context, not the tail end of a decayed one.
 
 ## Key takeaways

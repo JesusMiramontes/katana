@@ -186,7 +186,7 @@ test('read-file: a >50KB spilled payload is printed in full and never re-spilled
   }
 });
 
-// ─── --help / bare invocation / HELP drift (ONB-04) ────────────────────────
+// ─── --help / bare invocation / HELP drift ────────────────────────
 
 const DISPATCHER_SRC = fs.readFileSync(path.join(ROOT, 'bin', 'katana-tools.cjs'), 'utf8');
 const DISPATCHER_BODY = DISPATCHER_SRC.slice(DISPATCHER_SRC.indexOf('function runCommand'));

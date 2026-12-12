@@ -1,7 +1,7 @@
 # Rubric Calibration Fixtures
 
 These fixtures are the concrete acceptance check for ROADMAP criterion 5 - "the same quality of
-submission gets the same rubric verdict in two different sessions" (`D-R05`, `GRADE-02`/`07`).
+submission gets the same rubric verdict in two different sessions".
 They retire RESEARCH Assumption A4: that five behaviourally-anchored levels per dimension are
 *more* reproducible than three unanchored levels, instead of leaving that as an unverified hope.
 

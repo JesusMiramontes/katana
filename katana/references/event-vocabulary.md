@@ -4,7 +4,7 @@
 
 The closed set of 16 event types that may ever be appended to `state/events.jsonl`, and
 the `v:1` envelope every line is wrapped in. This is the schema spec `bin/lib/state.cjs`
-validates against and every later phase quotes rather than reinvents.
+validates against and every later change quotes rather than reinvents.
 
 ## Info
 
@@ -18,9 +18,9 @@ interview_scored · session_ended
 ```
 
 `state append --type <event>` rejects anything outside this list before any filesystem
-call (`MAST-03`). The set is frozen now, in Phase 1, even though four of the sixteen
+call. The set was frozen early, even though four of the sixteen
 types (`quiz_graded`, `cards_pushed`, `interview_scored`, `session_ended`) are not
-emitted until later phases — replaying the log makes late *formula* changes free, but it
+emitted until later — replaying the log makes late *formula* changes free, but it
 does not make late *schema* changes free. `session_resumed` is the one type added since:
 one katana session can span several Claude Code transcripts, so the resume boundary needs
 to be a recordable event. Its payload field `claude_session_id` — the Claude Code session
@@ -35,7 +35,7 @@ one — is documented in full under "Phase-1-emitted payloads" below.
  "event":"attempt_finished","problem":"two-sum","patterns":["arrays-hashing"]}
 ```
 
-- `v` — schema version, always the integer `1` in Phase 1.
+- `v` — schema version, currently always the integer `1`.
 - `ts` — ISO timestamp, set by the script at append time, never by the caller.
 - `session` — the session id this event belongs to (`s-YYYYMMDD-HHMM`).
 - `seq` — monotonic within a session (count of existing lines for that session, plus 1).
@@ -53,7 +53,7 @@ one — is documented in full under "Phase-1-emitted payloads" below.
 | `problem_selected` | `ref` (the raw user reference), `source` (`list`/`slug`/`pattern`/`pasted`) |
 | `mode_selected` | `mode` (`teach`/`quiz`/`attempt`/`reveal`), `evidence` (string), `quick` (bool, default false) |
 | `mode_overridden` | `mode`, `from`, `quick` (bool, default false) |
-| `statement_fetched` | `source` (always `"user-pasted"` in Phase 1), `scratch_path` |
+| `statement_fetched` | `source` (always `"user-pasted"`), `scratch_path` |
 | `hint_used` | `rung` (1-5), `requested` (bool), `evidence` (`{kind, at}`), `gated` (bool, optional), `reason` (string, optional), `jumped_from` (int, optional), `skipped` (int array, optional) |
 | `scaffolded` | `solution`, `test`, `fqcn` |
 | `test_run` | `verdict`, `tests`, `failures`, `errors`, `skipped` |
@@ -66,7 +66,7 @@ one — is documented in full under "Phase-1-emitted payloads" below.
 only the mechanical layer distinguishes it.
 
 The remaining four types (`quiz_graded`, `cards_pushed`, `interview_scored`,
-`session_ended`) are accepted by the validator but not emitted in Phase 1. A later phase
+`session_ended`) are accepted by the validator but not emitted yet. A later change
 does not need a schema change to start emitting them — only a payload-shape decision
 for each, when the time comes.
 
@@ -82,13 +82,13 @@ exist.
 | `problem_selected` | as above, with `source: "interview"` |
 | `interview_scored` | `verdict`, `dimensions` (`correctness`/`complexity`/`idiomatic_java`, 1-5, from the blind reviewer), `communication` (`clarification`/`approach`/`thinking_aloud`/`testing`, 1-5), `signal` (`strong_hire`/`hire`/`lean_no`/`no_hire`), `hint_requests`, `duration_sec`, `timebox_min`, `overtime_sec`, `lang` |
 
-Mastery-band demotion from `interview_scored` (`INT-05`) is Phase 3 work; the payload is fixed
+Mastery-band demotion from `interview_scored` is mastery-band work; the payload is fixed
 now so that replay can pick it up later without a schema change.
 
 ### The two `hint_used` variants
 
 The payload is the only place an escalation *request* is distinguishable from a hint
-*emission* — and the type list is frozen by `MAST-03`, so this distinction has to be
+*emission* — and the type list is frozen, so this distinction has to be
 recorded in the payload now, while a schema change is still free (criterion 3: "the rung
 advances only after a logged explicit escalation request following an actual attempt").
 
@@ -101,7 +101,7 @@ Two consequences:
 
 - A `gated: true` record is **not** a hint. `state recompute` ignores it when deriving
   `min_hint_depth`, `last_hint_depth` and `max_hint_depth`; otherwise a refused ask would
-  inflate the user's recorded hint depth, which is the opposite of what `HINT-06` wants.
+  inflate the user's recorded hint depth, which is the opposite of what the hint gate wants.
 - The user's literal phrasing is deliberately **not** captured. Carrying free text would
   need a new dispatcher flag, and the frozen `katana-tools` surface is worth more than the
   phrasing. `requested: true` plus `gated`/`evidence` make the request auditable, which is

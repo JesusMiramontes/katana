@@ -13,7 +13,7 @@ const crypto = require('crypto');
 const core = require('./core.cjs');
 const paths = require('./paths.cjs');
 
-// ─── Closed event vocabulary (MAST-03) ────────────────────────────────────────
+// ─── Closed event vocabulary ────────────────────────────────────────
 
 const EVENT_TYPES = Object.freeze([
   'session_started',
@@ -210,9 +210,9 @@ const OUTCOME_RANK = { abandoned: 0, revealed: 1, solved_with_hints: 2, solved_u
 // repair command both validate/derive against this one list rather than a second literal.
 const OUTCOME_TYPES = Object.freeze(Object.keys(OUTCOME_RANK));
 
-// ─── Mastery engine constants (MAST-04..12, INT-05, Phase 3) ───────────────────
+// ─── Mastery engine constants ───────────────────
 
-const K = 0.35; // EWMA responsiveness — MAST-04's "decaying weight" is intrinsic to this formula
+const K = 0.35; // EWMA responsiveness — the "decaying weight" is intrinsic to this formula
 const BAND_ORDER = Object.freeze(['unseen', 'attempted', 'guided', 'independent', 'durable']);
 const BAND_WEIGHT = Object.freeze({ unseen: 5, attempted: 4, guided: 3, independent: 2, durable: 1 });
 const COLLAPSE_SIGNALS = new Set(['lean_no', 'no_hire']);
@@ -236,8 +236,8 @@ function emptyProblemAcc() {
     last_verdict: null,
     note: null,
     // quiz_* fields are deliberately NOT folded into best_outcome, min_hint_depth or
-    // avg_hint_depth — MAST-12 requires "can solve" and "can recall" to stay separate
-    // signals, and Phase 3's band computation reads the two groups independently.
+    // avg_hint_depth — the mastery model requires "can solve" and "can recall" to stay separate
+    // signals, and the band computation reads the two groups independently.
     quiz_attempts: 0,
     quiz_asked: 0,
     quiz_correct: 0,
@@ -282,7 +282,7 @@ function foldProblemEvent(acc, e) {
 
   if (e.event === 'quiz_graded') {
     // Missing asked/correct coerce to 0, missing free_recall/entry stay absent —
-    // older events predate this payload shape and must not produce NaN (T-02-07).
+    // older events predate this payload shape and must not produce NaN.
     acc.quiz_attempts += 1;
     acc.quiz_asked += e.asked || 0;
     acc.quiz_correct += e.correct || 0;
@@ -298,7 +298,7 @@ function foldProblemEvent(acc, e) {
   return acc;
 }
 
-// ─── Mastery engine pure functions (MAST-04..12, INT-05, Phase 3) ──────────────
+// ─── Mastery engine pure functions ──────────────
 //
 // Exported individually for direct unit-testing, same precedent as foldProblemEvent above.
 // None of these ever call core.error() — they operate on historical data and must always
@@ -326,7 +326,7 @@ function ewmaUpdate(prevScore, prevCount, value) {
 
 function scoreToBand(score, obsCount) {
   if (obsCount === 0) return 'unseen';
-  if (obsCount < 3) return 'attempted'; // MAST-06 floor
+  if (obsCount < 3) return 'attempted'; // evidence floor
   if (score >= 80) return 'durable';
   if (score >= 60) return 'independent';
   if (score >= 35) return 'guided';
@@ -343,7 +343,7 @@ function stalenessDecay(daysSinceLastTouched) {
 function applyInterviewCap(band, lastInterview, lastSuccessfulAttemptTs) {
   if (!lastInterview) return band;
   // No solve evidence exists for this pattern — there is nothing to demote, and the
-  // cap must never raise a band (WR-01).
+  // cap must never raise a band.
   if (band === 'unseen' || band === 'attempted') return band;
   const collapsed = COLLAPSE_SIGNALS.has(lastInterview.signal)
     || COLLAPSE_VERDICTS.has(lastInterview.verdict);
@@ -385,7 +385,7 @@ function replayProblem(events, slug) {
 const IDLE_GAP_MINUTES = 15;
 
 /**
- * Active-time session-stats fold (D-13). A free function over the full events
+ * Active-time session-stats fold. A free function over the full events
  * array, exported for direct unit-testing, same precedent as foldProblemEvent
  * and replayProblem above.
  *
@@ -413,7 +413,7 @@ const IDLE_GAP_MINUTES = 15;
  */
 /**
  * Per-session active-minutes projection, factored out of sessionStats so cost.cjs
- * can consume the exact same definition rather than a second one (D-13's "cost
+ * can consume the exact same definition rather than a second one (the "cost
  * and time come from one definition" rule). Groups by the `session` envelope
  * field, sorted by `seq` (never `ts`), with the same idle-gap exclusion
  * (gap >= 0 && gap <= IDLE_GAP_MINUTES) as before — a negative or unparseable
@@ -541,8 +541,8 @@ function cmdStateRead(args, raw) {
       const out = {};
       for (const [pattern, data] of Object.entries(snapshot.patterns)) {
         if (/^backend-/.test(pattern)) {
-          // BACK-03: no band/recall_band projected for a backend-* pattern — only
-          // the pre-existing four fields, same shape as before Phase 3.
+          // Backend patterns: no band/recall_band projected for a backend-* pattern — only
+          // the pre-existing four fields, same shape as before mastery bands existed.
           out[pattern] = {
             problems_seen: data.problems_seen,
             problems_solved_unaided: data.problems_solved_unaided,
@@ -577,7 +577,7 @@ function cmdStateRead(args, raw) {
   }
 }
 
-// ─── Mastery read-time helpers (MAST-07/08/09/10, INT-05) ──────────────────────
+// ─── Mastery read-time helpers ──────────────────────
 
 function daysSince(isoTs) {
   if (!isoTs) return Infinity;
@@ -588,7 +588,7 @@ function daysSince(isoTs) {
 /**
  * Shared read-time sequence — daysSince -> stalenessDecay -> scoreToBand ->
  * applyInterviewCap — factored so `cmdStateRead`'s `--patterns` branch and
- * `computeDue` cannot silently diverge (WR-03; same precedent as foldProblemEvent
+ * `computeDue` cannot silently diverge (same precedent as foldProblemEvent
  * above).
  */
 function computePatternBand(data) {
@@ -602,8 +602,8 @@ function computePatternBand(data) {
 /**
  * state read --due: a weighted-random single-pattern recommendation over the full
  * DSA pattern universe (catalog/patterns.json — never backend-*), restricted to
- * one pattern during acquisition (MAST-09/MAST-10) and otherwise biased, never
- * determined, by band/staleness/interview-collapse (MAST-08).
+ * one pattern during acquisition and otherwise biased, never
+ * determined, by band/staleness/interview-collapse.
  */
 function computeDue() {
   const catalog = core.readJson(paths.catalogPatternsPath(), { patterns: {} });
@@ -711,7 +711,7 @@ function cmdStateRecompute(raw) {
             quiz_asked: 0,
             quiz_correct: 0,
             last_quizzed_at: null,
-            // Mastery-engine accumulators (Phase 3) — ordered event capture for the
+            // Mastery-engine accumulators — ordered event capture for the
             // EWMA folds below, plus the interview-collapse and evidence tracking.
             attemptEvents: [],
             quizEvents: [],
@@ -764,13 +764,13 @@ function cmdStateRecompute(raw) {
     const avgHintDepth = pt.hint_depths.length > 0
       ? pt.hint_depths.reduce((a, b) => a + b, 0) / pt.hint_depths.length
       : null;
-    // quiz_accuracy is an internal aggregate, not a displayed number — MAST-05
-    // forbids showing percentages to the user. Phase 3 consumes this to pick a band.
+    // quiz_accuracy is an internal aggregate, not a displayed number
+    // forbids showing percentages to the user. The band computation consumes this.
     const quizAccuracy = pt.quiz_asked > 0
       ? Math.round((pt.quiz_correct / pt.quiz_asked) * 100) / 100
       : null;
 
-    // BACK-03: a backend-* pattern never gets a score/band — the EWMA folds below
+    // A backend-* pattern never gets a score/band — the EWMA folds below
     // are skipped entirely for it, but the pre-existing fields above are still
     // projected unchanged so the existing "backend quiz events land under their
     // own backend-* pattern key" test keeps passing.
@@ -797,7 +797,7 @@ function cmdStateRecompute(raw) {
       quiz_correct: pt.quiz_correct,
       quiz_accuracy: quizAccuracy,
       last_quizzed_at: pt.last_quizzed_at,
-      // Band is never stored here — MAST-07 requires it be computed read-time only.
+      // Band is never stored here — it must be computed read-time only.
       score: isBackend ? null : score,
       obs_solve: isBackend ? 0 : obsSolve,
       recall_score: isBackend ? null : recallScore,
@@ -805,7 +805,7 @@ function cmdStateRecompute(raw) {
       evidence: isBackend ? [] : pt.evidence,
       last_interview: isBackend ? null : pt.lastInterview,
       last_successful_attempt_ts: isBackend ? null : pt.lastSuccessfulAttemptTs,
-      _excluded: isBackend ? 'backend-pattern (BACK-03)' : undefined,
+      _excluded: isBackend ? 'backend-pattern' : undefined,
     };
   }
 
@@ -882,6 +882,6 @@ module.exports = {
   // Exported individually for direct unit-testing, same precedent as foldProblemEvent above.
   sessionStats,
   // Exported alongside sessionStats so cost.cjs's cost join can share one definition
-  // of active time rather than a second one (D-13).
+  // of active time rather than a second one.
   sessionActiveMinutes,
 };

@@ -1,5 +1,5 @@
 <purpose>
-The `/katana-interview` mock interview (INT-01..04). Claude is the interviewer, not the tutor:
+The `/katana-interview` mock interview. Claude is the interviewer, not the tutor:
 it presents, listens, answers clarifying questions from the catalog record, probes with
 follow-ups, and scores. It never teaches during the interview and never emits a hint. Teaching
 happens only in `I7_DEBRIEF`, after the score is recorded.
@@ -18,7 +18,7 @@ happens only in `I7_DEBRIEF`, after the score is recorded.
    normally writes to you in.
 3. **Never call `session checkpoint` or `session archive`.** This entry point must not touch an
    unrelated tutoring session's state.
-4. **The timebox is soft and said so** (INT-01). It is checked with `date -u +%s` at turn
+4. **The timebox is soft and said so**. It is checked with `date -u +%s` at turn
    boundaries only; Claude cannot interrupt the user mid-turn.
 5. Every `katana-tools` call uses the canonical shape `node bin/katana-tools.cjs ...` so the
    permission grants in `.claude/settings.json` match.

@@ -1,5 +1,5 @@
 <purpose>
-Run the `/katana-quiz <pattern>` prove-recall entry point (D-02, `QUIZ-01`): prove recall on a
+Run the `/katana-quiz <pattern>` prove-recall entry point: prove recall on a
 pattern with a short mixed quiz plus one free-recall question, scored and logged as a recall
 signal separate from solve performance, without starting, continuing, or clobbering a problem
 session.
@@ -9,7 +9,7 @@ session.
 This workflow appends events and nothing else. It never writes `current.json` — it never runs
 `session checkpoint` and never runs `session archive`.
 
-**The canonical invocation shape, fixed by plan 01-01 and mandatory in every bash block in this
+**The canonical invocation shape, fixed early and mandatory in every bash block in this
 file:**
 
 ```bash
@@ -19,7 +19,7 @@ node bin/katana-tools.cjs <noun> <verb> [flags]
 Bare `node`, repo-relative path, one command per Bash call, **no assignment and no `$( )` command
 substitution**. `permissions.allow` holds command-PREFIX patterns, so wrapping the canonical
 invocation in a variable assignment plus command substitution matches nothing and re-prompts on
-every turn (DUR-05). Read the JSON from the tool result directly. **When the result begins with
+every turn. Read the JSON from the tool result directly. **When the result begins with
 `@file:`, make a second, separate Bash call**:
 
 ```bash
@@ -118,7 +118,7 @@ Recompute the aggregates:
 node bin/katana-tools.cjs state recompute
 ```
 
-Report the result to the user in one sentence with no percentage (`MAST-05` forbids percentages
+Report the result to the user in one sentence with no percentage (percentages are forbidden
 in anything the user sees). End the workflow — do **not** offer to start a problem (house rule 4:
 one problem per session invocation, and this entry point is not a problem session).
 </step>

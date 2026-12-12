@@ -13,7 +13,7 @@ delegates only the two non-interactive jobs — code review and lecture-writing 
 computes nothing itself and writes no state file by hand; `node bin/katana-tools.cjs` is the only
 writer of anything under `state/`, and `mvn` is invoked only through `katana-tools test`.
 
-**The canonical invocation shape, fixed by plan 01-01 and mandatory in every bash block in this
+**The canonical invocation shape, fixed early and mandatory in every bash block in this
 file:**
 
 ```bash
@@ -23,7 +23,7 @@ node bin/katana-tools.cjs <noun> <verb> [flags]
 Bare `node`, repo-relative path, one command per Bash call, **no assignment and no `$( )` command
 substitution**. `permissions.allow` holds command-PREFIX patterns, so wrapping the canonical
 invocation in a variable assignment plus command substitution matches nothing and re-prompts on
-every single turn of a 30-plus-turn session — precisely the failure DUR-05 exists to prevent. Read
+every single turn of a 30-plus-turn session — precisely the failure durable permissions exist to prevent. Read
 the JSON from the tool result directly. **When the result begins with `@file:`, make a second,
 separate Bash call**:
 
@@ -56,7 +56,7 @@ Before any context load, classify the raw `$ARGUMENTS` string. It arrives in eve
 problem reference never arrives typed, so it is classified here, once, before anything else runs:
 
 - **empty or a next-problem request** — resume if one is in progress, otherwise ask `state read
-  --due` for one (`SESS-04`)
+  --due` for one
 - **list and number** — `blind75 #1`, `blind75 1`, `blind75#12`
 - **slug** — `two-sum`, `valid-anagram`
 - **problem name** — `Two Sum`, `Longest Substring Without Repeating Characters`
@@ -69,7 +69,7 @@ problem reference never arrives typed, so it is classified here, once, before an
 empty AND no session is in progress (per `S0_INIT`'s existing resume check), OR the string matches
 a plain-English "what's next" / "recommend something" / "give me something to practice" phrasing.
 An **empty** `$ARGUMENTS` with no in-progress session is no longer ambiguous — it means "recommend
-one" (`SESS-04`), not "ask what to work on."
+one", not "ask what to work on."
 
 **`--quick` is a modifier, not a shape of its own.** It can accompany any other shape — `blind75 1
 --quick`, `two-sum --quick`, or bare `--quick` to resume in quick mode — and is stripped out before
@@ -87,7 +87,7 @@ instead of ten.
 </step>
 
 <step name="S0_INIT" priority="first">
-Unconditional, no prompt (D-28, DUR-02):
+Unconditional, no prompt:
 
 ```bash
 node bin/katana-tools.cjs init session --ref "$ARGUMENTS"
@@ -145,7 +145,7 @@ to already be populated.
 </step>
 
 <step name="S1A_RECOMMEND">
-SESS-04. Entered only when `parse_args` classified the input as a next-problem request and
+Entered only when `parse_args` classified the input as a next-problem request and
 `S0_INIT` reported `resume.resume: false` — a resumed session skips straight to `S1_SELECT` as
 usual.
 
@@ -155,7 +155,7 @@ node bin/katana-tools.cjs state read --due
 
 State the decision in one teacher sentence using the result's `reason` field — "Longest untouched
 pattern, so let's work that one" (never the raw JSON). **If `withhold_label` is `true`, do not
-name the pattern in this sentence** (`MAST-10`) — say only "a pattern you've practiced before" or
+name the pattern in this sentence** — say only "a pattern you've practiced before" or
 "a new pattern" (using `acquisition`/`obs_solve == 0` to pick the phrasing), and reveal the name
 only in the post-attempt lecture at `S9_LECTURE`, exactly as a quiz-withheld answer is revealed
 there today. If `withhold_label` is `false`, name the pattern.
@@ -167,7 +167,7 @@ continuing: "Quick recall before you start: /katana-quiz <pattern> (or skim <abs
 pattern chapter>)", with `<abs path to pattern chapter>` composed from the data-repo path
 already known from `S0_INIT` as `dataRepo/knowledge/patterns/<pattern>.md`. Skip this line
 entirely when `withhold_label` is `true` (naming the pattern here would leak exactly what
-`MAST-10` is withholding) or when `obs_solve` is 0 (nothing exists yet to recall). This line
+the mastery model is withholding) or when `obs_solve` is 0 (nothing exists yet to recall). This line
 never blocks the session — it is informational only, said once, with no `AskUserQuestion` and
 no wait for a response before continuing to narrow the problem.
 
@@ -193,7 +193,7 @@ checkpoint call — do not add a second `session checkpoint --state S1A_RECOMMEN
 </step>
 
 <step name="S1_SELECT">
-SESS-01/02/03, CAT-01. Resolve `$ARGUMENTS` to exactly one catalog record:
+Resolve `$ARGUMENTS` to exactly one catalog record:
 
 ```bash
 node bin/katana-tools.cjs catalog query --ref "$ARGUMENTS"
@@ -204,15 +204,13 @@ State which `matched_by` rule fired (`list`, `url`, `slug`, `pattern`, or `title
 - **If `matched_by` is `pattern`,** the result carries a `problems` drill set, not one record.
   Present the problem list as plain text and let the user pick one, then re-run `catalog query`
   with the chosen slug.
-- **If `found` is `false` and `suggest_author` is `true`** (D-23), spawn `katana-catalog-builder`
+- **If `found` is `false` and `suggest_author` is `true`**, spawn `katana-catalog-builder`
   (see `<available_agent_types>`). Show the returned fenced JSON block and its `Uncertain:` list to
   the user as text, take an approval or an edit, then the orchestrator — never the agent — runs:
 
   ```bash
   node bin/katana-tools.cjs catalog upsert --slug <slug> --json '<the approved record>'
-  ```
-
-  (D-24). The agent never writes; only the orchestrator calls `upsert`, and only after approval.
+  ```. The agent never writes; only the orchestrator calls `upsert`, and only after approval.
 
   When the miss came from a list reference (`blind75 #N`), the query result also carries `slug`,
   `list`, `index` and `suggested_pattern`. Pass all four to the builder so the draft uses that
@@ -237,7 +235,7 @@ node bin/katana-tools.cjs session checkpoint --state S1_SELECT --completed probl
 </step>
 
 <step name="S2_PRESENT">
-PRES-01, PRES-02, SESS-05. Read `katana/templates/problem-presentation.md` and render it from the
+Read `katana/templates/problem-presentation.md` and render it from the
 catalog record's structured fields only (`title`, `difficulty`, `restatement`, `signature`,
 `constraints`, `url`). **Check the rendered message for the pattern name and for any of
 `optimal_time`, `optimal_space`, `required_edge_cases`, or `common_wrong_approaches` before
@@ -245,7 +243,7 @@ sending it** — those four fields are the grader's anchors, and none of them ma
 presentation. Offer the URL for exact wording; do not reproduce the original statement from
 memory.
 
-**If the user pasted a statement instead** (`SESS-05`), write it to
+**If the user pasted a statement instead**, write it to
 `state/scratch/pasted-<slug>-<timestamp>.md` with the `Write` tool — which is compliant, because
 `state/scratch/` is the write-through exception CLAUDE.md house rule 1 names explicitly: its
 guarantee is "never committed" rather than "never hand-edited." Point at house rule 1 for the
@@ -266,9 +264,9 @@ node bin/katana-tools.cjs session checkpoint --state S2_PRESENT --completed pres
 </step>
 
 <step name="S3_MODE">
-MODE-02, MODE-03. Follow `katana/references/mode-selection.md` (already loaded) — its table is
-now band-based (`MODE-01`/`MODE-04`). Gather mastery bands, not raw evidence — Phase 3 computes a
-band per pattern (`MAST-05`):
+Follow `katana/references/mode-selection.md` (already loaded) — its table is
+now band-based. Gather mastery bands, not raw evidence — the mastery model computes a
+band per pattern:
 
 ```bash
 node bin/katana-tools.cjs state read --patterns
@@ -284,7 +282,7 @@ sliding-window, so: teach, then you code" — then one `AskUserQuestion`, `heade
 characters), 2 to 4 options drawn from the four mode words. **Open with no menu**: the sentence
 states a decision first; the question confirms it, it does not ask "what would you like to do?"
 
-**The quick-mode decision (D-10, ONB-03) — evaluated here, with no new CLI verb.** Reuse the two
+**The quick-mode decision — evaluated here, with no new CLI verb.** Reuse the two
 `state read` calls above and the `catalog query` record already loaded at `S1_SELECT`/`S2_PRESENT`
 for `difficulty`; add no third call. **If `$ARGUMENTS` carried an explicit `--quick`** (`parse_args`
 above), skip the trigger entirely and run quick because the user asked — say so in one sentence,
@@ -329,7 +327,7 @@ Its exit transition: continue to `S3Q_DRILL`.
 </step>
 
 <step name="S3Q_DRILL">
-QUIZ-02, QUIZ-07, QUIZ-08, QUIZ-09, D-01, D-R01. **Skip entirely if `completed_steps` contains
+**Skip entirely if `completed_steps` contains
 `drilled`** — re-running this step would append a second quiz event and double-count a recall
 signal for a question the user has already been asked.
 
@@ -344,7 +342,7 @@ this problem's shape. Never author an `Other` option — the UI adds that row (s
 `katana/references/mode-selection.md`; not restated here). Randomise which option is correct.
 
 **The withholding rule, phrased as an obligation and stated in full here because it is the step's
-single most important behaviour** (D-R01): Say out loud, before or as you ask, that you are not
+single most important behaviour**: Say out loud, before or as you ask, that you are not
 going to reveal whether the answer is right yet, and why: naming the technique now would hand over
 hint-ladder rung 2 before the user has written a line, outside the on-disk gate. Record the
 answer. Reveal the correct answer at `S9_LECTURE`, where the pattern label is already welcome. A
@@ -352,7 +350,7 @@ correct answer is the user's own knowledge and does not raise the ceiling. A wro
 nothing and does not raise the ceiling. **This step never runs `hint raise` or `hint can-raise`
 and never appends a `hint_used` event.**
 
-**Size the drill from the mode selected at `S3_MODE` (D-R06).** The mode determines the **question
+**Size the drill from the mode selected at `S3_MODE`.** The mode determines the **question
 count and nothing else** — same step, same `drilled` token, same withholding rule, same `entry`
 value (`discrimination`), same single append, same single checkpoint:
 
@@ -368,8 +366,8 @@ payload distinguishes the two forms without a second event type.
 
 **The invariant, stated plainly because this is where an implementer will be tempted to add a
 second pass:** the step is entered exactly once on every session, in every mode. There is no
-re-entry, no `S4_SCAFFOLD` branch back into it, and no second `drilled` append. D-01 (drill after
-restatement, before the scaffold) and D-R06 (quiz mode = a longer drill, then the normal attempt)
+re-entry, no `S4_SCAFFOLD` branch back into it, and no second `drilled` append. The rules (drill after
+restatement, before the scaffold; quiz mode = a longer drill, then the normal attempt)
 are both satisfied by one linear pass.
 
 The append, with `entry` `discrimination`:
@@ -391,7 +389,7 @@ has to size itself from the selected mode, and `bin/lib/session.cjs`'s monotonic
 silently discards a `--state` whose `STATES` index is lower than the one already recorded — so
 re-entering a drill indexed before `S4_SCAFFOLD` would drop the checkpoint's state while still
 adding `drilled` to `completed_steps`, and a `/clear` mid-drill would resume at `S4_SCAFFOLD` with
-the drill marked done and silently skipped. It still satisfies D-01: restatement happens at
+the drill marked done and silently skipped. It still satisfies the drill ordering: restatement happens at
 `S2_PRESENT` and the scaffold at `S4_SCAFFOLD`, so the drill is after the restatement and before the
 scaffold either way.
 
@@ -399,7 +397,7 @@ Exit transition: continue to `S4_SCAFFOLD`.
 </step>
 
 <step name="S4_SCAFFOLD">
-CODE-01/02/03. **Skip entirely if `completed_steps` contains `scaffolded`** — re-running this step
+**Skip entirely if `completed_steps` contains `scaffolded`** — re-running this step
 would overwrite the user's in-progress solution (`resume-protocol.md`'s idempotence table).
 
 ```bash
@@ -452,7 +450,7 @@ node bin/katana-tools.cjs session checkpoint --state S4_SCAFFOLD --completed sca
 `scaffold problem` returns those two paths but never writes state, and `session checkpoint
 --files` is the only writer of `current.json.files`. Omitting it leaves the hint gate's
 `solution_mtime` evidence kind permanently unreachable — a recorded test run would become the only
-way to earn a rung, which is materially stricter than D-16 states — and leaves the resume brief's
+way to earn a rung, which is materially stricter than the gate strictly requires — and leaves the resume brief's
 `files` field empty, degrading the resume criterion.
 
 The next step depends on the mode confirmed at `S3_MODE`, named explicitly so an implicit
@@ -472,12 +470,11 @@ at the drill would be a backward transition the state guard discards — which i
 table exists to remove rather than relocate.
 
 Every mode reaches `S5_ATTEMPT`: a mode that ends a session with no solve signal would strand the
-mastery model, and coding-free recall is reserved for the separate `/katana-quiz` entry point
-(D-R06).
+mastery model, and coding-free recall is reserved for the separate `/katana-quiz` entry point.
 </step>
 
 <step name="S4T_TEACH">
-MODE-02. Fires only when the confirmed mode is `teach` (D-20's propose-then-confirm already got
+Fires only when the confirmed mode is `teach` (propose-then-confirm already got
 the user's consent to being taught before coding — no separate confirmation is needed here).
 **Skip entirely if `completed_steps` contains `taught`** — re-entering this step on resume would
 re-teach and silently re-raise an already-granted ceiling.
@@ -525,7 +522,7 @@ Then continue to `S5_ATTEMPT`.
 </step>
 
 <step name="S5_ATTEMPT">
-CODE-04. The user codes outside Claude entirely — this step is a wait state. Recognise three
+The user codes outside Claude entirely — this step is a wait state. Recognise three
 signals in whatever the user says next:
 
 - "run it" / "test it" / any request to verify → go to `S7_VERIFY`
@@ -547,11 +544,11 @@ node bin/katana-tools.cjs session checkpoint --state S5_ATTEMPT --next "<short d
 </step>
 
 <step name="S6_HINT">
-HINT-01/03/04/05. **Read `katana/references/hint-ladder.md` with the `Read` tool at the top of
+**Read `katana/references/hint-ladder.md` with the `Read` tool at the top of
 this step, every single time you enter it.** It is not `@`-loaded in this skill or this
 workflow's `<required_reading>`, deliberately — this is the structural hint-blindness guarantee a
-future `katana-interview` entry point depends on (`ARCHITECTURE.md` Pattern 5), and re-reading it
-here is also the countermeasure against instruction decay across a 30-to-80-turn session (HINT-05).
+future `katana-interview` entry point depends on, and re-reading it
+here is also the countermeasure against instruction decay across a 30-to-80-turn session.
 
 Then follow its six rules exactly:
 
@@ -584,16 +581,14 @@ Then follow its six rules exactly:
    ```
 
    `hint raise` appends the `hint_used` event itself — **do not append a second one.**
-5. **Re-read `katana/references/hint-ladder.md` again before composing the hint** (HINT-05), every
+5. **Re-read `katana/references/hint-ladder.md` again before composing the hint**, every
    time a raise succeeds.
 6. A rung-5 jump ("just show me") needs one confirmation — name the rungs being skipped and that
    it will be recorded as a rung-5 reveal — then:
 
    ```bash
    node bin/katana-tools.cjs hint raise --to 5 --jump --problem <slug>
-   ```
-
-   (D-18).
+   ```.
 
 Advance a rung after at most two consecutive content-free questions, and name the budget out loud
 — the interrogation cap from `hint-ladder.md`.
@@ -608,14 +603,14 @@ Return to `S5_ATTEMPT`.
 </step>
 
 <step name="S7_VERIFY">
-CODE-04/05/06, GRADE-05, GRADE-06. Run the one relevant test class:
+Run the one relevant test class:
 
 ```bash
 node bin/katana-tools.cjs test <slug>
 ```
 
 Report the four counts (`tests`, `failures`, `errors`, `skipped`) and `first_failure` plainly,
-**before any assessment** — mechanical results first, assessment second (PITFALLS.md line 373).
+**before any assessment** — mechanical results first, assessment second.
 If `java_warning` is present, relay it once and point at `/katana-setup`; do not let it block the
 rest of this step.
 
@@ -648,7 +643,7 @@ mechanical result above.
 straight to the existing routing below; there is no point stating the complexity of code that
 does not work. On
 `PASS`, before appending `test_run`, work through these steps in exactly this order — **the
-ordering is the requirement** (`GRADE-05`), via a **sealed-commitment protocol**: the tutor's own
+ordering is the requirement**, via a **sealed-commitment protocol**: the tutor's own
 assessment is derived and written to disk, unseen by the user, before the user is asked for
 theirs, and never revised afterward. This is the same ask-first-then-reveal shape
 `katana/workflows/interview.md`'s `I5_FOLLOWUPS` → `I6_SCORE`/`I7_DEBRIEF` already uses for the
@@ -668,7 +663,7 @@ with whatever they said, and a fabricated class nobody checked.
 3. Work out, privately and with no hedging and no "approximately": **time**, **space**, and
    **the single dominating operation with the file and line it is on**, looked up against the
    cost table, and compared against `record.optimal_time` / `record.optimal_space` with the gap
-   named on whichever side it falls (D-13). **Say none of this in the conversation yet.**
+   named on whichever side it falls. **Say none of this in the conversation yet.**
 4. Seal it to disk before saying anything, with the `Write` tool, at
    `<dataRepo>/state/scratch/complexity-<slug>-<timestamp>.json` (`<dataRepo>` is the same
    `paths.data_repo` value noted at `S0_INIT`; `<timestamp>` is `YYYYMMDD-HHMMSS` UTC) — the
@@ -687,7 +682,7 @@ with whatever they said, and a fabricated class nobody checked.
    it falls — do not soften it because the user already answered, and do not revise the sealed
    file to match either answer after the fact.
 
-This statement is a teaching utterance, not the scored verdict (D-12). `katana-code-reviewer` will
+This statement is a teaching utterance, not the scored verdict. `katana-code-reviewer` will
 re-derive complexity independently at `S8_REVIEW` without knowing what was said here, and **that**
 is the verdict of record. If the two disagree, surface the disagreement to the user; do not
 reconcile it silently.
@@ -712,7 +707,7 @@ mechanical evidence to judge. On `PASS` go to `S8_REVIEW`.
 </step>
 
 <step name="S8_REVIEW">
-GRADE-01/03/04, D-31/D-32. **Skip entirely if `completed_steps` contains `review_recorded`** —
+**Skip entirely if `completed_steps` contains `review_recorded`** —
 re-running this step would append a second review event and double-count the signal.
 
 Write the `test <slug>` output to a scratch path first, with the `Write` tool (compliant — see
@@ -722,7 +717,7 @@ Write the `test <slug>` output to a scratch path first, with the `Write` tool (c
 state/scratch/test-<slug>-<timestamp>.json
 ```
 
-GRADE-06, GRADE-07. Spawn `katana-code-reviewer` with a prompt containing **only** a
+Spawn `katana-code-reviewer` with a prompt containing **only** a
 `<required_reading>` block of **exactly three input paths plus the rubric path and the
 cost-reference path** — the solution file, the just-written test-result JSON path, and the
 catalog record shard path, plus `katana/references/review-rubric.md`, and
@@ -735,12 +730,12 @@ Add a literal line to the spawn prompt: "You are receiving paths only. Do not re
 context." **Pass no hint depth, no transcript, no conversation excerpt, and no statement of how
 much help was given.** The blindness is structural, not instructed — it comes from what the agent
 was handed, not from being told not to look. Pass no statement of the complexity you gave at
-`S7_VERIFY` either (D-12).
+`S7_VERIFY` either.
 
 Relay the returned verdict, which already states the inputs traced and the failing input before
 the verdict. **Compare the reviewer's `complexity` line against the class you stated at
 `S7_VERIFY`. If they differ, say so in one sentence naming both and which dominating operation
-each cited — the disagreement is the signal (D-12); do not reconcile it silently.**
+each cited — the disagreement is the signal; do not reconcile it silently.**
 
 Parse the three dimension levels from the reviewer's three dimension lines. An uncited level is
 not a level — if the reviewer returned a level with no `file:line` citation, say so to the user
@@ -794,11 +789,11 @@ node bin/katana-tools.cjs session checkpoint --state S8_REVIEW --completed revie
 </step>
 
 <step name="S9_LECTURE">
-LECT-01/02/03/04/05/06. **Skip entirely if `completed_steps` contains `lecture_written`** —
+**Skip entirely if `completed_steps` contains `lecture_written`** —
 re-running this step is how a note gets written twice, and how the pattern textbook gets
 double-merged.
 
-**1. Reveal the drill's answer first** (D-R01's other half). Before spawning the lecturer: if
+**1. Reveal the drill's answer first** (the drill's other half). Before spawning the lecturer: if
 `completed_steps` contains `drilled`, tell the user now what the correct approach-selection answer
 was and whether they got it right — this is the step where the pattern label is welcome, and the
 drill's whole feedback debt is settled here.
@@ -827,9 +822,9 @@ State explicitly in the spawn prompt that the agent writes the per-problem note 
 **scratch path given below** — not to `knowledge/problems/<slug>.md` — and **returns the
 pattern-textbook contribution as text**: one `### <problem title>` block of at most 8 non-blank
 lines, plus at most one new `## Key takeaways` bullet. The agent must not create, touch or append to any file under `knowledge/patterns/` — the merge is mechanical and the orchestrator performs
-it (D-R02).
+it.
 
-**In quick mode (D-11), the persisted note keeps the full five-section contract — `What is? /
+**In quick mode, the persisted note keeps the full five-section contract — `What is? /
 Info / Key takeaways / TL;DR / ELI5` — so `validate-md --promote` below is unchanged and needs no
 edit; the shrink below is presentation-only.** Say this explicitly in the spawn prompt, because the
 obvious wrong reading of "shrink the lecture" is to omit a section. Instead, tell the lecturer to
@@ -848,10 +843,10 @@ the path it is handed and must not invent one; a mismatch means the promotion in
 nothing.
 
 The note goes through a scratch path rather than straight to its destination because the lecturer
-has no `Bash` tool and so cannot run the contract validator on its own work, and `LECT-07` requires
+has no `Bash` tool and so cannot run the contract validator on its own work, and the contract requires
 a governed file to be rejected **before** it is written rather than after (ROADMAP criterion 2),
 which a post-hoc check on an already-installed file cannot satisfy. The orchestrator validates and
-installs; that is what makes the requirement literally true (D-09, D-R02).
+installs; that is what makes the requirement literally true.
 
 Keep the "paths only" discipline and the prompt-text-only supply of attempt number, outcome,
 max hint depth, observed mistakes, and any failing inputs.
@@ -895,7 +890,7 @@ node bin/katana-tools.cjs textbook merge --pattern <pattern> --problem <slug> --
 
 - `"action":"inserted"` — report that the pattern's chapter gained a section.
 - `"action":"replaced"` — report that this problem's existing section was updated (a re-attempt,
-  the intended behaviour, D-R04).
+  the intended behaviour).
 - `"valid":false` with exit 1 — the block violated the contract or the 8-line budget, so **nothing
   was written**: relay the `findings` to the user, ask the lecturer for a shorter block, and
   retry. **Never edit the textbook by hand** to work around a failed merge.
@@ -924,12 +919,12 @@ Then checkpoint both tokens:
 node bin/katana-tools.cjs session checkpoint --state S9_LECTURE --completed lecture_written,textbook_merged
 ```
 
-`textbook_merged` is per-attempt by design (D-R04), and this is only safe because the merge
+`textbook_merged` is per-attempt by design, and this is only safe because the merge
 upserts by heading text, so a second attempt updates its own section instead of duplicating it.
 </step>
 
 <step name="S10_RECALL">
-QUIZ-01, QUIZ-05, QUIZ-06, QUIZ-07, QUIZ-08, QUIZ-09, MAST-12. **Skip entirely if
+**Skip entirely if
 `completed_steps` contains `recall_quizzed`** — re-running this step would append a second quiz
 event and double-count a recall signal.
 
@@ -937,7 +932,7 @@ event and double-count a recall signal.
 single time.** It is deliberately absent from the skill's `<execution_context>`, for the same
 instruction-decay reason `hint-ladder.md` is read at `S6_HINT`.
 
-**In quick mode (D-12), skip the MCQ batch below entirely** — the `AskUserQuestion` paragraph does
+**In quick mode, skip the MCQ batch below entirely** — the `AskUserQuestion` paragraph does
 not run, and the step collapses to a single prose turn. **The surviving free-recall prose turn
 becomes the pattern-trigger question**, asked in exactly these words:
 
@@ -948,14 +943,14 @@ the complexity question is dropped here because complexity is already stated pre
 `S7_VERIFY`. Judge it `pass` / `partial` / `fail` exactly as free recall is judged in full mode,
 then skip straight to the quick append below.
 
-**In full mode, the shape (D-03):** **one** `AskUserQuestion` carrying up to 4 MCQs — the documented
+**In full mode, the shape:** **one** `AskUserQuestion` carrying up to 4 MCQs — the documented
 maximum — drawn from the kinds whose keys now exist: recall (`header: "Recall"`, 6 characters) keyed
 on a bullet from the note's `## Key takeaways` just written; complexity (`header: "Complexity"`, 10
 characters) keyed on `record.optimal_time`; edge case (`header: "Edge case"`, 9 characters) keyed
 on one `record.required_edge_cases` entry. Question strings must be distinct within the batch,
 since the answers object is keyed by question text. Never author an `Other` option.
 
-**Then one plain prose turn for free recall** (`QUIZ-06`): ask the user to state the pattern's
+**Then one plain prose turn for free recall**: ask the user to state the pattern's
 invariant or trigger in their own words, with no options. Judge it `pass` / `partial` / `fail`.
 This is prose because the MCQ surface has no free-text answer channel, and multiple choice tests
 recognition rather than recall.
@@ -983,17 +978,17 @@ Then, in either mode:
 node bin/katana-tools.cjs session checkpoint --state S10_RECALL --completed recall_quizzed
 ```
 
-Report the outcome in one sentence. **In full mode, no percentage** (`MAST-05`). **In quick mode,
+Report the outcome in one sentence. **In full mode, no percentage**. **In quick mode,
 with zero MCQs there is no ratio to suppress — report only the free-recall judgement
 (`pass`/`partial`/`fail`), and never state it as `0/0`.** In both modes, state that this is a
-recall signal recorded separately from solve performance (`QUIZ-09`, `MAST-12`) — it does not
+recall signal recorded separately from solve performance — it does not
 change the `PASS`/`FAIL` already recorded.
 
 Exit transition: continue to `S12_RECORD`.
 </step>
 
 <step name="S12_RECORD">
-MAST-01/02, D-11. Reached from `S10_RECALL`. **Skip entirely if `completed_steps` contains
+Reached from `S10_RECALL`. **Skip entirely if `completed_steps` contains
 `attempt_finished`** — re-running this step would double-count the attempt in every later mastery
 computation.
 
@@ -1005,7 +1000,7 @@ node bin/katana-tools.cjs state append --type attempt_finished --problem <slug> 
 ```
 
 Then recompute the derived mastery snapshot — this single call also refreshes the quiz
-aggregates added in plan 02-02, so there is no second command:
+aggregates already present, so there is no second command:
 
 ```bash
 node bin/katana-tools.cjs state recompute
@@ -1061,7 +1056,7 @@ takes no path argument. Check the result: `{ "committed": false, "reason": "noth
 is a valid, non-error outcome (an unchanged session), while a non-zero exit is a real failure.
 
 If the pre-commit hook rejects the commit, show the hook's message and fix the content rather than
-bypassing it — the hook is PRES-03's enforcement, and a pasted statement that leaked into the note
+bypassing it — the hook is the no-verbatim-statement enforcement, and a pasted statement that leaked into the note
 or the solution is exactly what it exists to catch.
 
 **No checkpoint call after this step.** The archive call above has already deleted
@@ -1074,9 +1069,9 @@ session file left to add a `committed` token to.
 
 <step name="S13_NEXT">
 End-of-session summary — print a study card to the terminal, never written to any file in
-this repo or the data repo (printing to chat is not a file write; D-10 governs committed
+this repo or the data repo (printing to chat is not a file write; the path rule governs committed
 files). At most 12 lines total, built only from facts already verified by reading them back
-(PITFALLS.md line 377 — a confident summary of an action that silently failed is worse than
+(a confident summary of an action that silently failed is worse than
 a terse one that is accurate). **`S12_RECORD` has already archived the session and deleted
 `current.json`, so `session resume` returns `resume: false` here** — every path below comes from
 your own working context, carried forward from the step that first produced it, the same idiom
@@ -1102,7 +1097,7 @@ your own working context, carried forward from the step that first produced it, 
 
 All paths are absolute and printed as plain chat text — this is the one place in the whole
 workflow where the data-repo's absolute path is deliberately shown to the user rather than
-withheld; D-10 forbids it appearing in a file committed to this public repo, which printing
+withheld; the path rule forbids it appearing in a file committed to this public repo, which printing
 to the terminal is not.
 
 Then suggest `/clear` followed by `/katana-session` for the next problem (house rule 4) — a fresh
@@ -1115,7 +1110,7 @@ problem deserves a fresh context, not the tail end of a decayed one.
 Each line names its source.
 
 - Open with no menu at `S3_MODE`; state a decision and its basis, then confirm
-  (ARCHITECTURE.md Anti-Pattern 7, PITFALLS.md line 371).
+  (a known anti-pattern).
 - Put no dialogue in a subagent — the hint ladder, the presentation, and the mode prompt all stay
   in the orchestrator, because a subagent cannot talk to the user (Anti-Pattern 4).
 - Pass **paths**, not file contents, into a subagent prompt (context-budget rule 2) — tell the
@@ -1137,11 +1132,11 @@ Each line names its source.
 - Re-entering `S3Q_DRILL` from any later step — the state guard discards the backward `--state`
   while `drilled` still lands, so the drill is silently skipped after a `/clear`.
 - Reconciling the `S7_VERIFY` complexity statement with the reviewer's verdict — the disagreement
-  is the signal (D-12).
+  is the signal.
 - Passing the `S7_VERIFY` statement into the reviewer's spawn prompt.
 - A lecturer `Write` anywhere under `knowledge/patterns/`.
 - A lecturer `Write` directly to `knowledge/problems/<slug>.md` — the note goes to the scratch
-  path it was handed and the orchestrator promotes it, because `LECT-07` says *before* it is
+  path it was handed and the orchestrator promotes it, because the contract says *before* it is
   written.
 - Installing a refused note with the `Write` tool instead of fixing it and re-promoting.
 - Editing the pattern textbook by hand after a failed merge.
@@ -1153,10 +1148,10 @@ Each line names its source.
   `review_recorded` — the levels are the reviewer's, unchanged by the coaching that follows them.
 - Naming the root cause or the fix for a failing test -- including a user-added test --
   without running `hint can-raise` first; a diagnosis is hint content like any other and must
-  clear the same gate (HINT-03/D-16).
+  clear the same gate.
 - Stating any part of the sealed complexity assessment in the conversation before the user
   answers at `S7_VERIFY` step 5 — the sealed JSON exists so the verdict is committed before the
-  user's answer can bias it (GRADE-05).
+  user's answer can bias it.
 - Skipping `S8_REVIEW`'s interview-polish step because every dimension scored 4 or 5 — polish
   runs always, scores or no scores.
 - Replying to a bare "help" or "stuck" message with no response at all -- `S5_ATTEMPT` routes it

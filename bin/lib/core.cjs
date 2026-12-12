@@ -96,7 +96,7 @@ function output(result, raw, rawValue) {
     // "Unresolvable" means exactly `value === undefined`, and nothing else.
     // `false`, `0`, `''` and `null` are all *resolved* values that must
     // print normally with exit code 0 — nine acceptance criteria across
-    // Phase 2 do `test "$(... --pick governed)" = "false"`. A looser
+    // later workflows do `test "$(... --pick governed)" = "false"`. A looser
     // truthiness check, or one that also treats a resolved `null` as
     // unresolvable, breaks every one of them by printing nothing and
     // exiting 1 where `false` was the right answer. Do not loosen this check.

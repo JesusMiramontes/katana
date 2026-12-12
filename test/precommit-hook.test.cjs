@@ -1,5 +1,5 @@
 // Both-directions tests for the generalized hooks/pre-commit leak check
-// (ONB-01 / D-05): a planted absolute data-dir path must be rejected in the
+// a planted absolute data-dir path must be rejected in the
 // public-repo configuration AND in the in-repo-default (no config file)
 // configuration, a commit from inside the data repo containing its own path
 // must be allowed, and a force-added scratch file under the in-repo default

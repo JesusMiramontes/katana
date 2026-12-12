@@ -57,7 +57,7 @@ Body sections, in this order:
 - Include WHY decisions were made, not just what
 - The `<next_action>` must be actionable without reading anything else
 - **Katana divergence from GSD:** GSD deletes its brief after a user-confirmed resume.
-  Katana's resume is automatic and unprompted (D-28), so this file is deleted at clean
+  Katana's resume is automatic and unprompted, so this file is deleted at clean
   session end (`session archive`), **not** at resume. `session resume` only reads
   `current.json` / renders the announcement — it never deletes anything.
 </guidelines>
