@@ -55,6 +55,30 @@ test('parseVerdict reads "idiomatic Java" into the key idiomatic_java', () => {
   assert.equal('idiomatic Java' in r.dimensions, false, 'no space-key leaks through');
 });
 
+test('parseVerdict reads a dimension line whose label is backtick-wrapped', () => {
+  const r = calibration.parseVerdict(
+    'Verdict: PASS\n' +
+    '- `correctness`: level 5 - a\n' +
+    '- `complexity`: level 4 - b\n' +
+    '- `idiomatic Java`: level 1 - c'
+  );
+  assert.equal(r.dimensions.correctness, 5);
+  assert.equal(r.dimensions.complexity, 4);
+  assert.equal(r.dimensions.idiomatic_java, 1);
+});
+
+test('parseVerdict reads a dimension line whose label and level are both inside one bold span', () => {
+  const r = calibration.parseVerdict(
+    'Verdict: PASS\n' +
+    '- **correctness: level 5** - a\n' +
+    '- **complexity: level 4** - b\n' +
+    '- **idiomatic Java: level 3** - c'
+  );
+  assert.equal(r.dimensions.correctness, 5);
+  assert.equal(r.dimensions.complexity, 4);
+  assert.equal(r.dimensions.idiomatic_java, 3);
+});
+
 test('parseVerdict reads a dimension line with no "- " prefix', () => {
   const r = calibration.parseVerdict(
     'Verdict: PASS\n' +

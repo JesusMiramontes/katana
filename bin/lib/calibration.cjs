@@ -65,10 +65,19 @@ function parseVerdict(resultText, identifier = '<result>') {
   // case-insensitively, extract the level with /level\s+([1-5])/. The
   // persisted key for the Java dimension is idiomatic_java (snake_case);
   // the prose label is "idiomatic Java" (space, capital J).
+  //
+  // Markdown emphasis around the label or the level varies run to run
+  // against real spawns (plain text, `backticked`, **bold**, or **bold
+  // wrapping the whole "label: level N" span**) — none of that changes
+  // what was reported, so the backtick/asterisk characters are stripped
+  // before matching rather than before being measured. Stripping is
+  // confined to this local match target; nothing else about the line
+  // (or the verdict line above, which already tolerates emphasis via its
+  // word-boundary match) is altered.
   const dimensions = {};
   const labelPattern = /^-?\s*(correctness|complexity|idiomatic\s+java)\s*:/i;
   for (const rawLine of lines) {
-    const line = rawLine.trim();
+    const line = rawLine.trim().replace(/[`*]/g, '');
     const m = labelPattern.exec(line);
     if (!m) continue;
     const label = m[1].toLowerCase().replace(/\s+/, '_'); // "idiomatic java" -> "idiomatic_java"
