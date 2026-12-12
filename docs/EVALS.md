@@ -95,25 +95,30 @@ present in measured data, not only in the written expectations the cases were de
 
 ## Cost and time per session
 
-**Not measured yet.** Nine recorded sessions on disk predate the session-identifier stamping that
-`katana-tools cost join` keys on, so none of them can be joined to a Claude Code transcript — the
-command reports all nine as `measured: false` with the reason `no-claude-session-id`, which is the
-correct, honest result for a session whose events never carried the field, not a bug to be worked
-around. No session sat after the stamping landed has yet produced a joinable record, so there is
-currently no `n=1, full session, <model>` figure to publish, and none has been invented or
-estimated in its place.
+**`n=1, full session, claude-opus-5`.** Session `s-20261212-0253` (problem `same-tree`) is the
+first joinable record `katana-tools cost join` has produced: 24,573 output tokens, 218,751
+cache-creation input tokens, 9,462,558 cache-read input tokens, 158 plain input tokens, 79
+messages, 8.67 active minutes, and a cost-state upper bound of `$7.7746887499999975`
+(`has_unknown_model_cost: false`) on `claude-opus-5`.
 
-This section will be filled in once a real session exists to measure. The command that will
-produce the figure is `katana-tools cost join` (that is, `node bin/katana-tools.cjs cost join`),
-and it is a **live** measurement, not a frozen claim: it re-reads every recorded session's events
-and transcripts and the numbers move as more sessions are recorded, so re-running it later is
-expected to change what this section says, not just confirm it.
+The honest denominator: 11 total katana sessions on disk, 3 report `measured: true` (non-zero
+`output_tokens` on all three), and 8 report `measured: false` with reason `no-claude-session-id`.
+Three sessions are measured, not one — but only one is published as the headline figure above.
+A quick session skips the quiz batch and shortens the lecture, so it costs materially less than a
+full one, and this document's publishable shape is a single labelled `n=1` figure, not an average
+across sessions of possibly-different modes; silently averaging them would produce a number
+typical of neither. The session published here was identified as the intended subject and is
+independently confirmed full (not quick, `quick=false` on its latest `mode_selected` event) with
+non-zero output tokens, so it stands alone as the one published figure. The other two measured
+sessions exist, are real, and are part of the honest 3-of-11 denominator above — they are not
+hidden — but are not folded into this headline number.
 
-When a figure does land here, it will carry its own sample size and its own mode label in the same
-breath as the number — `n=1, full session, <resolved model id>`, for example — because a quick
-session skips the quiz batch and shortens the lecture, so it costs materially less than a full
-one, and an unlabelled number averaged across modes would mislead a reader into thinking it is
-typical of every session rather than of one specific kind.
+This is the first time this section has been rewritten since the placeholder it replaces, and the
+command that produced the figure is `katana-tools cost join` (that is,
+`node bin/katana-tools.cjs cost join`) — a **live** measurement, not a frozen claim: it re-reads
+every recorded session's events and transcripts, and the numbers move as more sessions are
+recorded. The next time a reader re-runs it, the figures above are expected to have moved, and
+this section is expected to be rewritten again, not appended to.
 
 The measurement definition is already fixed, independent of when the first figure lands, because
 the definition is the hard part and should not shift once real numbers start accumulating:
@@ -141,10 +146,11 @@ the definition is the hard part and should not shift once real numbers start acc
   exclusion carries an existing limitation forward unchanged: it also drops genuine long stretches
   of thinking with no tool call, which would otherwise look identical to an idle gap.
 - Sessions recorded before the session identifier was captured are reported as **not measured**,
-  with a count — nine, at the time of writing — rather than a guess. They are never backfilled and
-  never estimated. The honest statement about today's state is "one session measured, nine not
-  measured" once a joinable session exists, and "zero measured, nine not measured" until then —
-  never a number quietly computed as if all nine had been joinable.
+  with a count — eight, at the time of writing — rather than a guess. They are never backfilled
+  and never estimated. The honest statement about today's state is one session measured and
+  published as the headline (`n=1, full session, claude-opus-5`), two further sessions measured
+  but not folded into that headline, and eight sessions not measured — never a number quietly
+  computed as if all eleven had been joinable.
 
 ## Known weaknesses
 
