@@ -232,6 +232,61 @@ test('aggregateRuns handles an expectation whose verdict is FAIL and one whose v
   assert.equal(accuracy.cases.timeout.verdict.expected, 'NOT-VERIFIED');
 });
 
+// ─── renderAccuracyHeadline ──────────────────────────────────────────────────
+
+test('renderAccuracyHeadline reports full agreement, full accuracy, and all dimension counts for a single fully-agreeing case', () => {
+  const run = resultOf('PASS', 5, 5, 5);
+  const runs = { optimal: [run, run, run, run, run] };
+  const expectations = { optimal: { verdict: 'PASS', dimensions: { correctness: 5, complexity: 5, idiomatic_java: 5 }, tolerance: 1 } };
+
+  const { agreement, accuracy } = calibration.aggregateRuns({ runs, expectations });
+  const headline = calibration.renderAccuracyHeadline(agreement, accuracy);
+
+  assert.match(headline, /verdict agreement 1\/1 cases at 5\/5/);
+  assert.match(headline, /verdict accuracy 1\/1 cases matching/);
+  assert.match(headline, /correctness 1\/1/);
+  assert.match(headline, /complexity 1\/1/);
+  assert.match(headline, /idiomatic_java 1\/1/);
+});
+
+test('renderAccuracyHeadline counts "verdict agreement" as full per-case consensus, not majority', () => {
+  const same = resultOf('PASS', 5, 5, 5);
+  const different = resultOf('PASS', 4, 5, 5);
+  const runs = { optimal: [same, same, same, same, different] };
+  const expectations = { optimal: { verdict: 'PASS', dimensions: { correctness: 5, complexity: 5, idiomatic_java: 5 }, tolerance: 1 } };
+
+  const { agreement, accuracy } = calibration.aggregateRuns({ runs, expectations });
+  const headline = calibration.renderAccuracyHeadline(agreement, accuracy);
+
+  assert.match(headline, /verdict agreement 0\/1 cases at/, '4\\/5 is not full agreement, so the case does not count toward the numerator');
+  // Dimension-level exact/tolerance counts are still correctly reported for
+  // this case even though verdict agreement itself is 0/1.
+  assert.match(headline, /complexity 1\/1/);
+  assert.match(headline, /idiomatic_java 1\/1/);
+});
+
+// ─── regression: 08-UAT.md test 5 ───────────────────────────────────────────
+
+test('regression (08-UAT.md test 5): a live --write against the real CALIBRATION.md preserves the Headline numbers paragraph with matching numbers', () => {
+  const calibrationPath = path.join(
+    ROOT, 'katana', 'fixtures', 'rubric-calibration', 'CALIBRATION.md'
+  );
+  const before = fs.readFileSync(calibrationPath, 'utf-8');
+
+  try {
+    const r = katana(['calibration', 'aggregate', '--write']);
+    assert.equal(r.code, 0, `exit code: ${r.stderr}`);
+
+    const after = fs.readFileSync(calibrationPath, 'utf-8');
+    assert.match(after, /Headline numbers, with denominators/, 'the paragraph survived the write');
+    assert.match(after, /correctness 7\/8/, 'exact-match correctness count matches the pre-fix hand-written number');
+    assert.match(after, /complexity 6\/8/, 'exact-match complexity count matches the pre-fix hand-written number');
+    assert.match(after, /idiomatic_java 2\/8/, 'exact-match idiomatic_java count matches the pre-fix hand-written number');
+  } finally {
+    fs.writeFileSync(calibrationPath, before);
+  }
+});
+
 // ─── CLI: dispatcher wiring + single output() + no unwanted write ──────────
 
 test('CLI: calibration aggregate reaches the fold, is reachable via the dispatcher, and without --write leaves CALIBRATION.md byte-identical', () => {
