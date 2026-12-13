@@ -81,6 +81,21 @@ function renderEdgeCaseTests(edgeCases) {
     .join('\n');
 }
 
+// java.util types a catalog signature may name. Each one found in the signature
+// becomes an explicit import in the generated stub, so a signature such as
+// `List<List<String>> groupAnagrams(String[] strs)` compiles as scaffolded.
+const JAVA_UTIL_TYPES = [
+  'ArrayDeque', 'ArrayList', 'Arrays', 'Collection', 'Collections', 'Deque', 'HashMap',
+  'HashSet', 'Iterator', 'LinkedList', 'List', 'Map', 'PriorityQueue', 'Queue', 'Set',
+  'Stack', 'TreeMap', 'TreeSet',
+];
+
+function javaUtilImports(signature) {
+  const used = JAVA_UTIL_TYPES.filter((t) => new RegExp('\\b' + t + '\\b').test(signature || ''));
+  if (used.length === 0) return '';
+  return used.map((t) => 'import java.util.' + t + ';').join('\n') + '\n\n';
+}
+
 function fillTemplate(tmplContent, vars) {
   let out = tmplContent;
   for (const [key, value] of Object.entries(vars)) {
@@ -176,6 +191,7 @@ function cmdScaffoldProblem(args, raw) {
     const filled = fillTemplate(solutionTmpl, {
       PACKAGE: derived.package,
       CLASS: derived.class,
+      IMPORTS: javaUtilImports(record.signature),
       SIGNATURE: record.signature,
       SLUG: record.slug,
       URL: record.url,
@@ -195,6 +211,7 @@ function cmdScaffoldProblem(args, raw) {
     const filled = fillTemplate(testTmpl, {
       PACKAGE: derived.package,
       CLASS: derived.class,
+      IMPORTS: javaUtilImports(record.signature),
       EDGE_CASE_TESTS: renderEdgeCaseTests(record.required_edge_cases || []),
     });
     fs.mkdirSync(path.dirname(derived.test), { recursive: true });
@@ -238,4 +255,4 @@ function cmdScaffoldProblem(args, raw) {
   }, raw);
 }
 
-module.exports = { cmdScaffoldProblem, derivePaths };
+module.exports = { javaUtilImports, cmdScaffoldProblem, derivePaths };

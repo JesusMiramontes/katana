@@ -71,3 +71,17 @@ test('scaffold materializes shared Node/GraphTestSupport once for graph problems
   assert.ok(fs.existsSync(path.join(mainDir, 'Node.java')));
   assert.ok(fs.existsSync(path.join(testDir, 'GraphTestSupport.java')));
 });
+
+test('javaUtilImports emits one import per java.util type the signature names', () => {
+  const { javaUtilImports } = require('../bin/lib/scaffold.cjs');
+  assert.equal(
+    javaUtilImports('List<List<String>> groupAnagrams(String[] strs)'),
+    'import java.util.List;\n\n',
+  );
+  assert.equal(
+    javaUtilImports('Map<Integer, List<Integer>> build(Set<Integer> seen)'),
+    'import java.util.List;\nimport java.util.Map;\nimport java.util.Set;\n\n',
+  );
+  assert.equal(javaUtilImports('int maxDepth(TreeNode root)'), '');
+  assert.equal(javaUtilImports('int count(Listing x)'), '', 'a type name inside a longer identifier is not a match');
+});
