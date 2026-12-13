@@ -96,6 +96,91 @@ function javaUtilImports(signature) {
   return used.map((t) => 'import java.util.' + t + ';').join('\n') + '\n\n';
 }
 
+// ─── Signature shapes ──────────────────────────────────────────────────────
+//
+// A catalog `signature` is not always one method. Three shapes occur in real
+// records, and only the first can be interpolated straight into
+// `public <signature> { ... }`:
+//
+//   single-method  int[] twoSum(int[] nums, int target)
+//   class-style    class Trie { void insert(String word); boolean search(String word); }
+//   method-pair    String encode(List<String> strs) / List<String> decode(String s)
+//
+// Before this classifier existed, the last two were pasted in as if they were
+// the first, and the result did not parse — so those five problems could never
+// be scaffolded at all.
+//
+// DISCLOSURE, carried into the generated stub as well so the owner reads it
+// where it bites: the review rubric grades complexity against the catalog's
+// single `optimal_time` per problem, and a multi-operation type has one
+// complexity per operation — a trie's insert, search and startsWith are not
+// the same cost. These five now scaffold and compile, and their complexity
+// grading is known-approximate until the catalog can express per-operation
+// complexity.
+
+const SIGNATURE_KINDS = ['single-method', 'class-style', 'method-pair'];
+
+// `<return type> <name>(<params>)` and nothing else. One unnested parameter
+// list, no body, no trailing text.
+function isMethodSignature(text) {
+  return /^[\w$<>[\],.?\s]+\s[A-Za-z_$][\w$]*\([^()]*\)$/.test(text);
+}
+
+function signatureKind(signature) {
+  const s = (signature || '').trim();
+  if (!s) return null;
+  if (/^class\s+[A-Za-z_$][\w$]*\s*\{[\s\S]*\}$/.test(s)) return 'class-style';
+  // Braces that are not the class-style shape mean a method body was pasted in,
+  // which is not a signature.
+  if (/[{}]/.test(s)) return null;
+  if (s.includes('/')) {
+    const halves = s.split('/').map((h) => h.trim());
+    return halves.length === 2 && halves.every(isMethodSignature) ? 'method-pair' : null;
+  }
+  return isMethodSignature(s) ? 'single-method' : null;
+}
+
+// The template stays a dumb interpolation target and gains one `{{BODY}}` slot,
+// rather than growing a second template file. One template means the package
+// declaration, the problem header Javadoc and the class declaration have
+// exactly one definition between all three shapes; a second file would
+// duplicate them and let them drift. The slot is filled here because choosing
+// between shapes is logic, and the template holds no logic.
+function renderSolutionBody(signature) {
+  const s = (signature || '').trim();
+  if (signatureKind(s) === 'single-method') {
+    return (
+      '    public ' + s + ' {\n' +
+      '        throw new UnsupportedOperationException("not implemented");\n' +
+      '    }'
+    );
+  }
+  // class-style, method-pair, and any shape the classifier does not recognise.
+  // An unrecognised shape falls through to here on purpose: a body-less stub
+  // always compiles, and a scaffold that emits Java which does not parse is
+  // the exact failure this whole branch exists to remove.
+  const verbatim = s.split('*/').join('* /');
+  return [
+    '    /**',
+    '     * TODO: hand-write the operations this problem needs.',
+    '     *',
+    '     * Catalog signature, verbatim:',
+    '     *',
+    '     *   ' + verbatim,
+    '     *',
+    '     * This signature declares more than one operation, so the scaffold writes no',
+    '     * method stub for it: which fields each operation needs is part of the problem,',
+    '     * and generating them would hand you the design.',
+    '     *',
+    '     * Known-approximate complexity grading: the review rubric grades complexity',
+    '     * against this problem\'s single catalog optimal_time, and a multi-operation type',
+    '     * has one complexity per operation. The complexity dimension of the verdict on',
+    '     * this problem is approximate until the catalog can express per-operation',
+    '     * complexity. Correctness and idiomatic Java are unaffected.',
+    '     */',
+  ].join('\n');
+}
+
 function fillTemplate(tmplContent, vars) {
   let out = tmplContent;
   for (const [key, value] of Object.entries(vars)) {
@@ -152,6 +237,19 @@ function materializePatternHelpers(pattern, derived, repoRoot) {
 
 // ─── Scaffold command ──────────────────────────────────────────────────────
 
+// Returns true only if the file was there and is now gone. Any failure is
+// swallowed rather than thrown: the caller is already on the compile-error
+// path, and a cleanup problem must not replace the compile output the user
+// needs to read with an unrelated filesystem stack trace.
+function unlinkIfPresent(filePath) {
+  try {
+    fs.unlinkSync(filePath);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 function cmdScaffoldProblem(args, raw) {
   const slugIdx = args.indexOf('--slug');
   const slug = slugIdx !== -1 ? args[slugIdx + 1] : null;
@@ -192,7 +290,7 @@ function cmdScaffoldProblem(args, raw) {
       PACKAGE: derived.package,
       CLASS: derived.class,
       IMPORTS: javaUtilImports(record.signature),
-      SIGNATURE: record.signature,
+      BODY: renderSolutionBody(record.signature),
       SLUG: record.slug,
       URL: record.url,
       RESTATEMENT: record.restatement,
@@ -233,9 +331,35 @@ function cmdScaffoldProblem(args, raw) {
   }
 
   if (compileResult.exitCode !== 0) {
+    // Remove exactly the files THIS invocation created, and never one that
+    // already existed. `solutionExisted`/`testExisted` were captured above,
+    // before anything was written, which is what makes that distinction safe.
+    //
+    // WHY THIS IS NOT OPTIONAL. The compile above is an UNSCOPED,
+    // whole-workspace `test-compile`. A failed scaffold that leaves its
+    // uncompilable Java behind makes every subsequent scaffold call fail on
+    // that same stale file — for all 75 problems, not just this one — until
+    // someone deletes it by hand. One bad template fill bricks the whole tool.
+    //
+    // It is also the only thing standing between a failure and a FALSE
+    // `solution_existed: true` on the next call for this slug.
+    // katana/workflows/interview.md reads `solution_existed: true` as "already
+    // solved, not a fair interview problem", so a leftover stub would
+    // permanently blacklist the problem from mock interviews. Do not remove
+    // this branch and do not make it conditional on anything.
+    //
+    // Deliberately NOT removed: pom.xml and the materialized pattern helpers
+    // (ListNode.java, TreeNode.java, Node.java and their test-side support
+    // classes). Those are shared, self-healing artifacts with their own
+    // survive-a-user-edit contract, already under test; deleting them here
+    // would break that contract and is out of scope for a compile failure.
+    const cleanedUp = [];
+    if (!solutionExisted && unlinkIfPresent(derived.solution)) cleanedUp.push(derived.solution);
+    if (!testExisted && unlinkIfPresent(derived.test)) cleanedUp.push(derived.test);
+
     const combined = (compileResult.stdout + '\n' + compileResult.stderr).trim();
     const lastLines = combined.split('\n').slice(-40).join('\n');
-    output({ scaffolded: false, compile_error: true, detail: lastLines }, raw);
+    output({ scaffolded: false, compile_error: true, detail: lastLines, cleaned_up: cleanedUp }, raw);
     process.exitCode = 1;
     return;
   }
@@ -255,4 +379,6 @@ function cmdScaffoldProblem(args, raw) {
   }, raw);
 }
 
-module.exports = { javaUtilImports, cmdScaffoldProblem, derivePaths };
+module.exports = {
+  javaUtilImports, cmdScaffoldProblem, derivePaths, signatureKind, SIGNATURE_KINDS,
+};

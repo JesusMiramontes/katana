@@ -101,3 +101,62 @@ test('upsert rejects a restatement that looks pasted', () => {
   assert.notEqual(r.code, 0);
   assert.match(r.stderr, /pasted problem statement/);
 });
+
+// Pure-string catalog data invariant, no Maven. A signature the scaffold cannot
+// classify is a catalog defect, not a scaffold defect, which is why this lives
+// here rather than in the Maven-bearing scaffold suite: it must fail fast, in
+// milliseconds, on every run, including on a machine with no `mvn`.
+test('every catalog signature matches exactly one recognised scaffold shape', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const { ROOT } = require('./helpers.cjs');
+  const { signatureKind, SIGNATURE_KINDS } = require('../bin/lib/scaffold.cjs');
+
+  const dir = path.join(ROOT, 'catalog', 'problems');
+  const seen = Object.fromEntries(SIGNATURE_KINDS.map((k) => [k, 0]));
+  let total = 0;
+
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) {
+    const shard = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    for (const [slug, rec] of Object.entries(shard.problems)) {
+      const kind = signatureKind(rec.signature);
+      assert.ok(
+        SIGNATURE_KINDS.includes(kind),
+        `${slug}: the scaffold cannot classify signature ${JSON.stringify(rec.signature)} ` +
+        `(got ${JSON.stringify(kind)}) — it would be scaffolded as a body-less stub`
+      );
+      seen[kind] += 1;
+      total += 1;
+    }
+  }
+
+  assert.equal(total, 75, 'all 75 authored records were classified');
+  // Every recognised shape is actually exercised by real catalog data; a shape
+  // with no record behind it is dead code in the classifier.
+  for (const kind of SIGNATURE_KINDS) {
+    assert.ok(seen[kind] > 0, `no catalog record exercises the ${kind} shape`);
+  }
+});
+
+test('the five multi-operation catalog records classify as the two non-single-method shapes', () => {
+  const { signatureKind } = require('../bin/lib/scaffold.cjs');
+  const expected = {
+    'implement-trie-prefix-tree': 'class-style',
+    'design-add-and-search-words-data-structure': 'class-style',
+    'find-median-from-data-stream': 'class-style',
+    'encode-and-decode-strings': 'method-pair',
+    'serialize-and-deserialize-binary-tree': 'method-pair',
+  };
+  const fs = require('fs');
+  const path = require('path');
+  const { ROOT } = require('./helpers.cjs');
+  const dir = path.join(ROOT, 'catalog', 'problems');
+  const found = {};
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) {
+    const shard = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    for (const [slug, rec] of Object.entries(shard.problems)) {
+      if (slug in expected) found[slug] = signatureKind(rec.signature);
+    }
+  }
+  assert.deepEqual(found, expected);
+});
