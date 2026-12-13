@@ -263,3 +263,181 @@ test('the Node-version guard appears above the first require', () => {
     'the exact Node-floor message string must be present'
   );
 });
+
+// ─── Workflow/skill CLI invocations must resolve in the dispatcher ──────────
+//
+// A workflow that names a noun or verb the dispatcher does not have fails
+// mid-session, after the user has already started a problem, with an exit code
+// the orchestrator reads as a tool failure. There is nothing else in the repo
+// that catches that: the workflows are markdown the agent executes, so a typo
+// in one is invisible until it is run for real. This lint turns that class of
+// dead-session failure into a failing test.
+//
+// It reuses the inventory above and rebuilds none of it: DISPATCHER_NOUNS for
+// "is this a real noun", HELP for "is this a real verb FOR THAT NOUN" (the two
+// tests above already pin HELP and the dispatcher to each other in both
+// directions, so HELP is a safe per-noun index rather than a second source of
+// truth), and VERBLESS for the nouns that legitimately take no verb at all.
+//
+// ANTI-PATTERN BLOCKS ARE LINTED TOO, not skipped. Every workflow has an
+// <anti_patterns> section whose fenced blocks show things deliberately not to
+// do — but what they demonstrate is a wrong *decision* (calling at the wrong
+// moment, reading state from the conversation), never a misspelled CLI. A "do
+// not do this" block that names a nonexistent noun is a defect in its own
+// right: the reader cannot tell whether the command is wrong because it
+// illustrates the anti-pattern or because the CLI drifted under it, and they
+// learn a command shape that does not exist either way. Skipping those blocks
+// would also carve a permanent hole in the lint exactly where copy-paste
+// pressure is highest. So they are in scope.
+//
+// Prose is NOT in scope: it is full of placeholder arguments and narrative
+// mentions. Only fenced ```bash / ```sh blocks are scanned.
+
+// Nouns whose dispatcher case explicitly tolerates a missing verb (`!verb`),
+// derived from the dispatcher source rather than hand-listed, so the lint
+// follows the dispatcher instead of needing to be updated alongside it.
+const NOUN_SLICES = (() => {
+  const marks = [...DISPATCHER_BODY.matchAll(/^    case '([a-z-]+)':/gm)];
+  const out = {};
+  marks.forEach((m, i) => {
+    const end = i + 1 < marks.length ? marks[i + 1].index : DISPATCHER_BODY.length;
+    out[m[1]] = DISPATCHER_BODY.slice(m.index, end);
+  });
+  return out;
+})();
+const NOUNS_DEFAULTING_MISSING_VERB = Object.entries(NOUN_SLICES)
+  .filter(([, slice]) => /!verb/.test(slice))
+  .map(([noun]) => noun);
+
+// Global flags main() strips before the noun/verb are read. The extractor has
+// to strip them the same way or `paths --pick data_repo` looks like a verb.
+function stripGlobalFlags(tokens) {
+  const out = tokens.slice();
+  const rawIdx = out.indexOf('--raw');
+  if (rawIdx !== -1) out.splice(rawIdx, 1);
+  const pickIdx = out.indexOf('--pick');
+  if (pickIdx !== -1) out.splice(pickIdx, 2);
+  return out;
+}
+
+// Returns null when the text is not an invocation at all (a documentation
+// placeholder such as `<noun> <verb>`), otherwise { noun, verb, ok, reason }.
+function resolveInvocation(argText) {
+  const tokens = stripGlobalFlags(argText.trim().split(/\s+/).filter(Boolean));
+  const noun = tokens[0] || null;
+  if (!noun || !/^[a-z][a-z-]*$/.test(noun)) return null;
+
+  if (!DISPATCHER_NOUNS.includes(noun)) {
+    return { noun, verb: null, ok: false, reason: `no dispatcher noun '${noun}'` };
+  }
+
+  // For a VERBLESS noun the second slot is a positional argument or a flag by
+  // definition, never a verb — `test two-sum` must not read `two-sum` as a
+  // verb and then be rejected for naming a verb `test` does not have.
+  if (VERBLESS.includes(noun)) return { noun, verb: null, ok: true, reason: null };
+
+  // Otherwise a token is a verb only if it looks like one: `--flag`, `<slug>`,
+  // `$VAR` and `"$ARGUMENTS"` all occupy the verb slot without being verbs.
+  const verb = tokens[1] && /^[a-z][a-z-]*$/.test(tokens[1]) ? tokens[1] : null;
+
+  const verbs = (HELP[noun] || []).map((e) => e.verb);
+  if (verb === null) {
+    const ok = VERBLESS.includes(noun) || NOUNS_DEFAULTING_MISSING_VERB.includes(noun);
+    return ok
+      ? { noun, verb, ok: true, reason: null }
+      : { noun, verb, ok: false, reason: `'${noun}' needs a verb (one of ${verbs.join(', ')})` };
+  }
+  if (!verbs.includes(verb)) {
+    return { noun, verb, ok: false, reason: `no verb '${verb}' under '${noun}' (has ${verbs.join(', ')})` };
+  }
+  return { noun, verb, ok: true, reason: null };
+}
+
+function extractInvocations(content) {
+  const lines = content.split(/\r?\n/);
+  const found = [];
+  let fence = null;
+  for (let i = 0; i < lines.length; i++) {
+    const open = /^\s*```([a-zA-Z]*)\s*$/.exec(lines[i]);
+    if (open) {
+      fence = fence === null ? open[1].toLowerCase() : null;
+      continue;
+    }
+    if (fence !== 'bash' && fence !== 'sh') continue;
+
+    // Rejoin trailing-backslash continuations so a flag on the next physical
+    // line is not mistaken for the start of a new command.
+    let joined = lines[i];
+    let j = i;
+    while (/\\\s*$/.test(joined) && j + 1 < lines.length) {
+      j += 1;
+      joined = joined.replace(/\\\s*$/, ' ') + lines[j];
+    }
+    for (const m of joined.matchAll(/katana-tools\.cjs\s+(.*)$/g)) {
+      found.push({ line: i + 1, argText: m[1], raw: joined.trim() });
+    }
+  }
+  return found;
+}
+
+function workflowAndSkillFiles() {
+  const out = [];
+  const wf = path.join(ROOT, 'katana', 'workflows');
+  for (const f of fs.readdirSync(wf).filter((x) => x.endsWith('.md'))) out.push(path.join(wf, f));
+  const skills = path.join(ROOT, '.claude', 'skills');
+  for (const d of fs.readdirSync(skills, { withFileTypes: true })) {
+    if (!d.isDirectory()) continue;
+    const p = path.join(skills, d.name, 'SKILL.md');
+    if (fs.existsSync(p)) out.push(p);
+  }
+  return out;
+}
+
+test('every CLI invocation in a workflow or skill bash block resolves in the dispatcher', () => {
+  const files = workflowAndSkillFiles();
+  assert.ok(files.length >= 12, `expected the workflows and the skills, found ${files.length}`);
+
+  const failures = [];
+  let checked = 0;
+  for (const file of files) {
+    const rel = path.relative(ROOT, file);
+    for (const inv of extractInvocations(fs.readFileSync(file, 'utf8'))) {
+      const r = resolveInvocation(inv.argText);
+      if (r === null) continue; // documentation placeholder, not an invocation
+      checked += 1;
+      if (!r.ok) failures.push(`${rel}:${inv.line}: ${r.reason}\n    ${inv.raw}`);
+    }
+  }
+
+  // A floor, not a pin. 57 invocations resolve today; a lint that silently
+  // stopped matching (a changed fence style, a renamed binary path) would
+  // otherwise pass vacuously forever.
+  assert.ok(checked >= 50, `the extractor found only ${checked} invocations — it has stopped matching`);
+  assert.deepEqual(failures, [], 'unresolvable CLI invocations:\n' + failures.join('\n'));
+});
+
+test('the CLI-invocation lint rejects a misspelled noun and a misspelled verb', () => {
+  // Teeth, proven on synthetic strings. Writing a broken invocation into a real
+  // workflow file to prove this would leave a wrong command in shipped docs.
+  const badNoun = resolveInvocation('sesion resume');
+  assert.equal(badNoun.ok, false);
+  assert.match(badNoun.reason, /no dispatcher noun 'sesion'/);
+
+  const badVerb = resolveInvocation('session resum');
+  assert.equal(badVerb.ok, false);
+  assert.match(badVerb.reason, /no verb 'resum' under 'session'/);
+
+  const missingVerb = resolveInvocation('state --type problem_selected');
+  assert.equal(missingVerb.ok, false);
+  assert.match(missingVerb.reason, /'state' needs a verb/);
+
+  // And it does not cry wolf on the real shapes the workflows actually use.
+  assert.equal(resolveInvocation('session resume').ok, true);
+  assert.equal(resolveInvocation('state append --type problem_selected').ok, true);
+  assert.equal(resolveInvocation('test two-sum').ok, true, 'a verbless noun with a positional arg');
+  assert.equal(resolveInvocation('validate-md --promote').ok, true, 'a verbless noun with a flag');
+  assert.equal(resolveInvocation('paths --pick data_repo').ok, true, '--pick is a global flag, not a verb');
+  assert.equal(resolveInvocation('paths show --raw').ok, true, '--raw is a global flag');
+  assert.equal(resolveInvocation('read-file "$ARGUMENTS"').ok, true);
+  assert.equal(resolveInvocation('<noun> <verb> [flags]'), null, 'a documentation placeholder is not an invocation');
+});
