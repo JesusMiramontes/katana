@@ -332,3 +332,93 @@ test('upsertSection replaces only the named section on a second call, never dupl
   assert.match(twice, /keep me/, 'section before the target is untouched');
   assert.match(twice, /after me/, 'section after the target is untouched');
 });
+
+// ─── The shipped reviewer model must be the calibrated reviewer model ──────
+//
+// The published tables in docs/EVALS.md measure whatever model
+// scripts/calibrate.sh spawned. If the shipped agent definition does not name
+// that same model, the strongest artifact in the repository measures a
+// configuration the tool does not ship.
+//
+// DESIGN CONSTRAINT, deliberate: the primary assertion compares two strings
+// that both live in THIS repository — the `model:` value in the agent's
+// frontmatter and the `--model` value in the driver. It does NOT map the alias
+// `sonnet` onto the `canonical_model: claude-sonnet-5` recorded in the saved
+// run files. That mapping is resolved by the Claude Code CLI at spawn time and
+// this repository cannot verify it; asserting it would certify a claim we
+// cannot check, and would keep passing while the published tables went stale.
+
+const REVIEWER_AGENT_PATH = path.join(ROOT, '.claude', 'agents', 'katana-code-reviewer.md');
+const CALIBRATE_SH_PATH = path.join(ROOT, 'scripts', 'calibrate.sh');
+
+function frontmatterValue(filePath, key) {
+  const src = fs.readFileSync(filePath, 'utf-8');
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(src);
+  assert.ok(m, `${path.basename(filePath)} opens with a YAML frontmatter block`);
+  const line = m[1]
+    .split(/\r?\n/)
+    .find((l) => new RegExp(`^${key}:\\s`).test(l));
+  assert.ok(line, `${path.basename(filePath)} frontmatter declares \`${key}:\``);
+  return line.slice(key.length + 1).trim().replace(/^["']|["']$/g, '');
+}
+
+function driverModels() {
+  const src = fs.readFileSync(CALIBRATE_SH_PATH, 'utf-8');
+  return [...src.matchAll(/--model\s+([A-Za-z0-9._-]+)/g)].map((m) => m[1]);
+}
+
+test('every --model occurrence in the calibration driver names the same model', () => {
+  const models = driverModels();
+  assert.ok(models.length >= 2, `expected the preflight and the matrix spawn, found ${models.length}`);
+  const unique = [...new Set(models)];
+  assert.deepEqual(
+    unique,
+    [unique[0]],
+    `calibrate.sh passes more than one model (${models.join(', ')}) — the preflight and the ` +
+    'matrix spawn have drifted apart, so the matrix no longer measures what the preflight checked'
+  );
+});
+
+test('the shipped blind reviewer agent names the model the calibration driver ran', () => {
+  const shipped = frontmatterValue(REVIEWER_AGENT_PATH, 'model');
+  const calibrated = driverModels()[0];
+  assert.equal(
+    shipped,
+    calibrated,
+    `.claude/agents/katana-code-reviewer.md ships \`model: ${shipped}\` but ` +
+    `scripts/calibrate.sh calibrated \`--model ${calibrated}\`. Edit both together, or ` +
+    're-run the matrix and republish docs/EVALS.md — the published tables describe the ' +
+    'calibrated model, not the shipped one, until these agree.'
+  );
+});
+
+test('the saved run files are internally consistent about the model they recorded', () => {
+  // Internal consistency ONLY. This asserts the forty committed run files agree
+  // with each other, so the published tables are not folded from a mixed-model
+  // matrix. It deliberately asserts NOTHING about how the alias above resolves
+  // to this canonical identifier.
+  const runsDir = path.join(ROOT, 'katana', 'fixtures', 'rubric-calibration', 'runs');
+  const files = fs
+    .readdirSync(runsDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .flatMap((d) =>
+      fs
+        .readdirSync(path.join(runsDir, d.name))
+        .filter((f) => /^run-\d+\.json$/.test(f))
+        .map((f) => path.join(runsDir, d.name, f))
+    );
+  assert.ok(files.length > 0, 'at least one saved run file exists');
+
+  const seen = new Map();
+  for (const f of files) {
+    const model = JSON.parse(fs.readFileSync(f, 'utf-8')).canonical_model;
+    if (!seen.has(model)) seen.set(model, []);
+    seen.get(model).push(path.relative(ROOT, f));
+  }
+  assert.equal(
+    seen.size,
+    1,
+    'saved run files record more than one canonical_model: ' +
+    [...seen.entries()].map(([m, fl]) => `${m} (${fl.length} files, e.g. ${fl[0]})`).join('; ')
+  );
+});

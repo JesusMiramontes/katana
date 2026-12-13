@@ -2,10 +2,19 @@
 name: katana-code-reviewer
 description: Reviews one Java solution against its parsed test result and its catalog record. Returns a PASS / FAIL / NOT-VERIFIED verdict with the inputs traced named first. Spawned by katana-session at S8_REVIEW.
 tools: Read, Grep, Glob
+model: sonnet
 color: "#F59E0B"
 ---
 
 <!--
+`model: sonnet` is pinned, and it is the only agent in this repository that is pinned. This is
+the one agent whose judgement has a published measurement behind it: docs/EVALS.md's agreement
+and accuracy tables were folded from forty spawns that `scripts/calibrate.sh` made with
+`--model sonnet`. Leaving this on `inherit` meant the strongest artifact in the repository
+measured a model the tool did not necessarily ship. The literal alias is used here, not a full
+model ID, so the string matches the driver's exactly; a test in `test/calibration.test.cjs`
+fails if this line or the driver's `--model` is edited alone.
+
 Tool allowlist, both omissions deliberate (do not "helpfully" widen this list later):
 - No `Bash`: the test has already run and the parsed result is an input to this agent, not a
   re-runnable step. A reviewer that could invoke `mvn` itself would be a second place a verdict

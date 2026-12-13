@@ -27,6 +27,22 @@ version are read off the forty saved run files rather than quoted from memory, b
 sonnet` is an alias and recording the alias would record nothing useful: every one of the forty
 files carries `canonical_model: claude-sonnet-5` and `claude_version: 2.1.277 (Claude Code)`.
 
+**What the pin does and does not buy.** The shipped reviewer agent now carries `model: sonnet`
+in its own frontmatter, the same alias the driver above passes, and a test in
+`test/calibration.test.cjs` fails if either string is edited without the other — so the one
+difference that used to exist between the measured model and the shipped model is closed and
+kept closed. That is the whole of the claim. The tables below still do not describe the
+configuration a real session runs, because the model was only one of at least four differences:
+the calibration spawns are headless `claude -p` processes with the prompt on stdin, the shipped
+reviewer is spawned mid-session from S8_REVIEW with a different prompt shape; the calibration
+prompt hands over paths only and says so explicitly, where a real session's review step is
+reached with a live conversation behind it; the calibration runs are scoped with `--add-dir` to
+a per-run temp directory holding three normalised fixture files, where a real review reads the
+actual practice workspace and data repo; and this project's `CLAUDE.md` is injected into the
+headless spawns too, which `scripts/calibrate.sh`'s header comment documents as tested rather
+than assumed, along with the two suppression flags that were tried and rejected the custom agent
+outright. Each of those remains unmeasured.
+
 The run count was fixed at five per case **before** any run was made, and no case was ever
 re-run to settle a close result. A run count that reacts to the outcome biases the very rate it
 is trying to measure — five runs chosen after seeing four disagree is not the same experiment as
