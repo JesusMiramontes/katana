@@ -47,7 +47,7 @@ committed file.
 | `katana/workflows/` | The markdown the skills execute: `session`, `interview`, `quiz`, `progress`, `backend`, `setup` |
 | `katana/references/`, `katana/templates/`, `katana/fixtures/` | Rubrics, the md section contract, presentation templates, reviewer-calibration fixtures |
 | `catalog/` | Problem records (`problems/*.json`, sharded by pattern), list membership (`lists/`), backend topics |
-| `.claude/` | Skills (`/katana-*`), agents (catalog builder, blind code reviewer, lecturer), and the committed permission settings |
+| `.claude/` | Skills (`/katana-*`), agents (catalog builder, complexity assessor, blind code reviewer, lecturer), and the committed permission settings |
 | `test/` | `node --test` suite, zero dependencies |
 | `hooks/` | The `pre-commit` guard installed into both repos |
 

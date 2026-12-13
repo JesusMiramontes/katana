@@ -647,31 +647,28 @@ ordering is the requirement**, via a **sealed-commitment protocol**: the tutor's
 assessment is derived and written to disk, unseen by the user, before the user is asked for
 theirs, and never revised afterward. This is the same ask-first-then-reveal shape
 `katana/workflows/interview.md`'s `I5_FOLLOWUPS` → `I6_SCORE`/`I7_DEBRIEF` already uses for the
-candidate's complexity answer — there the "sealing" is structural (a blind subagent review);
-here it is a scratch file, because this step runs in the main conversation, not through a
-subagent. Stating a verdict after the user's, or stating any part of it out loud before it is
+candidate's complexity answer, and here too the sealing is structural: a subagent derives and
+writes the assessment. Never write it from this conversation — a file written here is shown on
+the user's screen as it is written, which hands them the answer one line above the question.
+Stating a verdict after the user's, or stating any part of it out loud before it is
 sealed, both reopen the two failures this protocol exists to prevent — sycophantic agreement
 with whatever they said, and a fabricated class nobody checked.
 
-1. **Read `katana/references/java-operation-costs.md` with the `Read` tool, every single time you
-   reach this point.** It is deliberately absent from the skill's `<execution_context>`, for the
-   same instruction-decay reason `hint-ladder.md` is read at `S6_HINT` — a table in a file re-read
-   at the step does not drift, a table recalled from memory does, and fabricated Big-O is the
-   failure this file exists to prevent.
-2. Read the user's solution file. Its path is `current.json`'s `files.solution` — obtain it from
-   `node bin/katana-tools.cjs session resume`, never from conversational memory (house rule 3).
-3. Work out, privately and with no hedging and no "approximately": **time**, **space**, and
-   **the single dominating operation with the file and line it is on**, looked up against the
-   cost table, and compared against `record.optimal_time` / `record.optimal_space` with the gap
-   named on whichever side it falls. **Say none of this in the conversation yet.**
-4. Seal it to disk before saying anything, with the `Write` tool, at
-   `<dataRepo>/state/scratch/complexity-<slug>-<timestamp>.json` (`<dataRepo>` is the same
-   `paths.data_repo` value noted at `S0_INIT`; `<timestamp>` is `YYYYMMDD-HHMMSS` UTC) — the
-   write-through scratch exception house rule 1 names (`state/scratch/` is "never committed," not
-   "never hand-edited"). The JSON carries `{"time":"...","space":"...","dominating_operation":
-   "... (file:line)","cost_table_note":"...","catalog_optimal_time":"...",
-   "catalog_optimal_space":"...","gap":"..."}`. This file is the commitment; once written it is
-   never edited or regenerated for this attempt.
+1. Get the solution path from `current.json`'s `files.solution` via
+   `node bin/katana-tools.cjs session resume`, never from conversational memory (house rule 3),
+   and the catalog record shard path the record was resolved from at `S1_SELECT`.
+2. Build the output path `<dataRepo>/state/scratch/complexity-<slug>-<timestamp>.json`
+   (`<dataRepo>` is the `paths.data_repo` value noted at `S0_INIT`; `<timestamp>` is
+   `YYYYMMDD-HHMMSS` UTC) — the write-through scratch exception house rule 1 names.
+3. Spawn `katana-complexity-assessor` with a prompt containing only a `<required_reading>` block
+   of the solution path, the catalog record shard path and
+   `katana/references/java-operation-costs.md`, plus the slug and the output path. Add the
+   literal line: "You are receiving paths only. Do not request conversation context." Do not
+   read `java-operation-costs.md` or work out the complexity yourself — this conversation must
+   not know the assessment before the user answers.
+4. The agent returns one line, `SEALED <path>`. Do not read that file yet. If the reply is
+   anything else, say so in one sentence, skip the rest of this tail
+   and continue to `Append test_run` below — never fall back to deriving the assessment here.
 5. **Only now** ask the user, in one message, what they think the time complexity, space
    complexity, and dominating operation are. Say nothing else about your own assessment in this
    message.
