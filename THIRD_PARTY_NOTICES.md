@@ -3,6 +3,16 @@
 Katana includes material from the projects below. Each is MIT-licensed; the full, unmodified
 notice for each is reproduced here, as MIT requires.
 
+## Catalog content
+
+Code and catalog content ship under the same MIT license as the rest of Katana ([LICENSE](LICENSE)).
+`catalog/lists/blind75.json` records the membership and ordering of the Blind 75
+list, which derives from the MIT-licensed `tech-interview-handbook`
+(https://github.com/yangshun/tech-interview-handbook). The problem restatements,
+constraints, edge cases and complexity notes in `catalog/problems/*.json` are
+Katana's own work. No LeetCode problem statement text is included in this
+repository.
+
 ## get-shit-done (GSD)
 
 Upstream: https://github.com/gsd-build/get-shit-done (archived 2026-06-26)
