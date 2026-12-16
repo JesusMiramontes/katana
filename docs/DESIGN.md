@@ -270,3 +270,23 @@ pinned for that reason. Legacy events with no `problem` field are attributed onl
 session names exactly one problem, so the very first two-sum attempt appears in the review list
 while `mastery.json` still ignores it.
 
+## Recruiter follow-ups — practice that never moves the score
+
+**Why it exists**
+Interviewers rarely stop at the first correct answer: "now without sorting", "now in constant
+space". That is worth practising, but a harder variation should not drag a pattern's mastery band
+down, and an easy one should not inflate it.
+
+**The mechanism**
+`/katana-followup` opens a run with `flow: followup`. Each variation gets its own class and test
+(`<Class>Followup<Id>`), so the original is never edited and review mode can still put it aside.
+The normal hint gate, sealed complexity assessment and blind reviewer run unchanged, fed a
+"variant record" shaped like a catalog record. Isolation is structural, not instructed:
+`state append` stamps the follow-up's own events, and `readEvents()` drops stamped events, so
+every results reader skips them without knowing follow-ups exist. A replay test pins
+`mastery.json` as identical with and without a follow-up.
+
+**What's still open**
+Variant records are inputs the reviewer calibration never measured, so a follow-up's verdict
+carries less evidence than a catalog problem's.
+

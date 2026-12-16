@@ -1094,6 +1094,31 @@ the attempt in every later mastery computation — **but still run every later p
 (recompute, index, frontmatter, archive, commit), which are all idempotent. That is what makes a
 crash or a `/clear` in the middle of this step safe.
 
+**Follow-up offer — first, before anything is appended.** Skip it when `completed_steps` contains
+`followup_offered` or the outcome is `abandoned`. Otherwise ask once (`AskUserQuestion`,
+`header: "Follow-up"`): "Want a recruiter-style follow-up on this problem — a moderate variation
+solved as a new method? It's optional and doesn't change this result." Then record the answer:
+
+- **yes:**
+
+  ```bash
+  node bin/katana-tools.cjs session checkpoint --followup-answer yes --completed followup_offered
+  ```
+
+- **no** — recorded, so it shows as declined in `/katana-review` and is not offered again:
+
+  ```bash
+  node bin/katana-tools.cjs followup decline --slug <slug>
+  ```
+
+  ```bash
+  node bin/katana-tools.cjs session checkpoint --followup-answer no --completed followup_offered
+  ```
+
+Asking here, before `attempt_finished` and before the archive, is deliberate: the answer lands in
+this same commit, and a user who stops at the question resumes into this step, not into a second
+`attempt_finished`.
+
 **Review, abandoned:** when `flow` is `review` and the outcome is `abandoned`, bring the earlier
 solution back first (a swap: today's partial file is archived, not deleted):
 
@@ -1223,8 +1248,10 @@ workflow where the data-repo's absolute path is deliberately shown to the user r
 withheld; the path rule forbids it appearing in a file committed to this public repo, which printing
 to the terminal is not.
 
-Then suggest `/clear` followed by `/katana-session` for the next problem (house rule 4) — a fresh
-problem deserves a fresh context, not the tail end of a decayed one.
+Then, if the user said **yes** to the follow-up at `S12_RECORD`, tell them to run `/clear` and then
+`/katana-followup <slug>` (house rule 4 — the follow-up gets a fresh context). Otherwise suggest
+`/clear` followed by `/katana-session` for the next problem — a fresh problem deserves a fresh
+context, not the tail end of a decayed one.
 </step>
 
 </process>

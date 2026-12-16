@@ -422,5 +422,5 @@ function offendingFiles(compilerOutput) {
 module.exports = {
   javaUtilImports, cmdScaffoldProblem, derivePaths, signatureKind, SIGNATURE_KINDS,
   scaffoldProblem, testAuthoringStatus, renderSolutionStub, offendingFiles, fillTemplate, renderSolutionBody,
-  isMethodSignature, toClassName, toPackageSegment,
+  isMethodSignature, toClassName, toPackageSegment, renderEdgeCaseTests,
 };

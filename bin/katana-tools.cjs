@@ -58,7 +58,7 @@ const HELP = {
                         { verb: 'upsert',        description: 'insert or replace one authored catalog record' },
                         { verb: 'patterns',      description: 'list every pattern the catalog knows' }],
   scaffold:            [{ verb: 'problem',       description: 'materialize the Maven solution and test files for one problem' }],
-  test:                [{ verb: '',              description: 'run the problem test class through Maven and return the verdict' }],
+  test:                [{ verb: '',              description: 'run the problem test class through Maven and return the verdict; --followup <id> runs a follow-up class' }],
   'validate-md':       [{ verb: '',              description: 'validate a markdown file against the five-section contract; --promote to write' }],
   'repair-frontmatter':[{ verb: '',              description: 'rewrite note frontmatter from the event log; optional --problem <slug>' }],
   textbook:            [{ verb: 'merge',         description: 'merge a lecturer-written section into a pattern textbook' },
@@ -76,6 +76,11 @@ const HELP = {
                         { verb: 'prepare',       description: 'put the old solution aside and scaffold a fresh file: --slug <slug>' },
                         { verb: 'blind-pair',    description: 'write old and new solutions as A/B for the blind comparer; --cleanup removes them' },
                         { verb: 'restore',       description: 'swap the old solution back, archiving the new one: --slug <slug> [--abandon]' }],
+  followup:            [{ verb: 'start',         description: 'open a recruiter follow-up run on a solved problem: --slug <slug>' },
+                        { verb: 'select',        description: 'choose the variation: --slug --id --method "<signature>" --constraint "<line>"' },
+                        { verb: 'prepare',       description: 'create the follow-up class and test, compile, write the variant record: --slug [--edge-cases <json>]' },
+                        { verb: 'decline',       description: 'record that the offered follow-up was declined: --slug <slug>' },
+                        { verb: 'note',          description: 'upsert the follow-up row in knowledge/followups/<slug>.md: --slug --json' }],
   env:                 [{ verb: 'doctor',        description: 'report every environment finding in one pass' },
                         { verb: 'fix',           description: 'apply or return the fix for one finding: --id <finding-id>' }],
 };
@@ -409,6 +414,18 @@ function runCommand(command, args, raw) {
       else if (verb === 'blind-pair') review.cmdReviewBlindPair(args, raw);
       else if (verb === 'restore') review.cmdReviewRestore(args, raw);
       else error('Usage: katana-tools review <list|suggest|start|prepare|blind-pair|restore>');
+      break;
+    }
+
+    case 'followup': {
+      const verb = args[1];
+      const followup = require('./lib/followup.cjs');
+      if (verb === 'start') followup.cmdFollowupStart(args, raw);
+      else if (verb === 'select') followup.cmdFollowupSelect(args, raw);
+      else if (verb === 'prepare') followup.cmdFollowupPrepare(args, raw);
+      else if (verb === 'decline') followup.cmdFollowupDecline(args, raw);
+      else if (verb === 'note') followup.cmdFollowupNote(args, raw);
+      else error('Usage: katana-tools followup <start|select|prepare|decline|note>');
       break;
     }
 

@@ -195,6 +195,7 @@ next-message suggestion can pre-fill the answer to a question the tutor just ask
 | `/katana-session blind75 #4` | guided tutoring on one problem: restatement, hint ladder, Maven scaffold, tests, blind code review, lecture, recall quiz |
 | `/katana-interview [problem] [--minutes 45] [--lang en\|es]` | timed mock interview with no hints: clarifying questions, follow-ups and an extension, blind code review, communication scored against `katana/references/interview-rubric.md`, hiring signal |
 | `/katana-review [age\|grade\|topic\|suggest]` | re-solve a problem you already solved: list them by when, how it went or topic (or ask for a suggestion), put the old solution aside, solve again from a fresh file through the normal loop, then a blind old-vs-new comparison |
+| `/katana-followup [problem]` | optional recruiter-style follow-up after a solve (offered at the end of every session and review): a moderate variation such as "without `.sort`" or "O(1) extra space", solved as a new method with its own tests through the same loop; tracked as done or declined, never counted in your results |
 | `/katana-quiz <pattern>` | prove recall on a DSA pattern without starting a problem |
 | `/katana-backend [topic]` | senior Java backend drill (concurrency, Spring, JPA, Kafka/microservices, AWS, system design…) keyed to `catalog/backend/topics.json` |
 | `/katana-progress` | narrative mastery report: bands per pattern, hint depth over time, next-problem recommendation — never a percentage |

@@ -150,7 +150,29 @@ function cmdTest(args, raw) {
     error('No catalog record for ' + slug + '. Scaffold it first.');
   }
 
-  const derived = scaffold.derivePaths(record);
+  // Which test class: the problem's own, or — only when asked explicitly with --followup —
+  // a follow-up's. Inside a follow-up run a plain `test <slug>` on the follow-up's own problem
+  // is refused rather than silently running the original class. --standalone (used by
+  // workflows that run alongside a session, e.g. the interview) ignores current.json.
+  const fIdx = args.indexOf('--followup');
+  const followupId = fIdx !== -1 ? args[fIdx + 1] : null;
+  const standalone = args.includes('--standalone');
+  const cur = standalone ? null : require('./core.cjs').readJson(path.join(paths.sessionDir(), 'current.json'), null);
+  const inFollowup = cur && cur.flow === 'followup' && cur.problem === slug;
+  if (followupId !== null && followupId !== undefined) {
+    assertSlug(followupId, 'follow-up id');
+    if (!inFollowup || !cur.followup || cur.followup.id !== followupId) {
+      error(`--followup ${followupId} does not match the follow-up in progress` +
+        (inFollowup && cur.followup ? ` (${cur.followup.id})` : ''));
+    }
+  } else if (inFollowup) {
+    const hint = cur.followup ? ` --followup ${cur.followup.id}` : '';
+    error(`a follow-up on ${slug} is in progress; run \`katana-tools test ${slug}${hint}\``);
+  }
+
+  const derived = followupId
+    ? require('./followup.cjs').followupPaths(record, followupId)
+    : scaffold.derivePaths(record);
 
   // Delete any stale report before the run - a stale report from a previous
   // run is the most plausible way to report a PASS for a run that did not
