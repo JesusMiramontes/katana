@@ -132,6 +132,18 @@ function writeSettingsLocalRules(dataRepoPath) {
   return { target, added };
 }
 
+function gitHooksDir(repoRoot) {
+  const dotGit = path.join(repoRoot, '.git');
+  try {
+    if (fs.existsSync(dotGit) && fs.statSync(dotGit).isFile()) {
+      const r = require('child_process').spawnSync('git', ['-C', repoRoot, 'rev-parse', '--git-path', 'hooks'], { encoding: 'utf8' });
+      const out = (r.stdout || '').trim();
+      if (r.status === 0 && out) return path.isAbsolute(out) ? out : path.join(repoRoot, out);
+    }
+  } catch (_) { /* fall through to the plain layout */ }
+  return path.join(dotGit, 'hooks');
+}
+
 function sha256OfFile(filePath) {
   if (!fs.existsSync(filePath)) return null;
   const content = fs.readFileSync(filePath);
@@ -410,7 +422,9 @@ function cmdEnvDoctor(raw) {
   const repoRoot = paths.repoRoot();
   const committedHookPath = path.join(repoRoot, 'hooks', 'pre-commit');
   const committedHookSha = sha256OfFile(committedHookPath);
-  const publicHookPath = path.join(repoRoot, '.git', 'hooks', 'pre-commit');
+  // In a git worktree `.git` is a file and hooks live in the main checkout's shared
+  // hooks dir, so resolve the path through git instead of assuming `.git/hooks`.
+  const publicHookPath = path.join(gitHooksDir(repoRoot), 'pre-commit');
   const publicHookSha = sha256OfFile(publicHookPath);
   let hookIssues = [];
   if (!publicHookSha || publicHookSha !== committedHookSha) {
@@ -570,6 +584,13 @@ function cmdEnvFix(args, raw) {
       // not a single CLI fix. This fix handles the public repo's copy.
       const repoRoot = paths.repoRoot();
       const src = path.join(repoRoot, 'hooks', 'pre-commit');
+      // A worktree shares the main checkout's hooks dir; writing there from a feature
+      // branch would silently change the main checkout's hook. Refuse instead.
+      const dotGit = path.join(repoRoot, '.git');
+      if (fs.existsSync(dotGit) && fs.statSync(dotGit).isFile()) {
+        result = { id, fixed: false, requires_user: true, command: null, detail: 'this checkout is a git worktree; install the hook from the main checkout instead' };
+        break;
+      }
       const dest = path.join(repoRoot, '.git', 'hooks', 'pre-commit');
       if (!fs.existsSync(src)) {
         result = { id, fixed: false, requires_user: false, command: null, detail: 'hooks/pre-commit not found' };

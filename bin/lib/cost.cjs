@@ -409,7 +409,8 @@ function parseNamedArgs(args, valueFlags) {
 
 function cmdCostJoin(args, raw) {
   const { session } = parseNamedArgs(args, ['session']);
-  const events = state.readEvents();
+  // Follow-up sessions are real time spent, so cost keeps them (readAllEvents).
+  const events = state.readAllEvents();
   const projectsRoot = paths.claudeProjectsDir();
   let result = joinSessionCosts({ events, projectsRoot });
   if (session) {

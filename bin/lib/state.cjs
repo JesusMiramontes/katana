@@ -32,7 +32,23 @@ const EVENT_TYPES = Object.freeze([
   'cards_pushed',
   'interview_scored',
   'session_ended',
+  // Review mode and recruiter follow-ups (see katana/references/review-and-followup.md).
+  'review_compared',
+  'followup_finished',
 ]);
+
+// A follow-up never changes the user's results. Every event appended while
+// current.json.flow is "followup" is stamped `flow: "followup"` (plus `variant`), but only
+// for the event types a follow-up itself emits and only for the follow-up's own problem,
+// so a quiz or an interview run alongside it is never swept up. readEvents() then drops
+// stamped events for every historical reader (mastery, stats, index, frontmatter), and
+// readAllEvents() keeps them for the readers that need them (hint gate, seq, review list).
+const FOLLOWUP_STAMPED_TYPES = Object.freeze([
+  'session_started', 'session_resumed', 'session_ended', 'problem_selected', 'scaffolded',
+  'hint_used', 'test_run', 'review_recorded', 'lecture_written', 'followup_finished',
+]);
+const SESSION_LIFECYCLE_TYPES = Object.freeze(['session_started', 'session_resumed', 'session_ended']);
+const RESERVED_PAYLOAD_KEYS = Object.freeze(['problem', 'patterns', 'flow', 'variant']);
 
 const ENVELOPE_KEYS = ['v', 'ts', 'session', 'seq', 'event'];
 
@@ -68,7 +84,15 @@ function parseNamedArgs(args, valueFlags) {
  * crash mid-append) is silently discarded. An unparseable line that is NOT the last
  * one is a hand-edit or real corruption and is a hard error naming the line number.
  */
+function isFollowupEvent(e) {
+  return !!e && e.flow === 'followup';
+}
+
 function readEvents() {
+  return readAllEvents().filter((e) => !isFollowupEvent(e));
+}
+
+function readAllEvents() {
   const eventsPath = paths.eventsPath();
   if (!fs.existsSync(eventsPath)) return [];
 
@@ -106,7 +130,7 @@ function sha256(content) {
  * without writing a second JSON blob onto the current process's stdout — every
  * cmd* function in this codebase calls output() exactly once per CLI invocation.
  */
-function appendEvent({ type, problem, patterns, json }) {
+function appendEvent({ type, problem, patterns, json, standalone = false }) {
 
   core.assertEnum(type, EVENT_TYPES, 'event type');
 
@@ -134,7 +158,7 @@ function appendEvent({ type, problem, patterns, json }) {
       core.error('--json must parse to a plain object (got: ' + json + ')');
     }
     for (const k of Object.keys(parsed)) {
-      if (ENVELOPE_KEYS.includes(k) || k === 'problem' || k === 'patterns') {
+      if (ENVELOPE_KEYS.includes(k) || RESERVED_PAYLOAD_KEYS.includes(k)) {
         core.error('payload may not override envelope key: ' + k);
       }
     }
@@ -146,7 +170,9 @@ function appendEvent({ type, problem, patterns, json }) {
   // Session id: read current.json if present, else mint one.
   let session;
   const currentPath = path.join(paths.sessionDir(), 'current.json');
-  const current = core.readJson(currentPath, null);
+  // --standalone: an append made by another workflow (quiz, interview, backend) while a
+  // follow-up is in progress. It ignores current.json entirely: no session adoption, no stamp.
+  const current = standalone ? null : core.readJson(currentPath, null);
   if (current && current.session) {
     session = current.session;
   } else {
@@ -160,7 +186,7 @@ function appendEvent({ type, problem, patterns, json }) {
   }
 
   // seq: count of existing lines in events.jsonl whose session matches, plus 1.
-  const existing = readEvents().filter((e) => e.session === session);
+  const existing = readAllEvents().filter((e) => e.session === session);
   const seq = existing.length + 1;
 
   // claude_session_id: written from the environment, never fabricated. Precedence:
@@ -179,6 +205,7 @@ function appendEvent({ type, problem, patterns, json }) {
     ...(problem !== null ? { problem } : {}),
     ...(patternList.length > 0 ? { patterns: patternList } : {}),
     ...(stampClaudeSession ? { claude_session_id: envSessionId } : {}),
+    ...followupStamp(current, type, problem),
     ...payload,
   };
 
@@ -187,9 +214,19 @@ function appendEvent({ type, problem, patterns, json }) {
   return { appended: true, event: type, seq, session };
 }
 
+function followupStamp(current, type, problem) {
+  if (!current || current.flow !== 'followup') return {};
+  if (!FOLLOWUP_STAMPED_TYPES.includes(type)) return {};
+  const ownProblem = problem !== null && problem === current.problem;
+  const lifecycle = problem === null && SESSION_LIFECYCLE_TYPES.includes(type);
+  if (!ownProblem && !lifecycle) return {};
+  return { flow: 'followup', ...(current.variant ? { variant: current.variant } : {}) };
+}
+
 function cmdStateAppend(args, raw) {
   const { type, problem, patterns, json } = parseNamedArgs(args, ['type', 'problem', 'patterns', 'json']);
-  const result = appendEvent({ type, problem, patterns, json });
+  const standalone = args.includes('--standalone');
+  const result = appendEvent({ type, problem, patterns, json, standalone });
   core.output(result, raw);
 }
 
@@ -862,6 +899,9 @@ module.exports = {
   EVENT_TYPES,
   OUTCOME_TYPES,
   readEvents,
+  readAllEvents,
+  isFollowupEvent,
+  FOLLOWUP_STAMPED_TYPES,
   appendEvent,
   // Exported so the two replay paths (replayProblem above, cmdStateRecompute) can be
   // asserted equal mechanically — see the block comment above foldProblemEvent.

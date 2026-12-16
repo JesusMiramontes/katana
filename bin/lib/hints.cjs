@@ -70,6 +70,12 @@ function safeDate(value, fallback) {
  * silently makes every evidence check false, wedging the ceiling at rung 1
  * forever instead of failing loudly.
  */
+// In-session readers look only at events of the same run kind: a follow-up sees its own
+// variant's events, a normal session sees only events with no variant at all.
+function sameVariant(e, cur) {
+  return (e.variant || null) === ((cur && cur.variant) || null);
+}
+
 function effectiveRungRaisedAtMs(cur) {
   return safeDate(cur.rung_raised_at, cur.started);
 }
@@ -79,7 +85,7 @@ function effectiveRungRaisedAtMs(cur) {
 function findEvidence(cur, rungRaisedAtMs) {
   // Evidence kind 1: a test_run event for this problem with ts > rung_raised_at.
   const state = require('./state.cjs');
-  const events = state.readEvents();
+  const events = state.readAllEvents().filter((e) => sameVariant(e, cur));
   const testRuns = events.filter((e) => e.event === 'test_run' && e.problem === cur.problem);
   for (let i = testRuns.length - 1; i >= 0; i--) {
     const e = testRuns[i];
@@ -99,6 +105,12 @@ function findEvidence(cur, rungRaisedAtMs) {
   }
 
   return null;
+}
+
+function followupTestSuffix(cur) {
+  if (!cur || cur.flow !== 'followup' || !cur.variant) return '';
+  const id = String(cur.variant).split('--').slice(1).join('--');
+  return id ? ` --followup ${id}` : '';
 }
 
 function formatTime(ms) {
@@ -128,7 +140,7 @@ function evaluateCanRaise(cur) {
     ceiling,
     reason:
       `No attempt recorded since rung ${ceiling} was granted at ${formatTime(rungRaisedAtMs)} — ` +
-      `modify the solution file or run \`katana-tools test ${cur.problem}\`, then ask again.`,
+      `modify the solution file or run \`katana-tools test ${cur.problem}${followupTestSuffix(cur)}\`, then ask again.`,
     evidence: null,
   };
 }
@@ -141,7 +153,7 @@ function cmdHintShow(args, raw) {
   const cur = loadCurrentForProblem(problem);
 
   const state = require('./state.cjs');
-  const events = state.readEvents();
+  const events = state.readAllEvents().filter((e) => sameVariant(e, cur));
   const rungsUsed = events
     .filter((e) => e.event === 'hint_used' && e.problem === problem && !e.gated)
     .map((e) => e.rung);

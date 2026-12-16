@@ -284,7 +284,18 @@ function cmdCatalogPatterns(raw) {
   output(patterns, raw);
 }
 
+/** Every catalog record, in shard order (patterns as the shard files list them). */
+function allRecords() {
+  const out = [];
+  for (const file of listProblemShardFiles()) {
+    const shard = readJson(path.join(paths.catalogDir(), 'problems', file), { problems: {} });
+    for (const r of Object.values(shard.problems || {})) if (r && r.slug) out.push(r);
+  }
+  return out;
+}
+
 module.exports = {
+  allRecords,
   cmdCatalogQuery,
   cmdCatalogUpsert,
   cmdCatalogPatterns,

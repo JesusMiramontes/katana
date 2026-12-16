@@ -189,6 +189,23 @@ function fillTemplate(tmplContent, vars) {
   return out;
 }
 
+/** The fresh solution file `scaffold problem` writes; shared with `review prepare`'s stub check. */
+function renderSolutionStub(record, derived) {
+  const repoRoot = require('./paths.cjs').repoRoot();
+  const solutionTmpl = fs.readFileSync(
+    path.join(repoRoot, 'katana', 'templates', 'Solution.java.tmpl'), 'utf-8'
+  );
+  return fillTemplate(solutionTmpl, {
+    PACKAGE: derived.package,
+    CLASS: derived.class,
+    IMPORTS: javaUtilImports(record.signature),
+    BODY: renderSolutionBody(record.signature),
+    SLUG: record.slug,
+    URL: record.url,
+    RESTATEMENT: record.restatement,
+  });
+}
+
 // ─── Shared domain helper classes ─────────────────────────────────────────
 // Some patterns (linked-list, trees, ...) need a shared node type plus a
 // test-side builder/comparator, rather than per-problem boilerplate. These
@@ -255,6 +272,29 @@ function cmdScaffoldProblem(args, raw) {
   const slug = slugIdx !== -1 ? args[slugIdx + 1] : null;
   if (!slug) error('Usage: scaffold problem --slug <slug>');
 
+  const result = scaffoldProblem(slug);
+  if (result.compile_error) process.exitCode = 1;
+  output(result, raw);
+}
+
+/**
+ * Report how much of an existing test file still needs authoring, so a re-scaffold
+ * (resume, re-solve, review) fills only what is missing instead of re-adding a
+ * second differential test (a duplicate method that would not compile) or skipping
+ * placeholders a crash left behind.
+ */
+function testAuthoringStatus(testPath) {
+  if (!testPath || !fs.existsSync(testPath)) return { placeholders_remaining: 0, has_differential: false };
+  const src = fs.readFileSync(testPath, 'utf-8');
+  const placeholders = (src.match(/fail\("TODO: assert/g) || []).length;
+  return { placeholders_remaining: placeholders, has_differential: /\bdifferential_random_/.test(src) };
+}
+
+/**
+ * The value-returning core of `scaffold problem`, shared with `review prepare`. Never
+ * calls output(); returns either the success shape or { scaffolded:false, compile_error:true, ... }.
+ */
+function scaffoldProblem(slug) {
   assertSlug(slug, 'problem slug');
 
   const record = catalog.findRecord(slug);
@@ -283,18 +323,7 @@ function cmdScaffoldProblem(args, raw) {
   if (fs.existsSync(derived.solution)) {
     solutionExisted = true;
   } else {
-    const solutionTmpl = fs.readFileSync(
-      path.join(repoRoot, 'katana', 'templates', 'Solution.java.tmpl'), 'utf-8'
-    );
-    const filled = fillTemplate(solutionTmpl, {
-      PACKAGE: derived.package,
-      CLASS: derived.class,
-      IMPORTS: javaUtilImports(record.signature),
-      BODY: renderSolutionBody(record.signature),
-      SLUG: record.slug,
-      URL: record.url,
-      RESTATEMENT: record.restatement,
-    });
+    const filled = renderSolutionStub(record, derived);
     fs.mkdirSync(path.dirname(derived.solution), { recursive: true });
     atomicWriteFileSync(derived.solution, filled);
   }
@@ -359,12 +388,13 @@ function cmdScaffoldProblem(args, raw) {
 
     const combined = (compileResult.stdout + '\n' + compileResult.stderr).trim();
     const lastLines = combined.split('\n').slice(-40).join('\n');
-    output({ scaffolded: false, compile_error: true, detail: lastLines, cleaned_up: cleanedUp }, raw);
-    process.exitCode = 1;
-    return;
+    return {
+      scaffolded: false, compile_error: true, detail: lastLines, cleaned_up: cleanedUp,
+      offending_files: offendingFiles(combined),
+    };
   }
 
-  output({
+  return {
     scaffolded: true,
     solution: derived.solution,
     test: derived.test,
@@ -376,9 +406,21 @@ function cmdScaffoldProblem(args, raw) {
     test_existed: testExisted,
     edge_cases: record.required_edge_cases,
     warmed,
-  }, raw);
+    ...testAuthoringStatus(derived.test),
+  };
+}
+
+/** The .java files javac complained about, so a broken file elsewhere in the workspace is named. */
+function offendingFiles(compilerOutput) {
+  const found = new Set();
+  const re = /\[ERROR\]\s+(\/[^\s:]+\.java)/g;
+  let m;
+  while ((m = re.exec(compilerOutput)) !== null) found.add(m[1]);
+  return Array.from(found);
 }
 
 module.exports = {
   javaUtilImports, cmdScaffoldProblem, derivePaths, signatureKind, SIGNATURE_KINDS,
+  scaffoldProblem, testAuthoringStatus, renderSolutionStub, offendingFiles, fillTemplate, renderSolutionBody,
+  isMethodSignature, toClassName, toPackageSegment,
 };

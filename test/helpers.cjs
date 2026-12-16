@@ -20,6 +20,12 @@ function tempDataRepo() {
 function katana(args, { dataRepo } = {}) {
   const env = { ...process.env };
   if (dataRepo) env.KATANA_DATA_REPO = dataRepo;
+  // Never let a test fall through to the developer's own .katana.local.json: a test that
+  // forgets { dataRepo } must not read or move files in a real practice repo. An explicit
+  // KATANA_LOCAL_CONFIG_PATH from the caller still wins.
+  if (!env.KATANA_LOCAL_CONFIG_PATH) {
+    env.KATANA_LOCAL_CONFIG_PATH = path.join(os.tmpdir(), 'katana-test-no-local-config.json');
+  }
   const r = spawnSync('node', [path.join(ROOT, 'bin', 'katana-tools.cjs'), ...args], {
     cwd: ROOT, env, encoding: 'utf8',
   });

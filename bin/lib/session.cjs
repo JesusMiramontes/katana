@@ -31,13 +31,23 @@ const STATES = Object.freeze([
   'S0_INIT', 'S1_SELECT', 'S2_PRESENT', 'S3_MODE', 'S3Q_DRILL', 'S4_SCAFFOLD', 'S4T_TEACH',
   'S5_ATTEMPT', 'S6_HINT', 'S7_VERIFY', 'S8_REVIEW', 'S9_LECTURE',
   'S10_RECALL', 'S11_ANKI', // accepted now (schema stability), not written by every workflow
+  // Review mode only: the blind old-vs-new comparison. Indexed after S11_ANKI and before
+  // S12_RECORD so the forward-only guard accepts it from S10_RECALL and accepts S12 after it.
+  'S11R_COMPARE',
   'S12_RECORD', 'S13_NEXT',
 ]);
+
+// A session's flow is set once, by `review start` / `followup start` (or implicitly
+// `session` for a plain /katana-session), and is never changed by a checkpoint. Carrying it
+// on disk is what lets a /clear resume the right workflow without a prompt flag.
+const FLOWS = Object.freeze(['session', 'review', 'followup']);
 
 const COMPLETED_STEP_TOKENS = Object.freeze([
   'session_started', 'problem_selected', 'presented', 'drilled', 'mode_selected', 'scaffolded',
   'taught', 'test_run', 'review_recorded', 'lecture_written', 'textbook_merged',
   'recall_quizzed', 'attempt_finished', 'committed',
+  // Review mode and follow-ups.
+  'review_compared', 'followup_offered', 'followup_recorded',
 ]);
 
 // The per-attempt tokens cleared by hint reset — kept here since session.cjs owns
@@ -50,7 +60,7 @@ const COMPLETED_STEP_TOKENS = Object.freeze([
 // after a re-attempt tests memory of the answer, not discrimination.
 const PER_ATTEMPT_STEPS = Object.freeze([
   'scaffolded', 'taught', 'test_run', 'review_recorded', 'lecture_written', 'textbook_merged',
-  'recall_quizzed', 'attempt_finished',
+  'recall_quizzed', 'attempt_finished', 'review_compared',
 ]);
 
 // ─── Arg parsing ───────────────────────────────────────────────────────────────
@@ -87,6 +97,14 @@ function continueHerePath() {
 
 // ─── Rendering CONTINUE-HERE.md ────────────────────────────────────────────────
 
+function flowLabel(cur) {
+  if (cur.flow === 'review') return 'REVIEW (re-solve from a fresh file; resume with /katana-review). ';
+  if (cur.flow === 'followup') {
+    return `FOLLOW-UP ${cur.variant || '(variation not chosen yet)'} (resume with /katana-followup). `;
+  }
+  return '';
+}
+
 function renderContinueHere(cur) {
   const fm = [
     '---',
@@ -97,6 +115,9 @@ function renderContinueHere(cur) {
     `hint_ceiling: ${cur.hint_ceiling}`,
     `completed_steps: [${(cur.completed_steps || []).join(', ')}]`,
     `session: ${cur.session}`,
+    `flow: ${cur.flow || 'session'}`,
+    ...(cur.variant ? [`variant: ${cur.variant}`] : []),
+    ...(cur.review_of ? [`review_of: ${cur.review_of}`] : []),
     `last_updated: ${cur.updated}`,
     '---',
   ].join('\n');
@@ -107,7 +128,7 @@ function renderContinueHere(cur) {
 
   const body = [
     '<current_state>',
-    `Problem ${cur.problem} is at ${cur.state}, mode ${cur.mode || '(unset)'}${cur.quick === true ? ' (quick)' : ''}, hint ceiling rung ${cur.hint_ceiling}.`,
+    `${flowLabel(cur)}Problem ${cur.problem} is at ${cur.state}, mode ${cur.mode || '(unset)'}${cur.quick === true ? ' (quick)' : ''}, hint ceiling rung ${cur.hint_ceiling}.`,
     '</current_state>',
     '',
     '<completed_work>',
@@ -143,8 +164,13 @@ function renderContinueHere(cur) {
 // ─── session checkpoint ─────────────────────────────────────────────────────────
 
 function cmdSessionCheckpoint(args, raw) {
-  const { state, problem, mode, completed, next, patterns, 'last-test': lastTest, files, quick } =
-    parseNamedArgs(args, ['state', 'problem', 'mode', 'completed', 'patterns', 'last-test', 'files', 'quick']);
+  const { state, problem, mode, completed, next, patterns, 'last-test': lastTest, files, quick,
+    'followup-answer': followupAnswer } =
+    parseNamedArgs(args, ['state', 'problem', 'mode', 'completed', 'patterns', 'last-test', 'files', 'quick',
+      'followup-answer']);
+  if (followupAnswer !== null && followupAnswer !== 'yes' && followupAnswer !== 'no') {
+    core.error('session checkpoint --followup-answer takes yes or no');
+  }
   const nextMultiword = parseMultiwordArg(args, 'next');
 
   if (state !== null) {
@@ -248,7 +274,11 @@ function cmdSessionCheckpoint(args, raw) {
         cur.state = state;
       }
     }
+    if (problem !== null && cur.problem && problem !== cur.problem && cur.flow && cur.flow !== 'session') {
+      core.error(`this ${cur.flow} run is for ${cur.problem}; it cannot be re-pointed at ${problem}`);
+    }
     if (problem !== null) cur.problem = problem;
+    if (followupAnswer !== null) cur.followup_answer = followupAnswer;
     if (mode !== null) cur.mode = mode;
     if (quickBool !== null) cur.quick = quickBool;
     if (patternList !== null) cur.patterns = patternList;
@@ -259,6 +289,14 @@ function cmdSessionCheckpoint(args, raw) {
       cur.files = { ...(cur.files || {}), ...filesObj };
     }
     if (!cur.files) cur.files = {};
+
+    // The hint gate counts any solution-file write after rung_raised_at as attempt evidence.
+    // The scaffold (and the review/follow-up prepare verbs) write that file themselves, so
+    // the moment `scaffolded` is newly recorded the window restarts: a CLI write is never
+    // the user's attempt.
+    const newlyScaffolded = completedTokens.includes('scaffolded')
+      && !(cur.completed_steps || []).includes('scaffolded');
+    if (newlyScaffolded) cur.rung_raised_at = now;
 
     if (completedTokens.length > 0) {
       const union = new Set([...(cur.completed_steps || []), ...completedTokens]);
@@ -282,6 +320,82 @@ function cmdSessionCheckpoint(args, raw) {
   });
 
   core.output(result, raw);
+}
+
+// ─── flow start (used by `review start` / `followup start`) ─────────────────────
+
+function newSessionId() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `s-${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}-${p(d.getUTCHours())}${p(d.getUTCMinutes())}`;
+}
+
+/**
+ * Mint current.json for a review or follow-up run, with `flow` set from the first moment,
+ * and append `session_started` under the same lock so the event and the file share one
+ * session id. Idempotent: the same flow+problem already in progress returns it unchanged
+ * (resumed: true). Any other in-progress run is refused, naming it.
+ */
+function startFlow(flow, problem, patternsList) {
+  core.assertEnum(flow, FLOWS, 'flow');
+  core.assertSlug(problem, 'problem slug');
+  paths.ensureStateTree();
+  let result = {};
+  core.withStateLock(paths.stateDir(), () => {
+    const existing = core.readJson(currentJsonPath(), null);
+    if (existing) {
+      const exFlow = existing.flow || 'session';
+      if (exFlow === flow && existing.problem === problem) {
+        result = { started: false, resumed: true, session: existing.session, flow, problem, state: existing.state };
+        return;
+      }
+      core.error(
+        `a ${exFlow} run for ${existing.problem} is in progress at ${existing.state}; finish it first ` +
+        `(${exFlow === 'review' ? '/katana-review' : exFlow === 'followup' ? '/katana-followup' : '/katana-session'})`
+      );
+    }
+    const now = new Date().toISOString();
+    const cur = {
+      session: newSessionId(),
+      started: now,
+      attempt_no: 1,
+      hint_ceiling: 1,
+      rung_raised_at: now,
+      completed_steps: ['session_started'],
+      files: {},
+      flow,
+      problem,
+      patterns: patternsList || [],
+      state: 'S0_INIT',
+      updated: now,
+    };
+    core.atomicWriteFileSync(currentJsonPath(), JSON.stringify(cur, null, 2));
+    core.atomicWriteFileSync(continueHerePath(), renderContinueHere(cur));
+    const state = require('./state.cjs');
+    state.appendEvent({ type: 'session_started', problem: null, patterns: null, json: null });
+    result = { started: true, resumed: false, session: cur.session, flow, problem, state: cur.state };
+  });
+  return result;
+}
+
+/** Merge fields into current.json under the state lock. Returns the merged object. */
+function mergeCurrent(fields, expect = {}) {
+  let merged = null;
+  core.withStateLock(paths.stateDir(), () => {
+    const cur = core.readJson(currentJsonPath(), null);
+    if (!cur) core.error('no run in progress (current.json is missing)');
+    for (const [k, v] of Object.entries(expect)) {
+      if ((cur[k] || null) !== v) core.error(`current run has ${k}=${cur[k] || null}, expected ${v}`);
+    }
+    merged = { ...cur, ...fields, updated: new Date().toISOString() };
+    core.atomicWriteFileSync(currentJsonPath(), JSON.stringify(merged, null, 2));
+    core.atomicWriteFileSync(continueHerePath(), renderContinueHere(merged));
+  });
+  return merged;
+}
+
+function readCurrent() {
+  return core.readJson(currentJsonPath(), null);
 }
 
 // ─── session complete-step ──────────────────────────────────────────────────────
@@ -309,7 +423,7 @@ function buildResumeBrief() {
     : 'no test run yet';
   const stepsSummary = (cur.completed_steps || []).join(', ') || '(none)';
 
-  const announce =
+  const announce = flowLabel(cur) +
     `Resuming ${cur.problem} at ${cur.state} — mode ${cur.mode || '(unset)'}${cur.quick === true ? ' (quick mode)' : ''}, ` +
     `hint ceiling rung ${cur.hint_ceiling}, ${testSummary}. ` +
     `Steps already done: ${stepsSummary}.`;
@@ -328,6 +442,10 @@ function buildResumeBrief() {
     last_test: cur.last_test || null,
     files: cur.files || {},
     next_action: cur.next_action,
+    flow: cur.flow || 'session',
+    variant: cur.variant || null,
+    review_of: cur.review_of || null,
+    followup_answer: cur.followup_answer || null,
     announce,
   };
 }
@@ -432,6 +550,10 @@ module.exports = {
   cmdSessionCompleteStep,
   cmdSessionArchive,
   STATES,
+  FLOWS,
+  startFlow,
+  mergeCurrent,
+  readCurrent,
   COMPLETED_STEP_TOKENS,
   PER_ATTEMPT_STEPS,
   // Exported so hints.cjs can re-render CONTINUE-HERE.md from inside its own

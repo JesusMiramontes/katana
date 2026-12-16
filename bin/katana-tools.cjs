@@ -70,6 +70,12 @@ const HELP = {
                         { verb: 'init',          description: 'create the data repo directory and git init it' },
                         { verb: 'migrate',       description: 'copy the data dir with its history to an external path, then rename the original aside' }],
   'read-file':         [{ verb: '',              description: 'read one file from the katana spill directory' }],
+  review:              [{ verb: 'list',          description: 'list solved problems with when, how it went and topic: --sort age|grade|topic [--pattern <p>]' },
+                        { verb: 'suggest',       description: 'suggest one solved problem to re-solve, with the reason' },
+                        { verb: 'start',         description: 'open a review run for one solved problem: --slug <slug>' },
+                        { verb: 'prepare',       description: 'put the old solution aside and scaffold a fresh file: --slug <slug>' },
+                        { verb: 'blind-pair',    description: 'write old and new solutions as A/B for the blind comparer; --cleanup removes them' },
+                        { verb: 'restore',       description: 'swap the old solution back, archiving the new one: --slug <slug> [--abandon]' }],
   env:                 [{ verb: 'doctor',        description: 'report every environment finding in one pass' },
                         { verb: 'fix',           description: 'apply or return the fix for one finding: --id <finding-id>' }],
 };
@@ -390,6 +396,19 @@ function runCommand(command, args, raw) {
         }
         throw err;
       }
+      break;
+    }
+
+    case 'review': {
+      const verb = args[1];
+      const review = require('./lib/review.cjs');
+      if (verb === 'list') review.cmdReviewList(args, raw);
+      else if (verb === 'suggest') review.cmdReviewSuggest(raw);
+      else if (verb === 'start') review.cmdReviewStart(args, raw);
+      else if (verb === 'prepare') review.cmdReviewPrepare(args, raw);
+      else if (verb === 'blind-pair') review.cmdReviewBlindPair(args, raw);
+      else if (verb === 'restore') review.cmdReviewRestore(args, raw);
+      else error('Usage: katana-tools review <list|suggest|start|prepare|blind-pair|restore>');
       break;
     }
 
