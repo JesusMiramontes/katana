@@ -246,3 +246,27 @@ written. The generated view drifted out of date; the append-only log underneath 
 **What's still open**
 **The log is right, but the views built on it drift.** My progress report went stale, and my
 first event is missing its problem name forever. The fix is regenerating views at record time.
+
+## Review mode — re-solving without the answer on screen
+
+**Why it exists**
+Re-solving an old problem is the cheapest spaced-repetition there is, but only if the earlier
+solution is not sitting in the file. Before review mode, a re-solve through `/katana-session` left
+the old file in place.
+
+**The mechanism**
+`/katana-review` lists solved problems from the event log, opens a run with `flow: review` written
+to `current.json`, and hands over to the normal session loop. At `S4_SCAFFOLD`, `review prepare`
+moves the old solution into `practice/archive/` (as `.java.txt`, so it never compiles) and
+scaffolds a fresh stub; the tests are reused. After the recall quiz, `S11R_COMPARE` gives a
+separate agent the two solutions as `A` and `B` in a random order, comments stripped, with only
+`Read` access, so it cannot tell which one is older. `review restore` is a swap that archives the
+newer file first: nothing in review mode deletes a solution. See
+`katana/references/review-and-followup.md`.
+
+**What's still open**
+The comparer is not calibrated the way the code reviewer is (`docs/EVALS.md`); its model is not
+pinned for that reason. Legacy events with no `problem` field are attributed only when their
+session names exactly one problem, so the very first two-sum attempt appears in the review list
+while `mastery.json` still ignores it.
+

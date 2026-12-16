@@ -25,8 +25,22 @@ function parseNamedArgs(args, valueFlags) {
   return result;
 }
 
-/** The four frontmatter keys this module is ever allowed to touch. */
-const MANAGED_KEYS = Object.freeze(['attempt', 'outcome', 'max_hint_depth', 'verdict']);
+/** The frontmatter keys this module is ever allowed to touch. */
+const MANAGED_KEYS = Object.freeze(['attempt', 'outcome', 'max_hint_depth', 'verdict', 'last_review']);
+// Keys inserted when the line is missing (the four original keys are only ever rewritten,
+// because the lecturer always writes them). last_review appears after a note's first review.
+const INSERTABLE_KEYS = Object.freeze(['last_review']);
+
+/** "2026-12-16, new solution better" from the latest review_compared for the slug, or null. */
+function deriveLastReview(slug) {
+  const all = state.readAllEvents().filter((e) => e.event === 'review_compared' && e.problem === slug);
+  if (all.length === 0) return null;
+  const e = all[all.length - 1];
+  const date = String(e.ts || '').slice(0, 10);
+  const verdict = e.winner === 'tie' ? 'tie' : e.winner === 'old' ? 'old solution better' : 'new solution better';
+  const kept = e.kept === 'old' ? ', kept the old one' : '';
+  return `${date}, ${verdict}${kept}`;
+}
 
 function deriveFields(events, slug) {
   const acc = state.replayProblem(events, slug);
@@ -36,6 +50,7 @@ function deriveFields(events, slug) {
     outcome: acc.last_outcome,
     max_hint_depth: acc.last_max_hint_depth,
     verdict: acc.last_verdict,
+    last_review: deriveLastReview(slug),
   };
 }
 
@@ -66,6 +81,13 @@ function rewriteFields(raw, fields) {
       lines[i] = `${key}: ${newValue}`;
       changed = true;
     }
+  }
+  for (const key of INSERTABLE_KEYS) {
+    const derived = fields[key];
+    if (before[key] !== undefined || derived === undefined || derived === null) continue;
+    lines.splice(closeIdx, 0, `${key}: ${derived}`);
+    closeIdx += 1;
+    changed = true;
   }
   return { content: lines.join('\n'), changed, before };
 }

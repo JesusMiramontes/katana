@@ -44,6 +44,7 @@ These are the valid Katana subagent types registered in `.claude/agents/`:
 - katana-code-reviewer — judges one solution against its parsed test result and catalog record
 - katana-lecturer — writes the per-problem session note under the five-section contract
 - katana-catalog-builder — drafts a catalog record for a problem not yet in the catalog
+- katana-solution-comparer — compares the old and new solutions, blind, in review mode only
 
 Always use the exact name from this list. Do not fall back to `general-purpose` or any other
 built-in type.
@@ -101,6 +102,18 @@ worth mentioning so they know where to look. Keep it in your own working context
 not survive between Bash tool calls, so there is nowhere durable to put it even if you wanted to.
 `S12_RECORD` resolves the data repo itself and does not need this value. Do not re-derive it, do
 not write it into any file in this repo, and do not read it from `.katana.local.json`.
+
+**Flow routing — read `resume.flow` before anything else.** A run's flow is written to disk when
+it opens and never changes:
+
+- `session` (or absent) — this workflow, unchanged.
+- `review` — this workflow, with the review deltas marked **Review:** at `S1_SELECT`, `S3_MODE`,
+  `S3Q_DRILL`, `S4_SCAFFOLD`, `S11R_COMPARE` and `S12_RECORD`. A review is opened by
+  `/katana-review`, never from here; here it is only ever resumed.
+- `followup` — not this workflow. Tell the user a follow-up is in progress and to run
+  `/katana-followup` to resume it, and stop. Never finish a follow-up as a normal session: its
+  test class, its record and its "never counts toward mastery" rule all live in
+  `katana/workflows/followup.md`.
 
 If `resume.resume` is `true`, **say the pre-rendered `announce` sentence verbatim** and jump
 directly to the reported `state`, skipping every step whose token is already in `completed_steps`.
@@ -219,6 +232,8 @@ State which `matched_by` rule fired (`list`, `url`, `slug`, `pattern`, or `title
 **Stated once here and not restated at every site below: the slug and pattern carried by every
 per-problem append come from `session resume`, never from memory** (house rule 3).
 
+**Review:** when `flow` is `review`, append `problem_selected` with `{"ref":"<slug>","source":"review"}`.
+
 Append `problem_selected` with `{"ref":"...","source":"<matched_by>"}` — **except when this step
 was entered from `S1A_RECOMMEND`**, in which case `source` is `"recommended"` and `ref` is
 `"state read --due"` instead of the normal `matched_by`/`$ARGUMENTS` pair:
@@ -276,6 +291,10 @@ node bin/katana-tools.cjs state read --patterns
 node bin/katana-tools.cjs state read --problem <slug>
 ```
 
+**Review:** when `flow` is `review`, propose `attempt` with the evidence "you've solved this
+before, so: attempt from a fresh file", still confirmed by the same `AskUserQuestion`; the user
+may override it like any other proposal. The quick-mode trigger below still applies.
+
 Use `init`'s `pattern_history` plus these two projections as the evidence. State the decision with
 the evidence inline, in one sentence a teacher would say — "nothing logged against
 sliding-window, so: teach, then you code" — then one `AskUserQuestion`, `header: "Mode"` (4
@@ -327,6 +346,10 @@ Its exit transition: continue to `S3Q_DRILL`.
 </step>
 
 <step name="S3Q_DRILL">
+**Review: skip this step entirely when `flow` is `review`** — asking which approach fits a problem
+the user has already solved measures nothing, and it would still append `quiz_graded`. Continue
+to `S4_SCAFFOLD`.
+
 **Skip entirely if `completed_steps` contains
 `drilled`** — re-running this step would append a second quiz event and double-count a recall
 signal for a question the user has already been asked.
@@ -404,7 +427,26 @@ would overwrite the user's in-progress solution (`resume-protocol.md`'s idempote
 node bin/katana-tools.cjs scaffold problem --slug <slug>
 ```
 
+**Review:** when `flow` is `review`, run this instead of `scaffold problem`. It puts the old
+solution aside (into the data repo's `practice/archive/`, as `.java.txt` so Maven never compiles
+it), scaffolds a fresh file, keeps the existing test file, and returns the same shape plus
+`archived`. It is safe to re-run after a crash. Tell the user only that their earlier solution is
+put aside — never its contents:
+
+```bash
+node bin/katana-tools.cjs review prepare --slug <slug>
+```
+
 On `compile_error`, show the `detail` field and stop — do not hand the user broken generated code.
+When `offending_files` names a file other than this problem's, say so: another file in the shared
+workspace is broken and has to be fixed first. (`review prepare` has already put the old solution
+back in that case.)
+
+**Fill only what is missing.** The result reports `placeholders_remaining` (count of
+`fail("TODO: assert` placeholders in the test file) and `has_differential`. When
+`placeholders_remaining` is 0, skip the placeholder filling below; when `has_differential` is
+`true`, skip the differential test below — a second `differential_random_*` method would not
+compile. This is what makes a re-solve, a review and a resume after a crash all safe.
 
 Then **fill the test placeholders**: the scaffold writes one `fail("TODO: assert - <case>")` per
 `required_edge_case`. Replace each with a real assertion derived from the catalog record's
@@ -800,6 +842,10 @@ scratch path written at `S8_REVIEW`), the catalog record, `katana/templates/prob
 `katana/references/md-section-contract.md`, `katana/templates/pattern-textbook.md`, and the
 existing textbook at `<dataRepo>/knowledge/patterns/<pattern>.md` (resolve `<dataRepo>` with
 `node bin/katana-tools.cjs paths --pick data_repo`; never write the resolved path into this file).
+When `<dataRepo>/knowledge/problems/<slug>.md` already exists (a re-solve or a review), also pass
+it as the **existing destination note to read**, so the lecturer adds to it instead of replacing
+it (its own "existing note" rule); say in the prompt that the note must stay inside its 40-line
+`## Info` budget, so new content replaces weaker lines rather than piling up.
 In the prompt text — not on disk anywhere else — supply the attempt number, the outcome,
 the max hint depth reached, the specific mistake(s) observed this attempt, and — only when
 at least one test failed at any point this session, including a user-added test — the
@@ -981,13 +1027,79 @@ with zero MCQs there is no ratio to suppress — report only the free-recall jud
 recall signal recorded separately from solve performance — it does not
 change the `PASS`/`FAIL` already recorded.
 
+Exit transition: **Review:** when `flow` is `review`, continue to `S11R_COMPARE`; otherwise continue
+to `S12_RECORD`.
+</step>
+
+<step name="S11R_COMPARE">
+**Review only** (`flow` is `review`). **Skip entirely if `completed_steps` contains
+`review_compared`.** Skip it too when the user abandoned the attempt — there is nothing to compare;
+`S12_RECORD` restores the old solution.
+
+1. Make the blind pair. The result names two files, `a` and `b`, in a random order, with comments
+   and blank lines stripped, and returns the `mapping` (`A`/`B` → `old`/`new`) on stdout only.
+   Keep the mapping in your own context; never write it anywhere and never put it in a prompt:
+
+   ```bash
+   node bin/katana-tools.cjs review blind-pair --slug <slug>
+   ```
+
+2. Spawn `katana-solution-comparer` with a `<required_reading>` block of exactly: the `a` path, the
+   `b` path, the catalog record shard path, `katana/references/review-rubric.md` and
+   `katana/references/java-operation-costs.md`. Add the line "You are receiving paths only. You
+   are not told which solution is older." Pass nothing else: no verdicts, no levels, no hint
+   depth, no conversation.
+3. Un-blind with the mapping and tell the user, in at most 8 lines: which is better (old, new or
+   tie) and the comparer's reasons with their citations, translated to "your earlier solution" /
+   "today's solution"; then the earlier result next to today's: `review_baseline` from
+   `node bin/katana-tools.cjs session resume` (captured from the history before this review began)
+   beside the `review_recorded` levels from `S8_REVIEW`. If the pair came back
+   `identical: true`, say neutrally that today's solution matches the earlier one line for line —
+   remembering it exactly is fine; it changes nothing that is recorded.
+4. Append the comparison (no `--patterns`: a comparison is not practice on the pattern):
+
+   ```bash
+   node bin/katana-tools.cjs state append --type review_compared --problem <slug> --json '{"archive":"<review_of>","winner":"new|old|tie","reasons":["<r1>","<r2>"],"identical":false,"kept":"new","baseline":<review_baseline or null>,"new_dimensions":<today's levels or null>}'
+   ```
+
+   ```bash
+   node bin/katana-tools.cjs session checkpoint --state S11R_COMPARE --completed review_compared
+   ```
+
+5. Clean up the blind pair:
+
+   ```bash
+   node bin/katana-tools.cjs review blind-pair --cleanup
+   ```
+
+6. **Only when the old solution won**, ask once (`AskUserQuestion`, `header: "Keep"`): keep
+   today's file, or bring the earlier one back. To bring it back — a swap that archives today's file
+   first, so nothing is lost:
+
+   ```bash
+   node bin/katana-tools.cjs review restore --slug <slug>
+   ```
+
+   The `review_compared` event above records `kept: "new"`; when the user restores, say so in the
+   commit message at `S12_RECORD` ("kept the earlier solution") — the event log is append-only and
+   is not rewritten.
+
 Exit transition: continue to `S12_RECORD`.
 </step>
 
 <step name="S12_RECORD">
-Reached from `S10_RECALL`. **Skip entirely if `completed_steps` contains
-`attempt_finished`** — re-running this step would double-count the attempt in every later mastery
-computation.
+Reached from `S10_RECALL` (or `S11R_COMPARE` in a review). **Skip the `attempt_finished` append
+below if `completed_steps` already contains `attempt_finished`** — re-running it would double-count
+the attempt in every later mastery computation — **but still run every later part of this step**
+(recompute, index, frontmatter, archive, commit), which are all idempotent. That is what makes a
+crash or a `/clear` in the middle of this step safe.
+
+**Review, abandoned:** when `flow` is `review` and the outcome is `abandoned`, bring the earlier
+solution back first (a swap: today's partial file is archived, not deleted):
+
+```bash
+node bin/katana-tools.cjs review restore --slug <slug> --abandon
+```
 
 Append `attempt_finished`, deriving `outcome` from the final verdict and the final hint ceiling
 (`solved_unaided`, `solved_with_hints`, `revealed`, or `abandoned`):
@@ -995,6 +1107,15 @@ Append `attempt_finished`, deriving `outcome` from the final verdict and the fin
 ```bash
 node bin/katana-tools.cjs state append --type attempt_finished --problem <slug> --patterns <pattern> --json '{"outcome":"<outcome>","max_hint_depth":<n>,"duration_sec":<n>}'
 ```
+
+Mark it done immediately, so a resume never appends it twice:
+
+```bash
+node bin/katana-tools.cjs session checkpoint --state S12_RECORD --completed attempt_finished
+```
+
+A review's attempt counts toward mastery exactly like any other: re-solving from a blank file is
+real evidence.
 
 Then recompute the derived mastery snapshot — this single call also refreshes the quiz
 aggregates already present, so there is no second command:
@@ -1047,6 +1168,11 @@ including the just-created `state/sessions/<session>.json` and the just-removed
 ```bash
 node bin/katana-tools.cjs record commit --message "practice(<slug>): <outcome>, hint depth <n>, <verdict>"
 ```
+
+**Review:** use the prefix `review(<slug>)` instead of `practice(<slug>)`, and add the comparison
+result, e.g. `review(two-sum): solved_unaided, hint depth 0, PASS, new solution better`.
+`repair-frontmatter` above has already written the note's `last_review` line from the
+`review_compared` event.
 
 `record commit` resolves the data repo itself and stages `practice`, `knowledge` and `state`; it
 takes no path argument. Check the result: `{ "committed": false, "reason": "nothing to commit" }`

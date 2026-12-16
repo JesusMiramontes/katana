@@ -185,3 +185,32 @@ test('scaffold test-authoring status counts placeholders and spots the different
   fs.writeFileSync(f, 'void differential_random_200_cases() {}');
   assert.deepEqual(testAuthoringStatus(f), { placeholders_remaining: 0, has_differential: true });
 });
+
+test('repair-frontmatter inserts last_review after a review, leaving every other byte alone', () => {
+  const dataRepo = tempDataRepo();
+  const noteDir = path.join(dataRepo, 'knowledge', 'problems');
+  fs.mkdirSync(noteDir, { recursive: true });
+  const note = ['---', 'problem: two-sum', 'attempt: 1', 'outcome: solved_with_hints', 'max_hint_depth: 2',
+    'verdict: PASS', '---', '', '# Two Sum', '', 'body stays'].join('\n');
+  fs.writeFileSync(path.join(noteDir, 'two-sum.md'), note);
+  append(dataRepo, 'attempt_finished', 'two-sum', { outcome: 'solved_with_hints', max_hint_depth: 2 });
+  append(dataRepo, 'test_run', 'two-sum', { verdict: 'PASS' });
+  katana(['repair-frontmatter', '--problem', 'two-sum'], { dataRepo });
+  assert.equal(fs.readFileSync(path.join(noteDir, 'two-sum.md'), 'utf8'), note, 'no review yet: unchanged');
+
+  katana(['state', 'append', '--type', 'review_compared', '--problem', 'two-sum', '--json', '{"winner":"new","kept":"new"}'], { dataRepo });
+  katana(['repair-frontmatter', '--problem', 'two-sum'], { dataRepo });
+  const after = fs.readFileSync(path.join(noteDir, 'two-sum.md'), 'utf8');
+  assert.match(after, /\nlast_review: \d{4}-\d{2}-\d{2}, new solution better\n---\n/);
+  assert.equal(after.replace(/last_review: .*\n/, ''), note);
+});
+
+test('session.md routes a follow-up away and owns the review deltas', () => {
+  const md = fs.readFileSync(path.join(__dirname, '..', 'katana', 'workflows', 'session.md'), 'utf8');
+  assert.match(md, /<step name="S11R_COMPARE">/);
+  assert.match(md, /review prepare --slug <slug>/);
+  assert.match(md, /`followup` — not this workflow/);
+  assert.match(md, /--completed attempt_finished/);
+  const review = fs.readFileSync(path.join(__dirname, '..', 'katana', 'workflows', 'review.md'), 'utf8');
+  assert.match(review, /starting at `S1_SELECT`/);
+});

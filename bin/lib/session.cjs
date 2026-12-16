@@ -445,6 +445,7 @@ function buildResumeBrief() {
     flow: cur.flow || 'session',
     variant: cur.variant || null,
     review_of: cur.review_of || null,
+    review_baseline: cur.review_baseline || null,
     followup_answer: cur.followup_answer || null,
     announce,
   };
