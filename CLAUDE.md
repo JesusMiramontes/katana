@@ -2,9 +2,10 @@
 
 Katana is a Claude Code skill pack that acts as an adaptive data-structures-and-algorithms
 tutor, interviewer and coach for Java. It drives practice sessions over the Blind 75 list,
-scaffolds real Maven solution files you code in, and closes every problem with a lecture and
-a recall quiz. The tutor is Claude Code itself, not a programmatic grader — correctness
-judgement, hinting, quiz authoring and lecture writing are all done by AI agents. The only
+scaffolds real Maven solution files you code in, and closes every problem with a lecture, a
+recall quiz and an optional recruiter-style follow-up. The tutor is Claude Code itself, not a
+programmatic grader — correctness judgement, hinting, quiz authoring and lecture writing are all
+done by AI agents. The only
 mechanical verification is `mvn test`, run through `katana-tools`, never directly.
 
 ## Katana House Rules
@@ -43,11 +44,11 @@ committed file.
 | Path | What it holds |
 |---|---|
 | `bin/katana-tools.cjs` | The CLI dispatcher: one `case` per noun, each lazily requiring its own `bin/lib/<noun>.cjs` |
-| `bin/lib/` | The deterministic layer — state, catalog, scaffold, maven, hints, markdown, env, record |
-| `katana/workflows/` | The markdown the skills execute: `session`, `interview`, `quiz`, `progress`, `backend`, `setup` |
+| `bin/lib/` | The deterministic layer — state, catalog, scaffold, maven, hints, markdown, env, record, review, followup |
+| `katana/workflows/` | The markdown the skills execute: `session`, `review`, `followup`, `interview`, `quiz`, `progress`, `backend`, `setup` |
 | `katana/references/`, `katana/templates/`, `katana/fixtures/` | Rubrics, the md section contract, presentation templates, reviewer-calibration fixtures |
 | `catalog/` | Problem records (`problems/*.json`, sharded by pattern), list membership (`lists/`), backend topics |
-| `.claude/` | Skills (`/katana-*`), agents (catalog builder, complexity assessor, blind code reviewer, lecturer), and the committed permission settings |
+| `.claude/` | Skills (`/katana-*`), agents (catalog builder, complexity assessor, blind code reviewer, lecturer, blind solution comparer), and the committed permission settings |
 | `test/` | `node --test` suite, zero dependencies |
 | `hooks/` | The `pre-commit` guard installed into both repos |
 

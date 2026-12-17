@@ -9,8 +9,9 @@ Katana is the tutor that can't be talked into giving you the answer, and proves 
 
 Katana is a Claude Code skill pack that acts as an adaptive data-structures-and-algorithms
 tutor, interviewer, and coach for Java. It drives practice sessions over the **Blind 75**,
-scaffolds real Maven solution files you code in, and closes every problem with a lecture and
-a recall quiz.
+scaffolds real Maven solution files you code in, and closes every problem with a lecture, a
+recall quiz, and an optional recruiter-style follow-up. Problems you have already solved can be
+re-solved from a fresh file and compared against your earlier solution, blind.
 
 ## How it stays honest
 
@@ -41,7 +42,8 @@ Measured, not asserted: see [`docs/EVALS.md`](docs/EVALS.md).
 One real session, recorded live and excerpted below rather than as a GIF: the owner picks up
 Two Sum, asks for a hint twice in a row before writing anything, gets the test runner's verdict
 instead of the model's say-so, and a blind reviewer checks the solution without having seen any
-of the hint exchange.
+of the hint exchange. It was recorded before review mode and the follow-up offer landed, so
+neither appears in it.
 
 **The problem is restated from the catalog, not pasted from LeetCode:**
 
@@ -145,7 +147,9 @@ two pointers (which loses index info once you sort).
 | Katana | Claude Code skill pack | yes — the verdict is the test runner's exit code plus the surefire report, with no code path from zero tests to PASS | yes — the hint ceiling is on disk and requires a test run or a solution-file edit before it will rise | yes — the append-only event log carries outcome, hint depth, and recall | Java only, Blind 75 only |
 
 Where Katana loses: install friction (two repos, a JDK, Maven and Node), one language and one
-list against five-to-eleven languages and full-catalog coverage, and no spaced-repetition review.
+list against five-to-eleven languages and full-catalog coverage, and no spaced-repetition
+scheduler — `/katana-review` suggests a re-solve from age and grade, but there is no interval
+algorithm behind it.
 
 > Verified 2026-12-10 from each project's own README and repository metadata; star counts and
 > activity as of that date.
@@ -194,8 +198,8 @@ next-message suggestion can pre-fill the answer to a question the tutor just ask
 |---|---|
 | `/katana-session blind75 #4` | guided tutoring on one problem: restatement, hint ladder, Maven scaffold, tests, blind code review, lecture, recall quiz |
 | `/katana-interview [problem] [--minutes 45] [--lang en\|es]` | timed mock interview with no hints: clarifying questions, follow-ups and an extension, blind code review, communication scored against `katana/references/interview-rubric.md`, hiring signal |
-| `/katana-review [age\|grade\|topic\|suggest]` | re-solve a problem you already solved: list them by when, how it went or topic (or ask for a suggestion), put the old solution aside, solve again from a fresh file through the normal loop, then a blind old-vs-new comparison |
-| `/katana-followup [problem]` | optional recruiter-style follow-up after a solve (offered at the end of every session and review): a moderate variation such as "without `.sort`" or "O(1) extra space", solved as a new method with its own tests through the same loop; tracked as done or declined, never counted in your results |
+| `/katana-review [age\|grade\|topic\|pattern\|problem\|suggest]` | re-solve a problem you already solved: the old solution is put aside, you solve it again from a fresh file through the normal loop, then a blind old-vs-new comparison |
+| `/katana-followup [problem]` | optional recruiter-style variation on a solved problem ("without `.sort`", "O(1) extra space"), solved as a new method with its own tests; tracked, never counted in your results |
 | `/katana-quiz <pattern>` | prove recall on a DSA pattern without starting a problem |
 | `/katana-backend [topic]` | senior Java backend drill (concurrency, Spring, JPA, Kafka/microservices, AWS, system design…) keyed to `catalog/backend/topics.json` |
 | `/katana-progress` | narrative mastery report: bands per pattern, hint depth over time, next-problem recommendation — never a percentage |
@@ -204,6 +208,24 @@ next-message suggestion can pre-fill the answer to a question the tutor just ask
 All 75 Blind 75 problems are addressable by index. A problem without a catalog record yet is
 drafted by the catalog-builder agent the first time you ask for it, and written only after you
 approve the draft.
+
+## Reviewing and follow-ups
+
+`/katana-review` lists what you have already solved — when, how it went, which pattern — sorted
+by age, grade or topic and filterable to one pattern; `suggest` picks one for you and says why.
+Picking one moves your earlier solution into `practice/archive/` as a `.java.txt` — never
+deleted, never compiled again — and puts a fresh stub in its place. The existing tests are
+reused, so the re-solve is verified exactly like the first one, and the attempt counts toward
+mastery like any other. After the lecture and recall quiz, both solutions go to a separate agent
+as `A` and `B` in a random order with comments stripped: it is asked which is better and never
+told which is older. If your earlier one wins you can bring it back, and that is a swap too —
+today's file is archived first.
+
+Every session and every review that you finish offers one optional follow-up: a moderate
+variation worded as a constraint, never as the technique that solves it. It gets its own
+`<Class>Followup<Id>` class and tests, runs through the same hint gate, test verdict and blind
+review, and is recorded as done or declined — but it never moves a mastery band or touches a
+problem's history.
 
 ## Roadmap
 

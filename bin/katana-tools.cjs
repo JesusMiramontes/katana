@@ -42,10 +42,10 @@ const HELP = {
   paths:               [{ verb: 'show',          description: 'print every resolved path (data repo, state, practice, knowledge)' }],
   init:                [{ verb: 'session',       description: 'open a session: write current.json and return the orientation brief' }],
   session:             [{ verb: 'resume',        description: 'report where the in-progress session stands, read from disk' },
-                        { verb: 'checkpoint',    description: 'merge session position (state, problem, mode, files) into current.json' },
+                        { verb: 'checkpoint',    description: 'merge session position (state, problem, mode, files, follow-up answer) into current.json' },
                         { verb: 'complete-step', description: 'mark one step token complete on the current session' },
                         { verb: 'archive',       description: 'move the finished session out of state/session into state/sessions' }],
-  state:               [{ verb: 'append',        description: 'append one event to events.jsonl (closed event vocabulary)' },
+  state:               [{ verb: 'append',        description: 'append one event to events.jsonl (closed event vocabulary); --standalone ignores the open session' },
                         // --session-stats was already accepted by cmdStateRead's own usage string;
                         // this HELP description previously omitted it.
                         { verb: 'read',          description: 'read a projection: --problem <slug> | --patterns | --due | --session-stats' },
@@ -58,7 +58,7 @@ const HELP = {
                         { verb: 'upsert',        description: 'insert or replace one authored catalog record' },
                         { verb: 'patterns',      description: 'list every pattern the catalog knows' }],
   scaffold:            [{ verb: 'problem',       description: 'materialize the Maven solution and test files for one problem' }],
-  test:                [{ verb: '',              description: 'run the problem test class through Maven and return the verdict; --followup <id> runs a follow-up class' }],
+  test:                [{ verb: '',              description: 'run the problem test class through Maven and return the verdict; --followup <id> runs a follow-up class, --standalone ignores the open session' }],
   'validate-md':       [{ verb: '',              description: 'validate a markdown file against the five-section contract; --promote to write' }],
   'repair-frontmatter':[{ verb: '',              description: 'rewrite note frontmatter from the event log; optional --problem <slug>' }],
   textbook:            [{ verb: 'merge',         description: 'merge a lecturer-written section into a pattern textbook' },
