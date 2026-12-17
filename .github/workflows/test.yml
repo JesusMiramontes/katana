@@ -32,6 +32,20 @@ jobs:
           mvn -v
           java -version
 
+      # node --test runs test files in parallel, and several of them fork mvn. On a cold
+      # ~/.m2 those concurrent first resolutions race and Maven caches a "not found" for
+      # junit/opentest4j, failing every later Maven test in the run. Resolve everything once,
+      # serially, through the CLI's own scaffold and test path before the suite starts.
+      - name: Warm the Maven cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          warm="$(mktemp -d)"
+          git init -q "$warm"
+          export KATANA_DATA_REPO="$warm" KATANA_LOCAL_CONFIG_PATH="$warm/none.json"
+          node bin/katana-tools.cjs scaffold problem --slug two-sum
+          node bin/katana-tools.cjs test two-sum || true
+
       - name: Run the test suite
         shell: bash
         run: |
